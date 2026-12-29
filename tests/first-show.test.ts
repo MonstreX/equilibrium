@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { BrowserWindow } from "electron";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { showWhenReady } from "../src/main/first-show";
+import { showWhenReady, wasShown } from "../src/main/first-show";
 
 const show = vi.fn();
 let isDestroyed: boolean;
@@ -23,8 +23,11 @@ afterEach(() => {
 it("shows the window with its first picture, and only once", () => {
   page.emit("did-finish-load");
   expect(show).not.toHaveBeenCalled();
+  // A second start of the app leaves it alone until then.
+  expect(wasShown(window as BrowserWindow)).toBe(false);
   window.emit("ready-to-show");
   expect(show).toHaveBeenCalledTimes(1);
+  expect(wasShown(window as BrowserWindow)).toBe(true);
   vi.advanceTimersByTime(5000);
   expect(show).toHaveBeenCalledTimes(1);
 });

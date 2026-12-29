@@ -13,6 +13,7 @@ import type { Order } from "./browser/orders";
 import { startAfter } from "./env/alone";
 import { host } from "./env/host";
 import { factsOf } from "./facts";
+import { wasShown } from "./first-show";
 import { connect, sender, windowHandlers } from "./ipc/connect";
 import { speakAsBefore } from "./language";
 import { takeLoginVariables } from "./login";
@@ -217,7 +218,7 @@ export class App {
 
   focus(): void {
     // It is hidden while the app closes.
-    if (!this.window || this.stopping) return;
+    if (!this.window || this.stopping || !wasShown(this.window)) return;
     if (this.window.isMinimized()) this.window.restore();
     if (!this.window.isVisible()) this.window.show();
     this.window.focus();
