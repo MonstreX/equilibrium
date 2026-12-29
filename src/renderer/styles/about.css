@@ -1,0 +1,202 @@
+/* The button beside the settings. */
+.about-button {
+  position: relative;
+}
+
+.about-button__news {
+  position: absolute;
+  inset-block-start: 18%;
+  inset-inline-end: 18%;
+  inline-size: calc(0.55 * var(--rem));
+  block-size: calc(0.55 * var(--rem));
+  border: 1px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.about__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.about__logo {
+  inline-size: calc(5 * var(--rem));
+  block-size: calc(5 * var(--rem));
+}
+
+.about__name {
+  font-size: calc(1.6 * var(--rem));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.about__version {
+  min-block-size: 1.4em;
+  user-select: text;
+}
+
+.about__what {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+}
+
+.about__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  font-size: var(--text-small);
+}
+
+.about__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+.update {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-background);
+}
+
+.update--news {
+  border-color: var(--color-accent);
+}
+
+.update__title {
+  font-weight: 600;
+}
+
+.update__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.update__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: end;
+}
+
+.update__progress {
+  inline-size: 100%;
+  block-size: calc(0.5 * var(--rem));
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--color-border);
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+
+  &::-webkit-progress-value {
+    background: var(--color-accent);
+  }
+
+  /* Nobody knows how long it takes. */
+  &:not([value]) {
+    background: color-mix(in oklab, var(--color-accent) 55%, var(--color-background));
+    animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+.update__problem {
+  color: var(--color-danger);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.update__again {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  justify-content: end;
+}
+
+.about__news {
+  display: grid;
+  gap: var(--space-4);
+  max-block-size: 38vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.news__title {
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.news__summary {
+  color: var(--color-muted);
+}
+
+.news__section {
+  margin-block-start: var(--space-3);
+}
+
+.news__kind {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin: 0;
+  color: var(--color-accent);
+  font-size: inherit;
+}
+
+.news__kind--better {
+  color: var(--color-background-work);
+}
+
+.news__kind--fixed {
+  color: var(--color-success);
+}
+
+.news__points {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-1);
+  padding-inline-start: calc(1.6 * var(--rem));
+  list-style: disc;
+  user-select: text;
+
+  & > li::marker {
+    color: var(--color-muted);
+  }
+}

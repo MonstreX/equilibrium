@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { ABOUT, homeOf } from "../scripts/install";
 import { noticesOf } from "../scripts/notices";
+import { ABOUT, placeFor } from "../src/main/env/installation";
 import { factsOf } from "../src/main/facts";
 
 let root: string;
@@ -27,15 +27,15 @@ it("tells the version and, in a package, the commit it was built from", async ()
 
 it("updates the app where it is, and installs it anew among the programs of the user", () => {
   const [before, usual] = [join(root, "before"), join(root, "usual")];
-  expect(homeOf(before, usual)).toBe(usual);
+  expect(placeFor(before, usual)).toBe(usual);
   // A folder of somebody else with the same name is not ours.
   mkdirSync(before);
-  expect(homeOf(before, usual)).toBe(usual);
+  expect(placeFor(before, usual)).toBe(usual);
   writeFileSync(join(before, ABOUT), "{}");
-  expect(homeOf(before, usual)).toBe(before);
+  expect(placeFor(before, usual)).toBe(before);
   // An update that was interrupted between its two steps is finished where it began.
   renameSync(before, `${before}.previous`);
-  expect(homeOf(before, usual)).toBe(before);
+  expect(placeFor(before, usual)).toBe(before);
 });
 
 it("gathers the licences of others", () => {

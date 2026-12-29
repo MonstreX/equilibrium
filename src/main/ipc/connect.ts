@@ -1,7 +1,7 @@
 import type { Events } from "@shared/api";
 import { t } from "@shared/texts";
 import { type BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron";
-import { dispatch, type PageMethod, type Reply, type WindowHandlers } from "./dispatch";
+import { dispatch, type PageMethod, type Reply, type UpdateMethod, type WindowHandlers } from "./dispatch";
 import { webUrl } from "./links";
 
 export const CALL_CHANNEL = "ade:call";
@@ -38,7 +38,7 @@ export function windowHandlers(
   /** The path of a file of a project as Windows sees it; the core refuses places that must not be opened. */
   placeOnDisk: (projectId: string, path: string) => Promise<string>,
   readyToClose: () => void,
-): Omit<WindowHandlers, PageMethod | "setBadge" | "appFacts" | "openLogs"> {
+): Omit<WindowHandlers, PageMethod | UpdateMethod | "setBadge" | "appFacts" | "openLogs"> {
   return {
     pickFolder: async () => {
       const parent = window();

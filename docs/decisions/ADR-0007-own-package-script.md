@@ -10,7 +10,7 @@ on one computer: no installer, no signature, no download of updates. A new libra
 ## Decision
 `scripts/package.ts` (`npm run package`) puts together a folder: Electron from `node_modules` under the name of the app, the
 built code and only the packages it imports. The folder is started once on a desktop that nobody sees, with empty data.
-Only then `scripts/install.ts` swaps it with the installed one and keeps that beside it as `Equilibrium.previous`.
+Only then `src/main/env/installation.ts` (until ADR-0013 `scripts/install.ts`) swaps it with the installed one and keeps that beside it as `Equilibrium.previous`.
 The icon and the version get into the program with the functions of Windows, called by `scripts/windows.cs`; the C# compiler
 is a part of Windows.
 
@@ -22,7 +22,8 @@ Since 2026-12-29 others build it too: a new installation goes to `%LOCALAPPDATA%
 already in `D:\Programs` is updated there. `npm ci` fetches Electron, which no longer does it by itself.
 
 For others `npm run release` packs the finished folder (`scripts/release.ts`): a zip on Windows, on Linux a `.deb` that puts the app into
-`/opt/Equilibrium` and into the menu, and a `.tar.gz`. The tools for it are a part of the systems.
+`/opt/Equilibrium` and into the menu, and a `.tar.gz`. The tools for it are a part of the systems. The app updates itself from these
+packages, see ADR-0013.
 
 ## Alternatives
 - electron-builder or Electron Forge: many dependencies for an installer and updates over the network that are not needed.

@@ -105,22 +105,6 @@ it("marks what has been changed, keeps it over a restart and resets it", async (
   expect(await dialog().locator(".setting--changed").count()).toBe(0);
 });
 
-it("shows the version for a report of a defect", async () => {
-  await page("General");
-  await dialog()
-    .getByText(/^\d+\.\d+\.\d+/)
-    .waitFor();
-  await stage.shot("settings-general");
-  // Instead of the file manager; what the system answers is a failure.
-  await stage.app.evaluate(({ shell }) => {
-    shell.openPath = async (path) => `Asked for ${path}`;
-  });
-  await dialog()
-    .getByRole("button", { name: /^(Version|Open the folder with the logs)$/ })
-    .click();
-  await stage.page.getByText(`Asked for ${stage.dataDir}`).first().waitFor();
-});
-
 it("shows the index of the messages, and deletes it to be built anew", async () => {
   const file = join(stage.dataDir, "texts.db");
   const anew = () => dialog().getByRole("button", { name: /Index of the messages|Build anew/ });

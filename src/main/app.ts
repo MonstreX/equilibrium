@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { alertKind, soundFor } from "@shared/alerts";
 import type { Events } from "@shared/api";
 import { findTheme } from "@shared/defaults";
+import { isWindows } from "@shared/env";
 import { APP_NAME } from "@shared/name";
 import { setLanguage, t } from "@shared/texts";
 import type { AppState } from "@shared/types";
@@ -9,6 +10,7 @@ import { app, type BrowserWindow, dialog, Notification, nativeTheme, shell } fro
 import { type Alert, alertOf, OneSound } from "./alerts";
 import { Background, type Place } from "./background";
 import type { Order } from "./browser/orders";
+import { startAfter } from "./env/alone";
 import { host } from "./env/host";
 import { factsOf } from "./facts";
 import { connect, sender, windowHandlers } from "./ipc/connect";
@@ -19,6 +21,8 @@ import { PagesDesk } from "./pages/desk";
 import { SlowLog } from "./slow";
 import { Taskbar } from "./taskbar";
 import { colourTitleBar } from "./title-bar";
+import type { Updater } from "./update/updater";
+import { shippedNotes, updateHandlers, updaterOf } from "./updating";
 import { Crashes, openWindow } from "./window";
 
 /** Time for the page to close; a page that is being loaded at this moment never answers. */
@@ -81,11 +85,15 @@ export class App {
   private windowsEnds = 0;
 
   private readonly dataDir: string;
+  private readonly updates: Updater;
+  /** The end is only for a new version of the app. */
+  private comesBack = false;
 
   constructor(place: Place) {
     this.dataDir = place.dataDir;
     speakAsBefore(place.dataDir);
     this.slow = new SlowLog(join(place.dataDir, "app.log"));
+    this.updates = updaterOf(place.dataDir, (state) => this.send("update", state));
     this.background = new Background(place, {
       receive: (event, payload) => {
         if (event === "browserOrder") return void this.pages.perform(payload as Order);
@@ -114,6 +122,7 @@ export class App {
     colourTitleBar(this.window, state);
     this.pages.follow(state);
     this.oneSound.follow(state, Date.now());
+    this.updates.follow(state.settings.updateCheck);
   }
 
   /** The user sees it in the window while working there. */
@@ -157,7 +166,14 @@ export class App {
         ),
         ...this.pages.handlers(),
         setBadge: (badge) => this.taskbar.setBadge(badge),
-        appFacts: () => factsOf(app.getVersion(), dirname(process.execPath)),
+        ...updateHandlers(this.updates, () => {
+          this.comesBack = true;
+          app.quit();
+        }),
+        appFacts: async () => ({
+          ...(await factsOf(app.getVersion(), dirname(process.execPath))),
+          notes: await shippedNotes(),
+        }),
         openLogs: async () => {
           const problem = await shell.openPath(this.dataDir);
           if (problem) throw new Error(problem);
@@ -183,6 +199,8 @@ export class App {
         this.background.tell("mayEnd");
       },
       ending: () => {
+        // Linux does not ask beforehand.
+        this.windowsEnds = Date.now() + END_REFUSED_MS;
         this.background.tell("ending");
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LAST_WORDS_MS);
       },
@@ -194,11 +212,15 @@ export class App {
     this.taskbar.follow(this.window);
     this.pages.watch(this.window);
     if (kept) this.notices.tell(t().app.failed);
+    void this.updates.lastUpdate.then((missing) => missing && this.notices.tell(missing));
   }
 
   focus(): void {
-    if (this.window?.isMinimized()) this.window.restore();
-    this.window?.focus();
+    // It is hidden while the app closes.
+    if (!this.window || this.stopping) return;
+    if (this.window.isMinimized()) this.window.restore();
+    if (!this.window.isVisible()) this.window.show();
+    this.window.focus();
   }
 
   /** Ends every process of the core before the app itself ends. */
@@ -218,14 +240,40 @@ export class App {
       this.lastWords()
         .then(() => this.background.quit())
         .catch((error: Error) => dialog.showErrorBox(t().app.closedWithError, error.message))
+        .then(() => this.finishUpdate(again || this.comesBack))
         .finally(() => {
           stopped = true;
-          if (again) app.relaunch();
           app.quit();
           setTimeout(() => this.window?.destroy(), PAGE_CLOSES_MS);
         });
     });
     app.on("window-all-closed", () => app.quit());
+  }
+
+  /** A new version that is ready gets into its place now. `starts`: the app comes back after its end. */
+  private async finishUpdate(starts: boolean): Promise<void> {
+    // The system may end the helper in the middle of its work. The next start finds the new version and goes on with it.
+    const isEnd = this.windowsEnds > Date.now();
+    const isLeft = isEnd
+      ? starts
+      : await this.updates.finish(starts).catch((error) => {
+          console.error(error);
+          return starts;
+        });
+    if (isLeft) await this.comeBack();
+  }
+
+  /** `relaunch` of Electron takes the way to other rights from the new app in Linux: no `sudo` in its terminals, no `pkexec`. */
+  private async comeBack(): Promise<void> {
+    if (isWindows(host.env)) app.relaunch();
+    // The arguments of an app from the sources name its folder from the current one.
+    else
+      await startAfter(
+        process.pid,
+        process.execPath,
+        process.argv.slice(1),
+        app.isPackaged ? undefined : process.cwd(),
+      );
   }
 
   /** The core gets what the page says before the request to end, so the state is saved with it. */

@@ -32,11 +32,12 @@ same change when the structure it shows changes.
 | `src/main/ipc` | Connects features to the window; the only place that combines them | everything in main | renderer |
 | `src/main/link` | The pipe between the app and the core, and the proof of both sides | env, shared, `patiently.ts`, types of ipc and of `browser/orders.ts` | Electron, features |
 | `src/main/core.ts`, `control.ts` | Entry of the core (ADR-0003): state, terminals, agents; what the app asks of it | everything in main except the app | Electron, `app.ts`, `window.ts` |
+| `src/main/update` | New versions of the app (ADR-0013): looks for a release, downloads it and puts it in place, by a contract for every way the app can be installed. `helper.ts` is a program of its own that goes on after the end of the app | env, shared, `patiently.ts` | Electron, ipc, other features |
 | `src/main/desktop` | What the window does only in Windows or only in Linux, behind the contract in `contract.ts` (ADR-0010) | shared, Electron | other modules |
-| `src/main/app.ts`, `window.ts`, `first-show.ts`, `login.ts`, `background.ts`, `notices.ts`, `alerts.ts`, `slow.ts`, `language.ts`, `title-bar.ts`, `taskbar.ts`, `resources.ts`, `index.ts` | The process with the window: starts the core, passes calls on, shows notifications of the system | desktop, link, env, `ipc/connect.ts`, `pages`, types of `browser/orders.ts`, shared | other features, store |
+| `src/main/app.ts`, `window.ts`, `first-show.ts`, `login.ts`, `background.ts`, `notices.ts`, `alerts.ts`, `slow.ts`, `language.ts`, `title-bar.ts`, `taskbar.ts`, `resources.ts`, `updating.ts`, `index.ts` | The process with the window: starts the core, passes calls on, shows notifications of the system | desktop, link, env, update, `ipc/connect.ts`, `pages`, types of `browser/orders.ts`, shared | other features, store |
 | `src/preload` | The narrow bridge exposed to the window | shared, Electron | main, renderer |
 | `src/renderer` | The interface in React | shared, the bridge | Node, Electron, main |
-| `scripts` | Builds the package and installs it (ADR-0007), in Windows and on Linux by `platform-*.ts`; not a part of the app | Node, the system | src |
+| `scripts` | Builds the package and installs it (ADR-0007), in Windows and on Linux by `platform-*.ts`; not a part of the app | Node, the system, `src/main/env/installation.ts` | the rest of src |
 
 ## Dependency rules
 - `src/shared` imports nothing from Node, Electron, React or other modules (`shared-is-pure`)
@@ -54,7 +55,11 @@ Changes here need a review and tests of the failures:
 - `src/main/ipc`, `src/preload`: the security boundary between untrusted content and the system
 - `src/main/link`: any program of the computer can open the pipe of the core
 
+- `src/main/update`, `src/main/env/installation.ts`: replaces the folder of the installed app; a mistake can leave the user without it
+
 ## Conventions an agent cannot infer from the code
+- `src/main/env/installation.ts` is also run by the scripts of the package without a build, so it imports nothing but Node.
+- A new version needs `version` in `package.json` and its description in `resources/whats-new.json`; a test compares them.
 - A path is always native to its environment (`E:\x` or `/home/x`) together with an `EnvId`. Convert with `env/paths.ts`.
   The app also runs on Linux itself: `tests/app/core.e2e.ts` runs the built core on both, `tests/app/host-window.e2e.ts`
   the app with its window. What the window offers only in one of them, it asks of `renderer/host.ts`.

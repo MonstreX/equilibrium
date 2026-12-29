@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { controlOf } from "../scripts/deb";
 import { desktopFile } from "../scripts/desktop-file";
-import { ABOUT, install } from "../scripts/install";
+import { ABOUT, install } from "../src/main/env/installation";
 
 // Every installation asks PowerShell for the running programs, up to twice, and it starts slowly on a busy computer.
 vi.setConfig({ testTimeout: 40_000 });

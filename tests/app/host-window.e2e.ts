@@ -27,7 +27,13 @@ let page: Page;
 
 async function start(): Promise<void> {
   const own = { HOME: home, USERPROFILE: home, APPDATA: join(root, "appdata"), HISTFILE: "/dev/null" };
-  const env = { ...process.env, ...own, ADE_DATA_DIR: dataDir, ADE_WSL_HOME: "/nonexistent" } as Record<string, string>;
+  const env = {
+    ...process.env,
+    ...own,
+    ADE_DATA_DIR: dataDir,
+    ADE_WSL_HOME: "/nonexistent",
+    ADE_UPDATE_SOURCE: "http://127.0.0.1:9/",
+  } as Record<string, string>;
   env.PATH = [AGENTS_DIR, process.env.PATH].join(delimiter);
   // The terminal is then drawn in the same way on every computer with Linux.
   const card = isLinux ? ["--disable-gpu"] : [];

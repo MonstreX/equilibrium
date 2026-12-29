@@ -1,18 +1,23 @@
 // Builds the app and packs it for others: npm run release
-// On Windows a zip, on Linux a package for Debian and Ubuntu and an archive for the others. They are in the folder `dist`.
+// On Windows a zip, on Linux a package for Debian and Ubuntu and an archive for the others. They are in the folder `dist`,
+// with the file `whats-new.json` that belongs to the release, too: by it the app finds its update (ADR-0013).
+//   npm run release -- --only-notes         only that file, once the packages of both systems are in `dist`
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { controlOf } from "./deb.ts";
 import { desktopFile, idOf } from "./desktop-file.ts";
 import { about, NAME, ROOT } from "./platform.ts";
+import { unpackedSize } from "./unpacked.ts";
+import { filesOf, NOTES, writeNotes } from "./whats-new.ts";
 
 const DIST = join(ROOT, "dist");
+const NAMES = filesOf(NAME, about.version);
 const run = (file: string, ...args: string[]) => execFileSync(file, args, { cwd: DIST, stdio: ["ignore", "inherit", "inherit"] });
 
 /** Everything that is in the build goes into one folder of the archive. */
 function zip(): string {
-  const file = `${NAME}-${about.version}-windows-x64.zip`;
+  const file = NAMES["windows-x64"];
   rmSync(join(DIST, file), { force: true });
   // The tar of Windows writes zip files, others of the same name do not.
   run(join(process.env.WINDIR ?? "C:\\Windows", "System32", "tar.exe"), "-a", "-c", "-f", file, NAME);
@@ -20,13 +25,13 @@ function zip(): string {
 }
 
 function tarGz(): string {
-  const file = `${NAME}-${about.version}-linux-x64.tar.gz`;
+  const file = NAMES["linux-x64"];
   run("tar", "--owner=0", "--group=0", "-czf", file, NAME);
   return file;
 }
 
 function deb(): string {
-  const file = `${idOf(NAME)}_${about.version}_amd64.deb`;
+  const file = NAMES["linux-x64-deb"];
   const root = join(DIST, "deb");
   const [app, menu, facts] = [join(root, "opt", NAME), join(root, "usr", "share", "applications"), join(root, "DEBIAN")];
   rmSync(root, { recursive: true, force: true });
@@ -37,11 +42,19 @@ function deb(): string {
   writeFileSync(join(menu, `${idOf(NAME)}.desktop`), desktopFile(NAME, `/opt/${NAME}/${idOf(NAME)}`));
   const kilobytes = Number.parseInt(execFileSync("du", ["-sk", app], { encoding: "utf8" }), 10);
   writeFileSync(join(facts, "control"), controlOf({ ...about, name: idOf(NAME) }, kilobytes));
-  run("dpkg-deb", "--root-owner-group", "--build", root, file);
+  // So the part with the facts is packed as `gz`, which `unpacked.ts` can read on every system.
+  run("dpkg-deb", "--root-owner-group", "--no-uniform-compression", "--build", root, file);
   rmSync(root, { recursive: true, force: true });
   return file;
 }
 
-execFileSync(process.execPath, [join(import.meta.dirname, "package.ts"), "--only-build"], { cwd: ROOT, stdio: "inherit" });
-const files = process.platform === "win32" ? [zip()] : [deb(), tarGz()];
-for (const file of files) console.log(`${join(DIST, file)}, ${Math.round(statSync(join(DIST, file)).size / 1048576)} MB`);
+function pack(): void {
+  execFileSync(process.execPath, [join(import.meta.dirname, "package.ts"), "--only-build"], { cwd: ROOT, stdio: "inherit" });
+  const files = process.platform === "win32" ? [zip()] : [deb(), tarGz()];
+  for (const file of files) console.log(`${join(DIST, file)}, ${Math.round(statSync(join(DIST, file)).size / 1048576)} MB`);
+}
+
+if (!process.argv.includes("--only-notes")) pack();
+const missing = await writeNotes(join(ROOT, "resources", NOTES), DIST, { name: NAME, version: about.version }, unpackedSize);
+console.log(join(DIST, NOTES));
+for (const file of missing) console.log(`Not in it yet: ${file}. Put it into dist, then: npm run release -- --only-notes`);

@@ -5,10 +5,10 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2026-12-29)
 
-Version 0.1.0, the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
+Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1313 unit tests, 447 tests of the built app on Windows, 340 on Debian, none failed.
+Last whole runs: 1361 unit tests, 454 tests of the built app on Windows, 340 on Debian (before the updates), none failed.
 
 ## Known defects
 
@@ -35,6 +35,7 @@ Last whole runs: 1313 unit tests, 447 tests of the built app on Windows, 340 on 
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
+- Updates: the real GitHub, which has no release yet, and the question for the password on a desktop of Linux.
 
 ## Tests that fail now and then
 
@@ -44,11 +45,14 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 
 ## Planned
 
-- **Next: updates from the releases of GitHub**, with a window "About". The first release waits for it (decided on 2026-12-29).
+- **Next: the first release.** It waited for the updates, which are done (ADR-0013).
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 
 ## Learnt on the way
+
+- `cpSync` of Node 22 on Windows spoils letters outside of ASCII in the paths and says nothing: the files get into another folder. The `tar.exe` of Windows cannot open such a path: it gets the
+  archive as its input and the folder as the current one.
 
 - Limits of Claude come from `/usage` on a schedule; an agent in a terminal tells them also through `statusLine`.
 - The state of an agent in a terminal is read from the title of the window that it sets itself, without hooks: `✳` waits, running dots of Braille work.

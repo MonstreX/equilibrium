@@ -22,3 +22,4 @@
 @import "./browser.css" layer(blocks);
 @import "./status.css" layer(blocks);
 @import "./settings.css" layer(blocks);
+@import "./about.css" layer(blocks);

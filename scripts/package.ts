@@ -20,7 +20,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
-import { ABOUT, install, runningFrom } from "./install.ts";
+import { ABOUT, install, runningFrom } from "../src/main/env/installation.ts";
 import { noticesOf } from "./notices.ts";
 import { about, ELECTRON, NAME, ROOT } from "./platform.ts";
 import { linux } from "./platform-linux.ts";
@@ -29,6 +29,8 @@ import { windows } from "./platform-windows.ts";
 const platform = process.platform === "win32" ? windows : linux;
 const BUILD = join(ROOT, "dist", NAME);
 const START_MS = 40_000;
+/** The build that is tried asks nobody for a newer version. */
+const NOBODY = "http://127.0.0.1:9/";
 
 const REMOVE = { recursive: true, force: true, maxRetries: 10, retryDelay: 200 };
 
@@ -140,7 +142,7 @@ async function tryOut(): Promise<void> {
   // Somewhere else than in the project: nothing of it may be needed.
   // The profiles of the user's agents are out of reach.
   const homes = { USERPROFILE: data, HOME: data, APPDATA: data, ADE_WSL_HOME: "/nonexistent" };
-  const env = { ...process.env, ...homes, ADE_DATA_DIR: join(data, "data") };
+  const env = { ...process.env, ...homes, ADE_DATA_DIR: join(data, "data"), ADE_UPDATE_SOURCE: NOBODY };
   const [file, args] = platform.outOfSight(join(BUILD, platform.program), [`--remote-debugging-port=${port}`]);
   const run = spawn(file, args, { env, cwd: data, stdio: "inherit" });
   const ended = new Promise<never>((_, fail) => run.once("exit", (code) => fail(new Error(`It has ended: ${code}`))));

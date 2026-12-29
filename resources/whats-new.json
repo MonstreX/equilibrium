@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-29",
+  "title": {
+    "en": "The first version for testers",
+    "ru": "Первая версия для тестировщиков"
+  },
+  "sections": [
+    {
+      "kind": "new",
+      "points": [
+        {
+          "en": "Projects, terminals, chats with agents and a browser in one window, on Windows 11 and Linux",
+          "ru": "Проекты, терминалы, чаты с агентами и браузер в одном окне, в Windows 11 и Linux"
+        },
+        {
+          "en": "Claude Code, Codex, OpenCode and agents of your own, each project under its own account",
+          "ru": "Claude Code, Codex, OpenCode и свои агенты, у каждого проекта свой аккаунт"
+        },
+        {
+          "en": "A conversation goes on in a chat or in a terminal, whichever you like",
+          "ru": "Разговор продолжается в чате или в терминале, как вам удобнее"
+        },
+        {
+          "en": "Projects inside WSL work beside those of Windows",
+          "ru": "Проекты внутри WSL работают рядом с проектами Windows"
+        },
+        {
+          "en": "Projects, tabs, terminals and conversations come back after a restart",
+          "ru": "Проекты, вкладки, терминалы и разговоры возвращаются после перезапуска"
+        },
+        {
+          "en": "The app looks for new versions and updates itself",
+          "ru": "Программа сама находит новые версии и обновляется"
+        }
+      ]
+    }
+  ]
+}

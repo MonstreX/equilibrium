@@ -1,5 +1,6 @@
 import { type Part as Place, partsOf } from "@shared/arrangement";
 import { t } from "@shared/texts";
+import { AboutButton } from "../about/AboutButton";
 import { Icon } from "../icons/Icon";
 import { useSettings, useView } from "../state";
 import { Part } from "../status/Part";
@@ -22,19 +23,25 @@ export function useCorner(): Place | undefined {
 export function SettingsLine({ place }: { place: Place }) {
   if (useCorner() !== place) return null;
   return (
-    <button type="button" className="settings-line" title={hint()} onClick={open}>
-      <Icon name="settings" />
-      {t().settings.title}
-    </button>
+    <div className="settings-line">
+      <button type="button" className="settings-line__button" title={hint()} onClick={open}>
+        <Icon name="settings" />
+        {t().settings.title}
+      </button>
+      <AboutButton className="settings-line__button" />
+    </div>
   );
 }
 
-/** Only the sign, for the status bar. */
+/** Only the signs, for the status bar. */
 export function SettingsSign() {
   if (useCorner() !== "main") return null;
   return (
-    <Part hint={hint()} onClick={open}>
-      <Icon name="settings" />
-    </Part>
+    <>
+      <Part hint={hint()} onClick={open}>
+        <Icon name="settings" />
+      </Part>
+      <AboutButton className="status-bar__part" />
+    </>
   );
 }

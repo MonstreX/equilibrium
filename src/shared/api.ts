@@ -24,6 +24,7 @@ import type {
   Tab,
   TabState,
 } from "./types";
+import type { ReleaseNotes, UpdateState } from "./updates";
 
 export interface Rect {
   x: number;
@@ -187,6 +188,8 @@ export interface AppFacts {
   version: string;
   /** Not known if it was started from the sources; with a `+` if they had been changed after it. */
   commit?: string;
+  /** What is new in this version, `null` if it does not tell. */
+  notes: ReleaseNotes | null;
 }
 
 /** "once" holds until the agent has finished its answer. */
@@ -418,6 +421,17 @@ export interface Api {
   appFacts(): AppFacts;
   /** Shows the folder with the logs of the app in the file manager. */
   openLogs(): void;
+  updateState(): UpdateState;
+  /** Asks whether there is a newer version. The answer comes with the event `update`, as with the calls below. */
+  checkUpdates(): void;
+  /** Downloads the newer version and prepares it as far as possible while the app works. */
+  loadUpdate(): void;
+  /** Gives up the download. */
+  cancelUpdate(): void;
+  /** Does not offer the version any more until the next check. */
+  postponeUpdate(): void;
+  /** Ends the app and everything in it, puts the version that is ready in its place and starts the app again. */
+  restartToUpdate(): void;
   openLink(url: string): void;
   clipboardImage(): ChatImage | null;
   clipboardWrite(text: string): void;
@@ -450,6 +464,8 @@ export interface Events {
   browserAgents: BrowserAgentsState;
   /** The key for the settings was pressed in a page of the browser, where the window does not hear it. */
   settingsKey: null;
+  /** What is known about newer versions of the app. */
+  update: UpdateState;
   gitChanged: { projectId: string };
 }
 

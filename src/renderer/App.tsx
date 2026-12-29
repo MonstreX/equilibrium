@@ -2,6 +2,7 @@ import { partsOf, rearranged } from "@shared/arrangement";
 import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import { type PointerEvent, useEffect } from "react";
+import { AboutDialog } from "./about/AboutDialog";
 import { BrowserView } from "./browser/BrowserView";
 import { SiteRequests } from "./browser/SiteRequests";
 import { ChatView } from "./chat/ChatView";
@@ -32,6 +33,7 @@ export function App() {
       {loaded && <TitleBar />}
       {loaded && <Workspace />}
       <SettingsDialog />
+      <AboutDialog />
       <ConversationsDialog />
       <HandOverDialog />
       <Dialogs />

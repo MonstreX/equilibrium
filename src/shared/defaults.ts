@@ -181,6 +181,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundVolume: 60,
   taskbarBadge: true,
   taskbarFlash: true,
+  updateCheck: "week",
 };
 
 export function findTheme(settings: Settings, systemDark: boolean): Theme {

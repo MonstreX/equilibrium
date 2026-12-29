@@ -32,7 +32,8 @@ export function controlOf({ name, version, description, homepage, author }: Abou
     `Maintainer: ${author}`,
     `Installed-Size: ${kilobytes}`,
     `Depends: ${NEEDS.join(", ")}`,
-    "Recommends: git",
+    // By `pkexec` the app installs its next version.
+    "Recommends: git, pkexec",
     "Section: devel",
     "Priority: optional",
     `Homepage: ${homepage}`,

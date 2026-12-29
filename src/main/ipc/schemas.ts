@@ -7,6 +7,7 @@ import { GROUP_ICONS } from "@shared/groups";
 import { SIZES } from "@shared/sections";
 import { LONGEST_QUERY } from "@shared/sessions";
 import type { EnvId } from "@shared/types";
+import { UPDATE_PERIODS } from "@shared/updates";
 import { z } from "zod";
 import { host } from "../env/host";
 
@@ -151,6 +152,7 @@ const settings = z.strictObject({
   soundVolume: z.number().min(10).max(100),
   taskbarBadge: z.boolean(),
   taskbarFlash: z.boolean(),
+  updateCheck: z.enum(UPDATE_PERIODS),
 });
 
 const command = z.strictObject({
@@ -349,6 +351,12 @@ export const schemas = {
   clipboardRead: z.tuple([]),
   appFacts: z.tuple([]),
   openLogs: z.tuple([]),
+  updateState: z.tuple([]),
+  checkUpdates: z.tuple([]),
+  loadUpdate: z.tuple([]),
+  cancelUpdate: z.tuple([]),
+  postponeUpdate: z.tuple([]),
+  restartToUpdate: z.tuple([]),
   setBadge: z.tuple([
     z
       .strictObject({

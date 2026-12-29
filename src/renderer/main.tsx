@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { connectUpdates } from "./about/updates";
 import { connectBrowser } from "./browser/store";
 import { connectChats, saveDrafts } from "./chat/store";
 import { connectEdits, keepEdits } from "./files/edits";
@@ -20,6 +21,7 @@ connectChats();
 connectFiles();
 connectEdits();
 connectBrowser();
+connectUpdates();
 bridge.on("closing", () => {
   saveDrafts();
   keepEdits();

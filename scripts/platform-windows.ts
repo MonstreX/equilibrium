@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { homeOf } from "./install.ts";
+import { placeFor } from "../src/main/env/installation.ts";
 import { about, ELECTRON, NAME, type Platform, ROOT, TOOLS } from "./platform.ts";
 
 const CSC = join(process.env.WINDIR ?? "C:\\Windows", "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe");
@@ -15,7 +15,7 @@ function compile(out: string, args: string[]): void {
 const LOCAL = process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
 
 export const windows: Platform = {
-  home: homeOf(join("D:\\Programs", NAME), join(LOCAL, "Programs", NAME)),
+  home: placeFor(join("D:\\Programs", NAME), join(LOCAL, "Programs", NAME)),
   electron: "electron.exe",
   program: `${NAME}.exe`,
   ready: () => undefined,

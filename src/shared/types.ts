@@ -2,6 +2,7 @@ import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
 import type { ProjectGroup } from "./groups";
+import type { UpdatePeriod } from "./updates";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
 
@@ -289,6 +290,8 @@ export interface Settings {
   taskbarBadge: boolean;
   /** The button in the taskbar flashes when an agent asks. */
   taskbarFlash: boolean;
+  /** How often the app asks by itself whether there is a newer version. */
+  updateCheck: UpdatePeriod;
 }
 
 export interface AppState {

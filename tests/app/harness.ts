@@ -123,6 +123,8 @@ async function launch(
     env: {
       ...env,
       ADE_DATA_DIR: dataDir,
+      // Nobody answers there: a test that needs newer versions has a server of its own.
+      ADE_UPDATE_SOURCE: process.env.ADE_UPDATE_SOURCE ?? "http://127.0.0.1:9/",
       APPDATA: appData,
       // The user's profiles are out of reach: the home folders are empty, and the first `claude` is a stand-in.
       USERPROFILE: home,

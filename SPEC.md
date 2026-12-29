@@ -119,7 +119,7 @@ A thin line below the work area; it can be hidden in the settings.
   list that cannot be changed).
 - **N4. Behaviour that can be changed:**
   - General: the question before a chat or terminal is closed (always, only when it is busy, never), copying a selection at once, the
-    panels and their sides, the language. Also the version of the app and a button that opens the folder with the logs.
+    panels and their sides, the language, how often to look for new versions (every day, every week, every month, never).
   - Chat: sending with `Enter` or `Ctrl+Enter`, following the answer, folding actions, edits and thinking opened at once, the search
     through the texts of past conversations.
   - Terminal: the input field, the question before several lines are pasted, the systems of WSL in the "+" menu.
@@ -136,6 +136,21 @@ A thin line below the work area; it can be hidden in the settings.
   at. Several events in a row give one sound, a question matters more.
 - **N7. Taskbar** (Windows): a number on yellow while agents wait for an answer, otherwise on green: how many answers have not been read. A
   question also makes the button flash if the window is not in focus. Both can be switched off.
+
+### About and updates
+
+- **U1.** The button beside the settings opens the window about the app: logo, name, version with its commit, the day it was published, copyright, licence, links
+  to GitHub and to reporting a defect, the folder with the logs, and what is new in this version. The logo is only here.
+- **U2.** "Check for updates" asks for the newest release on GitHub. The app also looks by itself, weekly without another choice, and says nothing if that
+  fails. A dot on the button tells of a newer version.
+- **U3.** A newer version is shown with its day, its size and what is new in it, sorted into new, better and fixed, in the language of the interface. The
+  description is data of our own format, never a page.
+- **U4.** Nothing is downloaded or installed without a click. "Postpone" takes the dot away until the next check; the window still shows the version.
+- **U5.** "Update" shows the progress and can be cancelled. The file is checked by its size and sum. Too little space, a folder that cannot be changed or a damaged
+  file are told, and the installed app stays as it is.
+- **U6.** Then "Restart now", with a question first if agents or commands work, or "Later": the version gets into its place when the app is closed, but
+  not when the computer is switched off: then it is still ready at the next start. The build before is kept beside it. A failure is told at the next start. After the restart everything comes back as after any other.
+- **U7.** A package of Debian or Ubuntu is installed by the system, which asks for the password. A copy that cannot update itself leads to the page of the release.
 
 ### Restoring
 

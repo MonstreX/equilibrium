@@ -33,16 +33,25 @@ Everything is on the page of the [releases](https://github.com/MonstreX/equilibr
    `%LOCALAPPDATA%\Programs\Equilibrium`.
 2. Start `Equilibrium.exe`. The program is not signed, so Windows may warn about an unknown publisher.
 
-To update it, close the app, delete the old folder and put the new one in its place. To remove it, delete the folder.
+The app needs a folder that it may change, to update itself. To remove it, delete the folder.
 
 ### Debian and Ubuntu
 
-Download `equilibrium_…_amd64.deb` and open it, or run `sudo apt install ./equilibrium_…_amd64.deb`. The app is in the menu then. A newer
-package updates it, `sudo apt remove equilibrium` removes it.
+Download `equilibrium_…_amd64.deb` and open it, or run `sudo apt install ./equilibrium_…_amd64.deb`. The app is in the menu then.
+`sudo apt remove equilibrium` removes it.
 
 ### Other systems with Linux
 
 Download `Equilibrium-…-linux-x64.tar.gz`, unpack it and start `equilibrium` in its folder.
+
+### Updates
+
+The app looks once a week whether there is a newer release and shows a dot on the button beside the settings. That button opens a window with what is
+new; there you update, or postpone it. Nothing is downloaded or installed without your click. How often it looks, or never, is in Settings →
+General. The package of Debian and Ubuntu asks for your password.
+
+The build before stays beside the app as `Equilibrium.previous`. If the computer has lost its power in the middle of an update and the folder of the
+app is gone, rename that one back.
 
 ### Your data
 
@@ -67,20 +76,21 @@ on Linux in `~/.local/share/Equilibrium/app`. The same command updates it later,
 | `npm test` | Unit tests |
 | `npm run package -- --to <folder>` | Installs into another folder, without shortcuts |
 | `npm run package -- --only-build` | Only builds it, into `dist/Equilibrium` |
-| `npm run release` | Packs it for others: a zip on Windows, `.deb` and `.tar.gz` on Linux |
+| `npm run release` | Packs it for others: a zip on Windows, `.deb` and `.tar.gz` on Linux, and `whats-new.json` for the release |
 
 ## Privacy
 
-The app has no server, no account and no telemetry. It does not read, copy or store passwords or tokens: you log in with the
+The app has no server, no account and no telemetry. It asks GitHub for new versions and tells it nothing about you but what every request does, the
+address of your connection; Settings → General switches this off. It does not read, copy or store passwords or tokens: you log in with the
 agent itself. What you write goes to the agent you have chosen, under its own terms.
 
 ## Reporting a defect
 
 Open an issue and tell what you did, what you expected and what happened. Please add:
 
-- the version: Settings → General → Version;
+- the version: the button beside the settings opens the window about the app;
 - your system, and the agent with its version;
-- if the app failed, the end of `app.log` and `core.log`: the button beside the version opens their folder. Read them before you
+- if the app failed, the end of `app.log` and `core.log`: that window also opens their folder. Read them before you
   send them, they may hold paths of your projects. Send nothing else from that folder.
 
 ## Licence

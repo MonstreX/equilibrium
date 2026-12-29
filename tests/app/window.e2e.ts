@@ -234,6 +234,14 @@ it("removes a project from the list and keeps its files", async () => {
   assert(existsSync(join(folder, "favicon.png")));
 });
 
+it("comes back when it is started a second time, also with a window that is hidden", async () => {
+  const isVisible = () => stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
+  await stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
+  assert.equal(await isVisible(), false);
+  await stage.app.evaluate(({ app }) => void app.emit("second-instance"));
+  assert.equal(await isVisible(), true);
+});
+
 it("reports no errors in the page", () => {
   assert.deepEqual(stage.problems, []);
 });

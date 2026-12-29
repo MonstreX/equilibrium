@@ -50,7 +50,7 @@ export const settings = {
       agentTasks: "Agents keep a list of their tasks in chats",
       searchTexts: "Search past conversations by what was said in them",
       textIndex: "Index of the messages",
-      about: "Version",
+      updateCheck: "Look for new versions of the app",
       accounts: "Accounts",
       localLinks: "Open links to localhost in the built-in browser",
       agentBrowser: "Agents can use the built-in browser",
@@ -89,7 +89,8 @@ export const settings = {
       pasteWarning: "A shell without the input field runs them at once.",
       resumeSessions: "Otherwise the command is typed in and waits for Enter.",
       searchTexts: "For that their messages are kept in an index on this computer. Switched off, it is deleted.",
-      about: "For a report of a defect. Of the folder send only app.log and core.log.",
+      updateCheck:
+        "Nothing is downloaded or installed without your click. The button beside the settings shows what is new.",
       textIndex: "Built anew, it is read from the files again when the list of conversations is open.",
       agentTasks:
         "Gives them the tools for it: by themselves the new versions have none. Holds for agents started from now on.",
@@ -163,7 +164,7 @@ export const settings = {
     formatted: "Formatted",
     parts: { projects: "Projects", main: "Work area", files: "Files" },
     buildAnew: "Build anew",
-    openLogs: "Open the folder with the logs",
+    updatePeriods: { day: "Every day", week: "Every week", month: "Every month", never: "Never" },
     willBeRead: "will be read with the list of conversations",
     always: "Always",
     whenBusy: "Only when it is busy",

@@ -33,6 +33,8 @@ export default defineConfig({
           core: resolve(import.meta.dirname, "src/main/core.ts"),
           // A thread of the core, see ADR-0008.
           "text-worker": resolve(import.meta.dirname, "src/main/agents/text-worker.ts"),
+          // Puts a new version in place after the end of the app, see ADR-0013.
+          "update-helper": resolve(import.meta.dirname, "src/main/update/helper.ts"),
         },
       },
     },

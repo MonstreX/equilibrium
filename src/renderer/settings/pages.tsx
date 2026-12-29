@@ -4,10 +4,10 @@ import { THEMES } from "@shared/defaults";
 import { LANGUAGES, type Texts, t } from "@shared/texts";
 import { namesOfModes } from "@shared/texts/names";
 import type { ProviderId } from "@shared/types";
+import { UPDATE_PERIODS } from "@shared/updates";
 import { agreesToEverything } from "../chat/ChatOptions";
 import { onLinux } from "../host";
 import { useView } from "../state";
-import { About } from "./About";
 import { Accounts } from "./Accounts";
 import { AgentChecks } from "./AgentChecks";
 import { check, choice, type Item, number } from "./controls";
@@ -66,7 +66,7 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
             .join(" · "),
         })),
       ),
-      { id: "about", names: [], draw: (field) => <About id={field} />, asks: true },
+      choice("updateCheck", () => UPDATE_PERIODS.map((value) => ({ value, name: t().settings.updatePeriods[value] }))),
     ],
   },
   {
