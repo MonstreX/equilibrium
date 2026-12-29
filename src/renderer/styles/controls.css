@@ -1,0 +1,319 @@
+.button {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in oklab, var(--color-text) 12%, var(--color-surface));
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+}
+
+.button--main {
+  border-color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 28%, var(--color-background));
+}
+
+/* Points to the side while its line is closed and down while it is open. */
+.chevron {
+  flex: none;
+  align-self: center;
+  inline-size: calc(0.7 * var(--rem));
+  block-size: calc(0.7 * var(--rem));
+  color: var(--color-muted);
+  transition: rotate 120ms;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+[aria-expanded="true"] > .chevron,
+[open] > summary > .chevron {
+  rotate: 90deg;
+}
+
+/* Drawn with lines, see Icon.tsx. */
+.icon {
+  flex: none;
+  inline-size: calc(1.15 * var(--rem));
+  block-size: calc(1.15 * var(--rem));
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.icon--more {
+  stroke-width: 3;
+}
+
+.icon--play {
+  fill: var(--color-success);
+  stroke: var(--color-success);
+}
+
+.icon--stop {
+  fill: var(--color-danger);
+  stroke: var(--color-danger);
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: calc(1.9 * var(--rem));
+  block-size: calc(1.9 * var(--rem));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  font-size: var(--text-title);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--color-active);
+    color: var(--color-text);
+  }
+
+  &:disabled {
+    background: none;
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+/* What is done most often in its place. */
+.icon-button--main:enabled {
+  background: color-mix(in oklab, var(--color-accent) 28%, var(--color-background));
+  color: var(--color-text);
+
+  &:hover {
+    background: color-mix(in oklab, var(--color-accent) 45%, var(--color-background));
+  }
+}
+
+.field {
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  user-select: text;
+}
+
+/* The lines never push the dialog wider than it is. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+.form__row {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.form__row > .field {
+  inline-size: 100%;
+}
+
+.form__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.form__line > .field {
+  flex: 1 1 calc(8 * var(--rem));
+}
+
+.form__site {
+  flex: 1;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+
+.form__group {
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.form__check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.modal {
+  inline-size: min(calc(34 * var(--rem)), 90vw);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(1 * var(--rem)) calc(3 * var(--rem)) var(--color-shadow);
+  color: var(--color-text);
+
+  &::backdrop {
+    background: var(--color-shadow);
+  }
+}
+
+.modal__title {
+  margin-block-end: var(--space-3);
+  padding-inline-end: calc(2.2 * var(--rem));
+  font-size: var(--text-title);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.modal__close {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+}
+
+.modal__text {
+  max-block-size: 40vh;
+  overflow: auto;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.modal__buttons {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: end;
+  margin-block-start: var(--space-4);
+}
+
+.color-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(10 * var(--rem)), 1fr));
+  gap: var(--space-1) var(--space-2);
+}
+
+.color-field {
+  flex: none;
+  inline-size: calc(2 * var(--rem));
+  block-size: calc(1.5 * var(--rem));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: none;
+  cursor: pointer;
+}
+
+.command-list {
+  display: grid;
+  gap: var(--space-2);
+  max-block-size: 40vh;
+  margin-block-end: var(--space-3);
+  overflow-y: auto;
+}
+
+.command-list__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--space-3);
+  align-items: center;
+}
+
+.command-list__line {
+  grid-column: 1;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-list__place {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.command-list__buttons {
+  display: flex;
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  gap: var(--space-1);
+}
+
+.folder-list {
+  block-size: 40vh;
+  margin-block-start: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+/* Under the tabs: at the bottom the messages would cover the text field of a chat. */
+/* Below the bars with buttons: a message must not cover them. */
+.toasts {
+  position: fixed;
+  inset-block-start: calc(calc(6.4 * var(--rem)) + var(--title-bar-height));
+  inset-inline-end: var(--space-4);
+  z-index: 2;
+  display: grid;
+  gap: var(--space-2);
+  max-inline-size: min(calc(32 * var(--rem)), 90vw);
+  max-block-size: 80vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.toast {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+}
+
+.notice {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline: 0;
+  z-index: 2;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.25 * var(--rem)) calc(1 * var(--rem)) var(--color-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notice--shown {
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+
+.toast__text {
+  overflow-wrap: anywhere;
+  user-select: text;
+}

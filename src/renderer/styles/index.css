@@ -1,0 +1,24 @@
+@layer base, layout, blocks;
+
+@import "./tokens.css" layer(base);
+@import "./sections.css" layer(base);
+@import "./base.css" layer(base);
+@import "./layout.css" layer(layout);
+@import "./controls.css" layer(blocks);
+@import "./menu.css" layer(blocks);
+@import "./projects.css" layer(blocks);
+@import "./groups.css" layer(blocks);
+@import "./inactive.css" layer(blocks);
+@import "./past.css" layer(blocks);
+@import "./terminal.css" layer(blocks);
+@import "./chat.css" layer(blocks);
+@import "./info.css" layer(blocks);
+@import "./tasks.css" layer(blocks);
+@import "./tools.css" layer(blocks);
+@import "./viewer.css" layer(blocks);
+@import "./sorting.css" layer(blocks);
+@import "./files.css" layer(blocks);
+@import "./file-tree.css" layer(blocks);
+@import "./browser.css" layer(blocks);
+@import "./status.css" layer(blocks);
+@import "./settings.css" layer(blocks);

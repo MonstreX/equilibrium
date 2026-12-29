@@ -1,0 +1,151 @@
+/* The tasks of the agent, over the message field and as wide as it. */
+.tasks {
+  flex: none;
+  inline-size: min(calc(56 * var(--rem)), 100% - 2 * var(--space-3));
+  margin: 0 auto var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.tasks__header {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--space-1);
+}
+
+.tasks__line {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-large);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.tasks__count,
+.tasks__kind,
+.tasks__now {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.tasks__kind {
+  flex: none;
+}
+
+.tasks__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.tasks__now {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tasks__list {
+  max-block-size: min(calc(14 * var(--rem)), 30vh);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  user-select: text;
+}
+
+.tasks__task {
+  display: flex;
+  gap: var(--space-2);
+  padding-block: calc(0.1 * var(--rem));
+  overflow-wrap: anywhere;
+}
+
+.tasks__task--completed {
+  color: var(--color-muted);
+}
+
+.tasks__sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(1 * var(--rem));
+  block-size: 1lh;
+
+  &::before {
+    inline-size: calc(0.6 * var(--rem));
+    block-size: calc(0.6 * var(--rem));
+    border: 1.5px solid var(--color-muted);
+    border-radius: 50%;
+    content: "";
+  }
+}
+
+.tasks__sign:has(.icon)::before {
+  content: none;
+}
+
+.tasks__sign > .icon {
+  inline-size: calc(1 * var(--rem));
+  block-size: calc(1 * var(--rem));
+}
+
+.tasks__task--in_progress > .tasks__sign::before {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.tasks__list--works > .tasks__task--in_progress > .tasks__sign::before {
+  border-color: var(--color-background-work);
+  background: var(--color-background-work);
+  animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.tasks__work {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-inline-size: 0;
+}
+
+.tasks__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tasks__work > .tasks__now {
+  flex: none;
+  max-inline-size: 50%;
+}
+
+.tasks__stop {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+}

@@ -1,0 +1,279 @@
+import { dirname, join } from "node:path";
+import { alertKind, soundFor } from "@shared/alerts";
+import type { Events } from "@shared/api";
+import { findTheme } from "@shared/defaults";
+import { APP_NAME } from "@shared/name";
+import { setLanguage, t } from "@shared/texts";
+import type { AppState } from "@shared/types";
+import { app, type BrowserWindow, dialog, Notification, nativeTheme, shell } from "electron";
+import { type Alert, alertOf, OneSound } from "./alerts";
+import { Background, type Place } from "./background";
+import type { Order } from "./browser/orders";
+import { host } from "./env/host";
+import { factsOf } from "./facts";
+import { connect, sender, windowHandlers } from "./ipc/connect";
+import { speakAsBefore } from "./language";
+import { takeLoginVariables } from "./login";
+import { Notices } from "./notices";
+import { PagesDesk } from "./pages/desk";
+import { SlowLog } from "./slow";
+import { Taskbar } from "./taskbar";
+import { colourTitleBar } from "./title-bar";
+import { Crashes, openWindow } from "./window";
+
+/** Time for the page to close; a page that is being loaded at this moment never answers. */
+const PAGE_CLOSES_MS = 1000;
+/** Time for the page to hand over what has been typed last. */
+const PAGE_ANSWERS_MS = 3000;
+/** The refusal of another program may stop the end of Windows. */
+const END_REFUSED_MS = 60_000;
+/** Windows may end this process as soon as it has heard about the end; the last words have to get out before. */
+const LAST_WORDS_MS = 300;
+
+function applySettings({ settings }: AppState): void {
+  setLanguage(settings.language);
+  const source = settings.theme === "system" ? "system" : findTheme(settings, true).dark ? "dark" : "light";
+  if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source;
+}
+
+/** Only the user can decide about the work in a core that hangs. */
+async function askAboutCore(problem: "silent" | "ending"): Promise<"wait" | "end"> {
+  await app.whenReady();
+  const { response } = await dialog.showMessageBox({
+    type: "warning",
+    title: APP_NAME,
+    message: problem === "silent" ? t().app.coreSilent : t().app.coreStays,
+    detail: t().app.coreHangs,
+    buttons: [t().app.waitMore, t().app.endByForce],
+  });
+  return response === 1 ? "end" : "wait";
+}
+
+/** The process with the window. Everything that must survive its failure is in the core, see ADR-0003. */
+export class App {
+  private window: BrowserWindow | undefined;
+  private readonly background: Background;
+  private readonly send = sender(() => this.window);
+  private readonly notices = new Notices((message) => this.send("problem", { message }));
+  private readonly crashes = new Crashes();
+  private readonly slow: SlowLog;
+  private readonly taskbar = new Taskbar(() => this.window);
+  private readonly pages = new PagesDesk(() => this.window, {
+    state: (state) => this.send("browserState", state),
+    at: (tabId, url, title) => this.background.tell("pageAt", tabId, url, title),
+    opens: (tabId, url) => this.background.tell("pageOpens", tabId, url),
+    done: (orderId, outcome) => this.background.tell("browserDone", orderId, outcome),
+    settings: () => {
+      this.window?.webContents.focus();
+      this.send("settingsKey", null);
+    },
+  });
+  /** As the core has told it last. */
+  private state: AppState | undefined;
+  /** The last notification of every tab: one that is forgotten would not answer a click. */
+  private readonly shown = new Map<string, Notification>();
+  private readonly oneSound = new OneSound();
+  /** The processes are being ended; nothing new may start. */
+  private stopping = false;
+  /** The page has handed over everything. */
+  private pageReady: () => void = () => undefined;
+  /** Until this time Windows may be shutting down, and it ends processes in any order. */
+  private windowsEnds = 0;
+
+  private readonly dataDir: string;
+
+  constructor(place: Place) {
+    this.dataDir = place.dataDir;
+    speakAsBefore(place.dataDir);
+    this.slow = new SlowLog(join(place.dataDir, "app.log"));
+    this.background = new Background(place, {
+      receive: (event, payload) => {
+        if (event === "browserOrder") return void this.pages.perform(payload as Order);
+        if (event === "browserCancel") return this.pages.cancel((payload as { id: string }).id);
+        if (event === "browserAgents") this.pages.drivenNow((payload as Events["browserAgents"]).driven);
+        if (event === "browserRelease") return this.pages.release((payload as { tabId: string }).tabId);
+        if (event === "state") this.follow(payload as AppState);
+        if (event === "tabState") this.tabChanged(payload as Events["tabState"]);
+        if (event === "problem") this.notices.tell((payload as { message: string }).message);
+        else this.send(event as keyof Events, payload as never);
+      },
+      lost: () => this.coreLost(),
+      hangs: askAboutCore,
+    });
+  }
+
+  /** The core has to be there before Electron starts the page, see `index.ts`. */
+  async prepare(): Promise<{ state: AppState; kept: boolean }> {
+    await takeLoginVariables(host.loginVariables, (message) => this.notices.tell(message));
+    return this.background.start();
+  }
+
+  private follow(state: AppState): void {
+    applySettings(state);
+    this.state = state;
+    colourTitleBar(this.window, state);
+    this.pages.follow(state);
+    this.oneSound.follow(state, Date.now());
+  }
+
+  /** The user sees it in the window while working there. */
+  private tabChanged(change: Events["tabState"]): void {
+    if (change.state === "working") this.oneSound.drops(change.tabId, Date.now());
+    const kind = alertKind(change);
+    if (!kind || !this.state || this.stopping || this.window?.isFocused()) return;
+    const { settings } = this.state;
+    // Only a question: without the user that work does not go on.
+    if (settings.taskbarFlash && kind === "asks") this.taskbar.flash();
+    const alert = alertOf(this.state, change);
+    const sound = settings[soundFor(kind)];
+    const isHeard = sound !== "windows" || alert !== undefined;
+    const isTaken = this.oneSound.isTaken(change.tabId, kind, isHeard ? sound : undefined, Date.now());
+    if (alert) this.notify({ ...alert, silent: alert.silent || isTaken });
+  }
+
+  /** A click brings the user to the tab. */
+  private notify({ tab, title, text, silent }: Alert): void {
+    const notification = new Notification({ title, body: text, silent });
+    // Only the newest one of a tab is true.
+    this.shown.get(tab.id)?.close();
+    this.shown.set(tab.id, notification);
+    notification.on("click", () => {
+      this.focus();
+      // The focus may have been in a page of the browser, and the tab with the agent takes its place.
+      this.window?.webContents.focus();
+      void this.background.call("setActiveTab", [tab.projectId, tab.id]);
+    });
+    notification.show();
+  }
+
+  open({ state, kept }: { state: AppState; kept: boolean }): void {
+    this.follow(state);
+    connect(
+      {
+        ...windowHandlers(
+          () => this.window,
+          (projectId, path) => this.background.placeOnDisk(projectId, path),
+          () => this.pageReady(),
+        ),
+        ...this.pages.handlers(),
+        setBadge: (badge) => this.taskbar.setBadge(badge),
+        appFacts: () => factsOf(app.getVersion(), dirname(process.execPath)),
+        openLogs: async () => {
+          const problem = await shell.openPath(this.dataDir);
+          if (problem) throw new Error(problem);
+        },
+      },
+      (method, args) => this.slow.watch(method, this.background.call(method, args)),
+      () => this.window,
+    );
+    this.window = openWindow(state, {
+      closed: () => {
+        this.window = undefined;
+      },
+      resized: (size) => this.background.tell("setWindow", size),
+      crashed: () => {
+        this.background.tell("windowLost");
+        // It has no last words any more.
+        this.pageReady();
+        return !this.stopping;
+      },
+      recovered: () => this.notices.tell(t().app.windowAgain),
+      mayEnd: () => {
+        this.windowsEnds = Date.now() + END_REFUSED_MS;
+        this.background.tell("mayEnd");
+      },
+      ending: () => {
+        this.background.tell("ending");
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LAST_WORDS_MS);
+      },
+    });
+    // Windows itself may turn dark or light.
+    nativeTheme.on("updated", () => this.state && colourTitleBar(this.window, this.state));
+    this.notices.follow(this.window.webContents);
+    this.slow.follow(this.window);
+    this.taskbar.follow(this.window);
+    this.pages.watch(this.window);
+    if (kept) this.notices.tell(t().app.failed);
+  }
+
+  focus(): void {
+    if (this.window?.isMinimized()) this.window.restore();
+    this.window?.focus();
+  }
+
+  /** Ends every process of the core before the app itself ends. */
+  stopOnQuit(): void {
+    let stopped = false;
+    app.on("before-quit", (event) => {
+      if (stopped) return;
+      event.preventDefault();
+      if (this.stopping) return;
+      this.stopping = true;
+      this.window?.hide();
+      // The user may start the app again before the old one is gone; that start must not be lost.
+      let again = false;
+      app.on("second-instance", () => {
+        again = true;
+      });
+      this.lastWords()
+        .then(() => this.background.quit())
+        .catch((error: Error) => dialog.showErrorBox(t().app.closedWithError, error.message))
+        .finally(() => {
+          stopped = true;
+          if (again) app.relaunch();
+          app.quit();
+          setTimeout(() => this.window?.destroy(), PAGE_CLOSES_MS);
+        });
+    });
+    app.on("window-all-closed", () => app.quit());
+  }
+
+  /** The core gets what the page says before the request to end, so the state is saved with it. */
+  private lastWords(): Promise<void> {
+    return new Promise((resolve) => {
+      const page = this.window?.webContents;
+      // Nothing has been typed yet into a page that is being loaded, and a crashed one never answers.
+      if (!page || page.isCrashed() || page.isLoadingMainFrame()) return resolve();
+      this.pageReady = resolve;
+      setTimeout(resolve, PAGE_ANSWERS_MS);
+      this.send("closing", null);
+    });
+  }
+
+  /** Everything that ran in the core is gone with it; a new one restores the tabs as after a failure of the app. */
+  private coreLost(): void {
+    console.error("The core has failed.");
+    this.pages.coreLost();
+    this.notices.hold();
+    const again = () => void this.restart();
+    const wait = this.windowsEnds - Date.now();
+    if (wait > 0) setTimeout(again, wait);
+    else again();
+  }
+
+  /** `problem`: why the last attempt has failed. */
+  private async restart(problem?: Error): Promise<void> {
+    if (this.stopping) return;
+    if (this.crashes.tooOften()) {
+      const { response } = await dialog.showMessageBox({
+        type: "error",
+        title: APP_NAME,
+        message: t().app.coreFails,
+        detail: t().app.coreNeeded(problem?.message ?? ""),
+        buttons: [t().app.startAgain, t().app.closeApp],
+      });
+      if (response === 1) {
+        app.quit();
+        return;
+      }
+    }
+    try {
+      await this.background.start();
+    } catch (error) {
+      // It may also fail while it starts.
+      console.error(error);
+      return this.restart(error as Error);
+    }
+    if (!this.stopping) this.window?.webContents.reload();
+  }
+}

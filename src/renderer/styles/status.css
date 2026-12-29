@@ -1,0 +1,98 @@
+/* Under the central area. Thin: the height belongs to the chat and the terminal. Its parts also stand in the title bar. */
+.status-bar {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: stretch;
+  block-size: calc(1.75 * var(--rem));
+  padding-inline: var(--space-1);
+  overflow: hidden;
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* What is said for a moment stands above the bar. */
+body:has(.status-bar) .notice {
+  inset-block-end: calc(1.75 * var(--rem) + var(--space-3));
+}
+
+.status-bar__space {
+  flex: 1;
+}
+
+.status-bar__part {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  align-items: center;
+  min-inline-size: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+
+  & .icon {
+    inline-size: calc(1 * var(--rem));
+    block-size: calc(1 * var(--rem));
+  }
+}
+
+button.status-bar__part {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.status-bar__part--waits {
+  color: var(--color-warning);
+}
+
+.status-bar__name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-bar__path {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.status-bar__works {
+  inline-size: calc(0.55 * var(--rem));
+  block-size: calc(0.55 * var(--rem));
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A ring: the answers are there, only the background goes on. */
+.status-bar__background {
+  inline-size: calc(0.55 * var(--rem));
+  block-size: calc(0.55 * var(--rem));
+  border: 1.5px solid var(--color-background-work);
+  border-radius: 50%;
+}
+
+/* The height of the bar follows the size of the text, see `title-bar.ts` of the main process. */
+.title-bar button {
+  block-size: calc(2.1 * var(--rem));
+  border-radius: var(--radius-small);
+  app-region: no-drag;
+}

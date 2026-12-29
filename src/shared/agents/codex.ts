@@ -1,0 +1,22 @@
+import type { AgentDescription } from "./description";
+
+export const codex: AgentDescription = {
+  name: "Codex",
+  longName: "Codex",
+  modes: ["default", "readOnly", "workspaceWrite", "bypassPermissions"],
+  followsSettings: true,
+  modeSetting: "codexMode",
+  sideCommands: ["btw", "side"],
+  profile: {
+    folder: ".codex",
+    login: "auth.json",
+    rules: "AGENTS.md",
+    canInclude: false,
+    isAlwaysNamed: true,
+  },
+  shares: "everything",
+  takesNumber: false,
+  keeps: ["rename", "archive", "remove"],
+  resumesInTerminal: true,
+  browserByOption: true,
+};

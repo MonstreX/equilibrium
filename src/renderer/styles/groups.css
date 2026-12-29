@@ -1,0 +1,175 @@
+/* Between all rows of the list lies the same gap: a dragged project counts on it, see `sorting.ts`. The room above a
+   group belongs to its row. */
+.group__head {
+  margin-block-end: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-radius: var(--radius-large);
+
+  /* A dragged project would go into this group. */
+  &[data-aim] {
+    background: var(--color-active);
+  }
+}
+
+.group__head--active {
+  background: var(--color-hover);
+}
+
+.group__bar {
+  display: flex;
+  align-items: center;
+}
+
+.group__fold {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  & > .group-icon {
+    inline-size: calc(1.72 * var(--rem));
+    block-size: calc(1.72 * var(--rem));
+    stroke-width: 1.5;
+  }
+}
+
+/* A little larger than the names of the projects, and thinner. */
+.group__name {
+  overflow: hidden;
+  font-size: calc(1.05 * var(--rem));
+  font-weight: 350;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group__count {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+/* Under the name: after the arrow, the picture and the gaps beside them. */
+.group__empty {
+  padding: 0 var(--space-2) var(--space-2) calc(2.42 * var(--rem) + 3 * var(--space-2));
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.group__sign {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  font-size: var(--text-small);
+}
+
+button.group__sign {
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.project-sign--inline {
+  position: relative;
+  inset: auto;
+  inline-size: calc(1.1 * var(--rem));
+  block-size: calc(1.1 * var(--rem));
+}
+
+.group__projects {
+  padding-inline-start: var(--space-3);
+}
+
+.group__rest {
+  margin-block-end: var(--space-1);
+  padding: var(--space-3) var(--space-2) var(--space-1);
+  border-radius: var(--radius-small);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  &[data-aim] {
+    background: var(--color-active);
+  }
+}
+
+.icon-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(2.4 * var(--rem)), 1fr));
+  gap: var(--space-1);
+}
+
+.icon-choice__item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: calc(2.4 * var(--rem));
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &:has(:checked) {
+    border-color: var(--color-accent);
+    background: var(--color-active);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+  }
+
+  & > .icon {
+    inline-size: calc(1.5 * var(--rem));
+    block-size: calc(1.5 * var(--rem));
+  }
+}
+
+/* The field takes the keys and the clicks, the picture shows what is chosen. */
+.icon-choice__field {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.group-members {
+  display: grid;
+  gap: var(--space-1);
+  max-block-size: 30vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.group-members__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-members__other {
+  margin-inline-start: auto;
+  padding-inline-end: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}

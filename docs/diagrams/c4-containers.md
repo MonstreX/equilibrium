@@ -1,0 +1,44 @@
+# C4 level 2 - Containers: Equilibrium
+
+> Deployable or runnable units (apps, services, databases, engines, CLIs, workers) and how they communicate.
+> Update it in the same change that adds, removes or rewires a container (enforced by a co-change rule).
+
+The browser is divided between the main process, which has the pages, and the core, which has the agents (ADR-0004).
+
+```mermaid
+C4Container
+  title Containers - Equilibrium
+  Person(user, "Developer")
+  System_Boundary(ade, "Equilibrium") {
+    Container(window, "Window", "React, xterm.js", "Interface; no access to Node")
+    Container(preload, "Preload", "Electron", "Narrow bridge with the allowed methods")
+    Container(main, "Main process", "Electron, TypeScript", "Window, dialogs, clipboard, pages of the browser; starts the core")
+    Container(core, "Core", "Node mode of Electron, TypeScript", "Projects, terminals, accounts, chats, git, browser tools and permissions; survives a failure of the main process, ADR-0003")
+    Container(jobs, "Process keeper", "PowerShell; sh in Linux", "Ends the processes of every tab with the core: a job object in Windows (ADR-0002), the mark ADE_TAB in Linux (ADR-0010)")
+    Container(bridge, "Browser bridge", "Node", "Gives agents in terminals the browser tools")
+    ContainerDb(state, "state.json", "JSON", "Projects, tabs, accounts, settings, last limits; the state before it as a copy")
+    ContainerDb(drafts, "drafts", "JSON", "Changed texts of files that are not saved yet, one file for a tab")
+    ContainerDb(listed, "sessions.json", "JSON", "The list of saved conversations as it was found last, only for showing")
+    ContainerDb(texts, "texts.db", "SQLite, FTS5", "What was said in the saved conversations, for the search; can be built anew, ADR-0008")
+  }
+  System_Ext(agents, "claude, codex, opencode and others", "Windows, Linux or WSL")
+  System_Ext(sites, "Web pages", "Local servers and sites")
+  System_Ext(shells, "Shells", "PowerShell, cmd, Git Bash, WSL; those of the user on Linux")
+  Rel(user, window, "uses")
+  Rel(window, preload, "calls")
+  Rel(preload, main, "invokes, receives events", "Electron IPC")
+  Rel(main, sites, "shows", "HTTP")
+  Rel(main, core, "starts, passes calls of the window, receives events", "named pipe; abstract socket on Linux")
+  Rel(core, main, "orders actions of agents in a page, gets a report", "named pipe; abstract socket on Linux")
+  Rel(core, state, "reads, writes")
+  Rel(core, drafts, "reads, writes")
+  Rel(core, listed, "reads, writes")
+  Rel(core, texts, "reads, writes", "in a thread of its own")
+  Rel(core, jobs, "adds and stops tabs, asks for their processes", "stdio")
+  Rel(core, agents, "chats", "JSON over stdio")
+  Rel(core, agents, "reads saved and open conversations", "files in the profiles")
+  Rel(core, shells, "runs", "ConPTY; pty on Linux")
+  Rel(agents, core, "tell context and limits from a terminal", "status file of the tab")
+  Rel(agents, bridge, "starts from a terminal", "MCP over stdio")
+  Rel(bridge, core, "forwards, with the key of its tab", "named pipe; abstract socket on Linux")
+```

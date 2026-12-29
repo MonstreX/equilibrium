@@ -1,0 +1,205 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { t } from "@shared/texts";
+import type { AppState } from "@shared/types";
+import { type ChildProcess, endDetached, spawnDetached } from "./env/detached";
+import type { Reply } from "./ipc/dispatch";
+import { isServed, Link, LostError, type Receive } from "./link/client";
+import { buildOf, pipeOf, readKey, removeKey } from "./link/place";
+import type { Control } from "./link/server";
+import { SilentError } from "./link/wire";
+
+const START_MS = 20_000;
+const TRY_AGAIN_MS = 50;
+/** `end` is longer than the core needs for its ordinary end, also with a merge of conversations under way. */
+const PATIENCE = { answer: 5000, end: 30_000 };
+/** The core has already ended everything; only its own process is left. */
+const LAST_STEP_MS = 5000;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Whether the promise is fulfilled in time. */
+async function within(promise: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(resolve, ms, false);
+  });
+  try {
+    return await Promise.race([promise.then(() => true), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export interface Place {
+  dataDir: string;
+  /** The built `core.ts`. */
+  script: string;
+  /** The scripts from `resources/shell`. */
+  scripts: string;
+}
+
+export interface BackgroundEvents {
+  receive: Receive;
+  /** The core has failed, and with it everything that ran in it. */
+  lost(): void;
+  /** The core does not answer at all, or does not come to its end. Only the user can decide about the work in it. */
+  hangs(problem: "silent" | "ending"): Promise<"wait" | "end">;
+}
+
+/** The core as the app sees it: starts it, or finds the one that has survived a failure of the app. See ADR-0003. */
+export class Background {
+  private link: Link | undefined;
+  private starting: Promise<unknown> | undefined;
+  private leaving = false;
+  private readonly place: Place;
+
+  constructor(
+    place: Place,
+    private readonly events: BackgroundEvents,
+    /** After this time the user is asked. */
+    private readonly patience = PATIENCE,
+  ) {
+    // The core is recognized by this folder in its command line.
+    this.place = { ...place, dataDir: resolve(place.dataDir) };
+  }
+
+  /** `kept` means that the core has gone on without the app. */
+  start(): Promise<{ state: AppState; kept: boolean }> {
+    if (this.leaving) return Promise.reject(new Error(t().common.appCloses));
+    const started = this.begin();
+    this.starting = started;
+    return started;
+  }
+
+  private async begin(): Promise<{ state: AppState; kept: boolean }> {
+    const { dataDir, script, scripts } = this.place;
+    // Drafts and the index of the conversations lie there.
+    mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+    const build = await buildOf(script, scripts);
+    let link = await this.join();
+    if (link && (link.ending || link.build !== build)) {
+      // It is already on its way out, or the app has been updated since then. The new core restores the conversations.
+      const problem = await this.end(link);
+      if (problem) {
+        const message = t().background.lastFailed(problem.message);
+        this.events.receive("problem", { message });
+      }
+      link = null;
+    }
+    const kept = link !== null;
+    link ??= await this.launch(build);
+    const state = await link.ask("state");
+    this.link = link;
+    link.closed.then(() => {
+      this.link = undefined;
+      if (!this.leaving) this.events.lost();
+    });
+    return { state, kept };
+  }
+
+  call(method: string, args: unknown[]): Promise<Reply> {
+    return this.link?.call(method, args) ?? Promise.resolve({ ok: false, error: t().background.notRunning });
+  }
+
+  /** Says something that needs no answer; without a core there is nobody to say it to. */
+  tell<K extends Exclude<keyof Control, "state" | "placeOnDisk" | "quit">>(
+    method: K,
+    ...args: Parameters<Control[K]>
+  ): void {
+    this.link?.ask(method, ...args).catch((error: Error) => console.error(`${method}: ${error.message}`));
+  }
+
+  async placeOnDisk(projectId: string, path: string): Promise<string> {
+    if (!this.link) throw new Error(t().background.notRunning);
+    return this.link.ask("placeOnDisk", projectId, path);
+  }
+
+  /** The ordinary end: the core ends everything it has started and then itself. */
+  async quit(): Promise<void> {
+    this.leaving = true;
+    // A core that is being started at this moment would stay behind without an app.
+    await this.starting?.catch(() => undefined);
+    const { dataDir } = this.place;
+    const problem = this.link && (await this.end(this.link));
+    // One that has failed leaves its key behind; one that could not be ended is found by it at the next start.
+    if (!this.link && !(await isServed(pipeOf(dataDir)))) removeKey(dataDir);
+    if (problem) throw problem;
+  }
+
+  /** Returns what has gone wrong in the core at its end; it is gone all the same. Fails if it could not be ended. */
+  private async end(link: Link): Promise<Error | null> {
+    // A core that is gone has nothing left to end: Windows has ended its programs together with it.
+    const ended = link.ask("quit").then(
+      () => null,
+      (error: Error) => (error instanceof LostError ? null : error),
+    );
+    while (!(await within(ended, this.patience.end))) {
+      if ((await this.events.hangs("ending")) === "wait") continue;
+      await this.kill();
+      return null;
+    }
+    if (!(await within(link.closed, LAST_STEP_MS))) await this.kill();
+    // One that has failed leaves its key behind.
+    removeKey(this.place.dataDir);
+    return ended;
+  }
+
+  /** Ends the core by force. If that fails, its key stays, so the next start finds it and asks again. */
+  private async kill(): Promise<void> {
+    const { dataDir } = this.place;
+    const key = await readKey(dataDir);
+    try {
+      if (key) await endDetached(key.pid, dataDir);
+    } catch (error) {
+      throw new Error(t().background.notEnded(key?.pid, (error as Error).message));
+    }
+    removeKey(dataDir);
+  }
+
+  /** `null` if there is no core. */
+  private async join(timeout = this.patience.answer): Promise<Link | null> {
+    const { dataDir } = this.place;
+    for (;;) {
+      const key = await readKey(dataDir);
+      if (!key) return null;
+      try {
+        return await Link.open(pipeOf(dataDir), key.secret, this.events.receive, timeout);
+      } catch (error) {
+        if (!(error instanceof SilentError)) throw error;
+        if ((await this.events.hangs("silent")) === "end") await this.kill();
+      }
+    }
+  }
+
+  private async launch(build: string): Promise<Link> {
+    const { dataDir, script, scripts } = this.place;
+    const log = join(dataDir, "core.log");
+    const child = spawnDetached(script, [dataDir, scripts], log);
+    const failure = failureOf(child);
+    const end = Date.now() + START_MS;
+    while (Date.now() < end) {
+      // It answers as soon as it has read the state.
+      const link = await this.join(START_MS);
+      if (link?.build === build && !link.ending) return link;
+      if (link) throw new Error(t().background.another);
+      const reason = failure();
+      if (reason) throw new Error(t().background.notStarted(reason, log));
+      await pause(TRY_AGAIN_MS);
+    }
+    child.kill();
+    throw new Error(t().background.notInTime(log));
+  }
+}
+
+/** Why the process is not there any more, if it is not. */
+function failureOf(child: ChildProcess): () => string | undefined {
+  let failure: string | undefined;
+  child.once("error", (error) => {
+    failure = error.message;
+  });
+  child.once("exit", (code) => {
+    failure ??= t().background.exitCode(code);
+  });
+  return () => failure;
+}

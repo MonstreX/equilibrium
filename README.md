@@ -1,0 +1,92 @@
+# Equilibrium
+
+A desktop app for Windows 11 and Linux that keeps projects, terminals, chats with coding agents and a browser in one window.
+It starts the agents you have installed yourself: Claude Code, Codex, OpenCode and others that speak the Agent Client Protocol.
+
+This is an early version for testers. Expect defects, and please [report them](#reporting-a-defect).
+
+## What it does
+
+- **Projects** in a side panel, in groups, with a sign of what their agents are doing.
+- **An account per project.** Different projects work under different accounts at the same time, each with its limits in view.
+- **Chat and terminal are two views of one conversation**: go on in the other one whenever you like.
+- **WSL side by side with Windows.** The project, its agent, git and servers may all live inside WSL.
+- **Everything comes back** after a restart: projects, tabs, terminals and conversations.
+- Past conversations with a search in their texts, files and git, a built-in browser that agents can use, themes, sounds.
+
+The interface is in English and Russian.
+
+## What you need
+
+- Windows 11, or Linux with a desktop (tried on Debian 13 with GNOME).
+- At least one agent, installed and logged in: [Claude Code](https://code.claude.com/docs/en/setup),
+  [Codex](https://github.com/openai/codex) or [OpenCode](https://opencode.ai).
+- [Git](https://git-scm.com), to see branches and changes.
+
+## Installing
+
+Everything is on the page of the [releases](https://github.com/MonstreX/equilibrium/releases). Nothing has to be built.
+
+### Windows
+
+1. Download `Equilibrium-…-windows-x64.zip` and unpack it into a folder of your own, for example
+   `%LOCALAPPDATA%\Programs\Equilibrium`.
+2. Start `Equilibrium.exe`. The program is not signed, so Windows may warn about an unknown publisher.
+
+To update it, close the app, delete the old folder and put the new one in its place. To remove it, delete the folder.
+
+### Debian and Ubuntu
+
+Download `equilibrium_…_amd64.deb` and open it, or run `sudo apt install ./equilibrium_…_amd64.deb`. The app is in the menu then. A newer
+package updates it, `sudo apt remove equilibrium` removes it.
+
+### Other systems with Linux
+
+Download `Equilibrium-…-linux-x64.tar.gz`, unpack it and start `equilibrium` in its folder.
+
+### Your data
+
+Your projects and settings are kept apart, in `%APPDATA%\Equilibrium` (on Linux in `~/.config/Equilibrium`); your conversations
+belong to the agents and stay with them.
+
+## Building it yourself
+
+Only for those who want to change the app. You need Node.js 22.18 or newer, on Linux also the package `xvfb`.
+
+```sh
+npm ci
+npm run package
+```
+
+This builds the app, tries it out of sight, installs it and makes shortcuts: on Windows in `%LOCALAPPDATA%\Programs\Equilibrium`,
+on Linux in `~/.local/share/Equilibrium/app`. The same command updates it later, while the app is closed.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the app from the sources, with data of its own |
+| `npm test` | Unit tests |
+| `npm run package -- --to <folder>` | Installs into another folder, without shortcuts |
+| `npm run package -- --only-build` | Only builds it, into `dist/Equilibrium` |
+| `npm run release` | Packs it for others: a zip on Windows, `.deb` and `.tar.gz` on Linux |
+
+## Privacy
+
+The app has no server, no account and no telemetry. It does not read, copy or store passwords or tokens: you log in with the
+agent itself. What you write goes to the agent you have chosen, under its own terms.
+
+## Reporting a defect
+
+Open an issue and tell what you did, what you expected and what happened. Please add:
+
+- the version: Settings → General → Version;
+- your system, and the agent with its version;
+- if the app failed, the end of `app.log` and `core.log`: the button beside the version opens their folder. Read them before you
+  send them, they may hold paths of your projects. Send nothing else from that folder.
+
+## Licence
+
+[MIT](LICENSE). Icons, sounds and libraries of others keep their own licences: a build has them all in
+`THIRD-PARTY.txt`.
+
+Equilibrium is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI or any other
+maker of agents; their names belong to them.

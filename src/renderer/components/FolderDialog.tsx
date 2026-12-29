@@ -1,0 +1,98 @@
+import { t } from "@shared/texts";
+import type { EnvId } from "@shared/types";
+import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { envName } from "../accounts";
+import { bridge, send, showError } from "../state";
+import { Modal } from "./Dialogs";
+
+interface Props {
+  env: EnvId;
+  /** The group the new project comes into. */
+  groupId?: string;
+  onClose(): void;
+}
+
+/** Chooses a folder inside a WSL system; Windows has its own dialog for its folders. */
+export function FolderDialog({ env, groupId, onClose }: Props) {
+  const [folder, setFolder] = useState<{ path: string; dirs: string[] } | null>(null);
+  const [typed, setTyped] = useState("");
+  /** Number of the last request, and whether the user has edited the path since then. */
+  const request = useRef(0);
+  const edited = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  const open = useCallback(
+    (path: string) => {
+      const id = ++request.current;
+      edited.current = false;
+      // The folder is chosen at once, its content may take a while.
+      if (path) setTyped(path);
+      bridge.invoke("listEnvDirs", env, path).then((result) => {
+        if (id !== request.current) return;
+        setFolder(result);
+        if (!edited.current) setTyped(result.path);
+      }, showError);
+    },
+    [env],
+  );
+  useEffect(() => open(""), [open]);
+  // What the user types next replaces the path that has just arrived instead of going on with it.
+  useLayoutEffect(() => {
+    if (folder && !edited.current && document.activeElement === field.current) field.current?.select();
+  }, [folder]);
+
+  const base = folder?.path.replace(/\/+$/, "") ?? "";
+  const go = (event: FormEvent) => {
+    event.preventDefault();
+    open(typed || "/");
+  };
+  const add = () => {
+    send("addProject", { env, path: typed, groupId });
+    onClose();
+  };
+
+  return (
+    <Modal title={t().folder.title(envName(env))} onClose={onClose}>
+      <form noValidate className="form__line" onSubmit={go}>
+        <input
+          ref={field}
+          className="field"
+          aria-label={t().folder.path}
+          value={typed}
+          spellCheck={false}
+          onChange={(event) => {
+            edited.current = true;
+            setTyped(event.target.value);
+          }}
+        />
+        <button type="submit" className="button">
+          {t().folder.go}
+        </button>
+      </form>
+      <ul className="folder-list" aria-busy={!folder}>
+        {base && (
+          <li>
+            <button type="button" className="menu__item" onClick={() => open(base.replace(/\/[^/]*$/, "") || "/")}>
+              ..
+            </button>
+          </li>
+        )}
+        {folder?.dirs.map((name) => (
+          <li key={name}>
+            <button type="button" className="menu__item" onClick={() => open(`${base}/${name}`)}>
+              {name}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="modal__buttons">
+        <button type="button" className="button" onClick={onClose}>
+          {t().words.cancel}
+        </button>
+        <button type="button" className="button button--main" disabled={!typed} onClick={add}>
+          {t().folder.add}
+        </button>
+      </div>
+    </Modal>
+  );
+}

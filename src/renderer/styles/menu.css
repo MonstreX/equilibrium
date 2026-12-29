@@ -1,0 +1,101 @@
+.menu {
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  min-inline-size: calc(14 * var(--rem));
+  max-inline-size: calc(28 * var(--rem));
+  max-block-size: 70vh;
+  margin: 2px 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+  color: var(--color-text);
+}
+
+/* Beside the item that opens it, with no gap the pointer could fall into. */
+.menu--side {
+  position-area: inline-end span-block-end;
+  margin: 0;
+}
+
+.menu__group,
+.menu__more {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu__group {
+  & + & {
+    margin-block-start: var(--space-1);
+    padding-block-start: var(--space-1);
+    border-block-start: 1px solid var(--color-border);
+  }
+}
+
+.menu__title {
+  padding: var(--space-1) var(--space-2) 2px;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.menu__item {
+  display: block;
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+/* An item of a menu: the picture, the words, and at the end a mark or an arrow. */
+.menu__action {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding-inline: var(--space-2);
+}
+
+/* Its place is kept, so the rows of a choice end alike. */
+.menu__mark {
+  flex: none;
+  inline-size: calc(1.15 * var(--rem));
+  color: var(--color-accent);
+}
+
+.menu__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(1.3 * var(--rem));
+  block-size: calc(1.3 * var(--rem));
+  color: var(--color-muted);
+
+  & > .provider-icon {
+    inline-size: 100%;
+  }
+}
+
+.menu__text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu__note {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}

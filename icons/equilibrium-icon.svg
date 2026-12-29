@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Equilibrium icon">
+<title>Equilibrium icon</title>
+<g id="symbol" transform="translate(4 4)">
+  <rect x="0" y="0" width="61" height="56" rx="15" fill="#5383D6"/>
+  <path d="M83 15H105C113.3 15 120 21.7 120 30V50C120 58.3 113.3 65 105 65H84C69.1 65 56 76.9 56 92V102C56 110.3 49.3 117 41 117H16C7.7 117 1 110.3 1 102V77C1 68.7 7.7 62 16 62H43C56.8 62 67 52.2 67 39V30C67 21.7 74.2 15 83 15Z" fill="#47B6AB"/>
+  <rect x="63" y="72" width="56" height="48" rx="14" fill="#80BA64"/>
+</g>
+</svg>

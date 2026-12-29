@@ -1,0 +1,52 @@
+/* The distances are those of the project tree of JetBrains: at 13px a line of 22px, a step of 18px, icons of 16px. */
+.file-tree .file-tree {
+  min-block-size: 0;
+  padding-inline-start: calc(1.385 * var(--rem));
+  overflow-y: clip;
+}
+
+/* The content is read first; the folder unfolds when it is there. */
+.file-tree__folder {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 140ms ease-out;
+
+  &:has(> [aria-busy="true"]) {
+    grid-template-rows: 0fr;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.file-tree__folder--still {
+  transition: none;
+}
+
+.file-tree__folder--closing {
+  grid-template-rows: 0fr;
+}
+
+.file-tree__entry > .chevron {
+  inline-size: calc(0.9 * var(--rem));
+  block-size: calc(0.9 * var(--rem));
+  margin-inline: calc(0.165 * var(--rem));
+  transition-duration: 140ms;
+
+  & path {
+    stroke-width: 1.4;
+  }
+}
+
+/* As wide as the arrow of a folder, so that the icons stand in one line. */
+.file-tree__no-arrow {
+  flex: none;
+  inline-size: calc(1.23 * var(--rem));
+}
+
+.file-tree__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

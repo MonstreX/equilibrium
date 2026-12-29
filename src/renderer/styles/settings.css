@@ -1,0 +1,190 @@
+/* The theme is seen behind the window while it is being changed. */
+.modal--settings {
+  inline-size: min(calc(56 * var(--rem)), 94vw);
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: calc(13 * var(--rem)) minmax(0, 1fr);
+  gap: var(--space-4);
+  block-size: min(calc(38 * var(--rem)), 72vh);
+}
+
+.settings__side {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-3);
+  min-block-size: 0;
+}
+
+.settings__pages {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+  overflow-y: auto;
+}
+
+.settings__page {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+
+  &[aria-current="page"] {
+    background: var(--color-active);
+    color: var(--color-text);
+  }
+}
+
+.settings__list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.settings__group {
+  margin-block-end: var(--space-4);
+}
+
+.settings__title {
+  margin-block-end: var(--space-2);
+  padding-inline-start: var(--space-3);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+/* The place of the bar is always kept, so nothing moves when it appears. */
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(calc(6 * var(--rem)), auto);
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 2px solid transparent;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.setting--changed {
+  border-inline-start-color: var(--color-accent);
+}
+
+.setting__words {
+  grid-column: 1;
+}
+
+.setting__hint {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.setting__reset {
+  grid-column: 2;
+}
+
+.setting__control {
+  display: grid;
+  grid-column: 3;
+  justify-items: end;
+  max-inline-size: calc(18 * var(--rem));
+}
+
+.setting__control:has(> .setting__look) {
+  max-inline-size: none;
+}
+
+.setting__look {
+  display: grid;
+  grid-template-columns: calc(14 * var(--rem)) calc(4.5 * var(--rem));
+  gap: var(--space-2);
+
+  & .field {
+    inline-size: 100%;
+  }
+}
+
+.setting--wide > .setting__control {
+  grid-column: 1 / -1;
+  justify-items: stretch;
+  max-inline-size: none;
+}
+
+.setting__number {
+  inline-size: calc(6 * var(--rem));
+}
+
+.setting__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.setting__program {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: end;
+}
+
+.setting__sound {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.setting__path {
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+}
+
+.key-list {
+  inline-size: 100%;
+  margin-block-end: var(--space-3);
+  border-collapse: collapse;
+}
+
+.key-list__title {
+  padding-block: var(--space-1);
+  color: var(--color-muted);
+  text-align: start;
+}
+
+.key-list__what {
+  inline-size: 60%;
+  padding-block: var(--space-1);
+  font-weight: normal;
+  text-align: start;
+}
+
+.key-list__key {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  font: var(--text-small) var(--font-mono);
+}
+
+@media (width < 46rem) {
+  .settings {
+    grid-template-columns: calc(9 * var(--rem)) minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}

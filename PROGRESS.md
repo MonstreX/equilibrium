@@ -1,0 +1,76 @@
+# Progress
+
+What the app has to do is in `SPEC.md`, how it is built in `docs/architecture.md`, why in `docs/decisions`. Here is the state of the work, what is open,
+and what was learnt on the way. Keep it short: replace what is no longer true.
+
+## State (2026-12-29)
+
+Version 0.1.0, the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
+Linux (Debian 13, GNOME 48, Wayland and X11).
+
+Last whole runs: 1313 unit tests, 447 tests of the built app on Windows, 340 on Debian, none failed.
+
+## Known defects
+
+- Linux: if the computer is shut down while the app is open, the next start says that the last run ended with a crash. Nothing is lost. The cause is not known.
+- An agent typed into a shell by hand stays under the old account after the account of the tab or the project has been changed, while the menu of the
+  conversation marks the new one. Only `AgentWatch` knows the real account.
+- If `/usage` answers with an empty list of limits, it replaces the numbers known last, and the bars are gone until the next answer (`LimitReader.update`).
+  Found in the code, never seen.
+- If the user went back to an earlier message right before the conversation was compacted, its older part also shows the branch that was left: go back from
+  `logicalParentUuid` of the border.
+- If 256 MB of a conversation hold no message of the user, the answer at the border of the loaded part is torn: the numbers of its blocks must not depend on
+  the place where the reading began (`agents/claude/reader.ts`).
+- Very fast steps of `Ctrl` and the mouse wheel may get lost while the state of the app is hundreds of kilobytes large (`zoom.ts`).
+- A handover document that Codex writes itself may miss the last answer: seen once in four runs of `codex.e2e.ts`. Perhaps the handover began before Codex had
+  saved it.
+- A 51st own agent is refused by the schema without a clear message.
+- A stopped subagent with a nested one leaves the inner card "running".
+- The "+" menu of a WSL project has two separators in a row at one place.
+- In a chat `Ctrl` + `F` searches only the loaded part.
+- On Linux and in WSL a program that clears its environment (`env -i setsid …`) or runs through `sudo` outlives its tab: it is found by the variable `ADE_TAB`.
+
+## Not tried
+
+- Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
+- A restart of Windows itself while the app is open. By design everything comes back.
+- The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
+
+## Tests that fail now and then
+
+`shells`, `shell-line`, `input` ("Ctrl+V pastes one line at once") and `browser-crash` ("answers an agent with the page it has opened…") have failed once or
+twice in a whole run of `npm run test:app`. The cause is not known. A busy computer makes tests miss their time: look at the load first. The unit tests `install`,
+`link` and `acp` start new processes of PowerShell; if the first question to WMI takes seconds, the system is at fault, not the test.
+
+## Planned
+
+- **Next: updates from the releases of GitHub**, with a window "About". The first release waits for it (decided on 2026-12-29).
+- The search in the title bar (`Ctrl` + `P`).
+- Status of files inside submodules; the match in a clipped line of an action.
+
+## Learnt on the way
+
+- Limits of Claude come from `/usage` on a schedule; an agent in a terminal tells them also through `statusLine`.
+- The state of an agent in a terminal is read from the title of the window that it sets itself, without hooks: `✳` waits, running dots of Braille work.
+- Closing a tab ends all that was started from it, also programs with windows (ADR-0002).
+- The console comes from `node-pty` (`useConptyDll`): that of the system leaves a `conhost.exe` after every terminal. With it `node-pty` does not tell the end of a shell
+  while another program works in its console. That is why `src/main/terminal/pty.ts` uses its private fields: check them with every update. The version is pinned
+  (ADR-0005).
+- At an ordinary end the state is saved twice: before terminals and agents end, and after it.
+- In cmd a command begins with Enter after the prompt and ends with a mark in `PROMPT`. Prompts inside a batch file are told apart by the title: cmd puts it back before its
+  own prompt, but not between the steps of a file.
+- A minimised window is not slowed down (`backgroundThrottling: false`), otherwise programs with long output would stop. This has to be checked without Playwright: it keeps a
+  page awake by itself.
+- cmd cannot work in folders of WSL and of the network. In projects of WSL it is not offered (`offeredShells`). The app maps no network drives.
+- The class `terminal` belongs to xterm, so our block is called `terminal-view`. A hidden terminal keeps its size (`visibility`), otherwise its program would shrink.
+- For the main profile of Claude `CLAUDE_CONFIG_DIR` is not set: with it Claude looks for `.claude.json` in another place.
+- Tools of the browser are built into chats of Claude by the SDK; Codex and agents in terminals get them through the pipe.
+- The search for accounts that nobody asked for ends (`searched`) only when an account has been found or removed. If an agent answers whose account is not in the list, the app
+  searches once more (`AccountDesk.findLogin`). A stopped WSL is not started for this.
+- Files of a tab are not written anew if their content is the same, only their time is renewed (`renewFile` in `accounts/status.ts`): an agent started at that moment would find an
+  empty file and take the main account, and `ade.bash` compares the time.
+- Under Wayland Electron 45 does not send `ready-to-show`: on Linux the window is also shown half a second after its page is loaded (`src/main/first-show.ts`).
+- Without a graphics card WebGL draws the terminal with gaps; the page draws it itself there (`drawsWhole` in `terminal/session.ts`).
+- On Linux a keeper (`KEEPER`, plain `sh`) lives beside the core: when the core dies, even killed, its input ends, and it stops everything with the marks of the tabs. `node-pty` has no
+  `_agent` there; `onExit` tells the end of a shell.
+- OpenCode is tried apart from the user's own by `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` and `USERPROFILE`; `opencode debug paths` shows whether it is.

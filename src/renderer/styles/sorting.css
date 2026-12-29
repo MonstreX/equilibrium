@@ -1,0 +1,29 @@
+/* The attributes are set by sorting.ts while an element of a list is dragged. */
+[data-sorting] {
+  cursor: grabbing;
+}
+
+[data-sorting] > [data-sort-id],
+[data-sorting="parts"] [data-head-id],
+[data-sorting="parts"] [data-row] {
+  transition: transform 160ms ease;
+}
+
+[data-sort-id][data-sort] {
+  position: relative;
+  z-index: 1;
+  background: color-mix(in oklab, var(--color-text) 14%, var(--color-surface));
+  box-shadow: 0 calc(0.25 * var(--rem)) calc(1 * var(--rem)) var(--color-shadow);
+}
+
+[data-sorting] [data-sort-id][data-sort="dragged"] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sorting] > [data-sort-id],
+  [data-sorting="parts"] [data-head-id],
+  [data-sorting="parts"] [data-row] {
+    transition: none;
+  }
+}

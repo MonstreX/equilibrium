@@ -1,0 +1,55 @@
+/* Every section of the window has a size and a font of its own, see `shared/sections.ts`. `--rem` stands for them where
+   other pages would write `rem`: it is the height of the text of the section the element is in. */
+:root {
+  --rem: 1rem;
+  --font-ui: var(--font-interface);
+}
+
+[data-section] {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+}
+
+/* A dialog belongs to the interface, also if a panel has opened it. */
+[data-section="interface"] {
+  --rem: 1rem;
+  --font-ui: var(--font-interface);
+  --mono-size: var(--rem);
+}
+
+[data-section="chat"] {
+  --rem: var(--rem-chat);
+  --font-ui: var(--font-chat);
+  --mono-size: var(--rem);
+}
+
+[data-section="terminal"] {
+  --rem: var(--rem-terminal);
+  --font-mono: var(--font-terminal);
+  --mono-size: var(--rem);
+}
+
+[data-section="editor"] {
+  --rem: var(--mono-size);
+}
+
+:root,
+[data-section] {
+  --text-caption: calc(0.82 * var(--rem));
+  --text-small: calc(0.92 * var(--rem));
+  --text-base: var(--rem);
+  --text-title: calc(1.15 * var(--rem));
+
+  --space-1: calc(0.25 * var(--rem));
+  --space-2: calc(0.5 * var(--rem));
+  --space-3: calc(0.75 * var(--rem));
+  --space-4: var(--rem);
+
+  --radius-small: calc(0.3 * var(--rem));
+  --radius-large: calc(0.6 * var(--rem));
+}
+
+/* A section around a page that fills the work area: it only hands the sizes down. */
+.section {
+  display: contents;
+}

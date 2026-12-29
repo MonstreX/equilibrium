@@ -1,0 +1,54 @@
+import { resolve } from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "electron-vite";
+import type { Plugin } from "vite";
+
+const shared = { "@shared": resolve(import.meta.dirname, "src/shared") };
+
+/** The built page runs only its own scripts. The dev server needs inline ones, so the policy is added on build. */
+const contentPolicy: Plugin = {
+  name: "content-policy",
+  apply: "build",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      injectTo: "head-prepend",
+      attrs: {
+        "http-equiv": "Content-Security-Policy",
+        content:
+          "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'",
+      },
+    },
+  ],
+};
+
+export default defineConfig({
+  main: {
+    resolve: { alias: shared },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, "src/main/index.ts"),
+          // A program of its own, see ADR-0003.
+          core: resolve(import.meta.dirname, "src/main/core.ts"),
+          // A thread of the core, see ADR-0008.
+          "text-worker": resolve(import.meta.dirname, "src/main/agents/text-worker.ts"),
+        },
+      },
+    },
+  },
+  preload: {
+    resolve: { alias: shared },
+    build: {
+      rollupOptions: {
+        input: { index: resolve(import.meta.dirname, "src/preload/index.ts") },
+        // A sandboxed preload must be CommonJS.
+        output: { format: "cjs", entryFileNames: "[name].cjs" },
+      },
+    },
+  },
+  renderer: {
+    resolve: { alias: shared },
+    plugins: [react(), contentPolicy],
+  },
+});

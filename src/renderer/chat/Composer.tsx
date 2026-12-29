@@ -1,0 +1,273 @@
+import { t } from "@shared/texts";
+import type { ChatImage, ChatInfo, ChatTab } from "@shared/types";
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { TabUsage } from "../components/UsageView";
+import { draggedFiles } from "../files/drag";
+import { sendsMessage } from "../keys";
+import { bridge, send, settingsNow, showError } from "../state";
+import { askAside } from "./aside";
+import { ChatOptions } from "./ChatOptions";
+import { type Choice, Choices, Pictures, SendButtons } from "./ComposerParts";
+import { OpenPanel, usePanel } from "./OpenPanel";
+import { type Draft, draftOf, returnToDraft, saveDrafts, setDraft, showConversations, useDraft } from "./store";
+import {
+  complete,
+  infoPage,
+  mention,
+  pickCommands,
+  resumeQuery,
+  sideQuestion,
+  type Token,
+  tokenAt,
+  withOwn,
+} from "./suggest";
+
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+function readImage(file: File): Promise<ChatImage> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = String(reader.result).split(",")[1] ?? "";
+      resolve({ mediaType: file.type as ChatImage["mediaType"], base64 });
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Pictures go to the agent as they are, for other files it gets their paths. */
+async function readFiles(tabId: string, files: File[]): Promise<{ pictures: ChatImage[]; mentions: string }> {
+  const isPicture = ({ type }: File) => IMAGE_TYPES.includes(type);
+  const pictures = await Promise.all(files.filter(isPicture).map(readImage));
+  const paths = files.filter((file) => !isPicture(file)).map((file) => bridge.pathOf(file));
+  const translated = await bridge.invoke("translatePaths", tabId, paths.filter(Boolean));
+  return { pictures, mentions: translated.map((path) => `${mention(path)} `).join("") };
+}
+
+interface Offer {
+  choices: Choice[];
+  /** The files are for what was typed before; the search for the last letters has not ended. */
+  old: boolean;
+}
+
+/** Choices for what is being typed; files come from the project, commands from the agent. */
+function useChoices(token: Token | null, { projectId, provider }: ChatTab, commands: ChatInfo["commands"]): Offer {
+  const [found, setFound] = useState<{ query: string; files: string[] }>({ query: "", files: [] });
+  const wanted = token?.kind === "file" ? token.query : null;
+  useEffect(() => {
+    if (wanted === null) return;
+    let current = true;
+    const show = (files: string[]) => {
+      if (current) setFound({ query: wanted, files });
+    };
+    bridge.invoke("searchFiles", projectId, wanted).then(show, (error) => {
+      show([]);
+      showError(error);
+    });
+    return () => {
+      current = false;
+    };
+  }, [projectId, wanted]);
+  if (!token) return { choices: [], old: false };
+  if (token.kind === "file") {
+    const choices = found.files.map((path) => ({ value: mention(path), name: path }));
+    return { choices, old: found.query !== token.query };
+  }
+  const choices = pickCommands(withOwn(commands, provider), token.query).map(({ name, description }) => ({
+    value: `/${name}`,
+    name: `/${name}`,
+    description,
+  }));
+  return { choices, old: false };
+}
+
+/** The text field together with the place of the caret and the word that is being typed. */
+function useField(tabId: string, text: string) {
+  const field = useRef<HTMLTextAreaElement>(null);
+  /** Where the caret goes once the changed text is in the field. */
+  const caretAfter = useRef<number | null>(null);
+  const [token, setToken] = useState<Token | null>(null);
+  const place = useCallback((caret: number) => {
+    field.current?.focus();
+    field.current?.setSelectionRange(caret, caret);
+  }, []);
+
+  useEffect(() => {
+    field.current?.focus();
+    // A draft goes on at its end.
+    field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
+  }, []);
+  useLayoutEffect(() => {
+    const caret = caretAfter.current;
+    if (caret === null || field.current?.value !== text) return;
+    caretAfter.current = null;
+    place(caret);
+  }, [text, place]);
+
+  const follow = () => {
+    const { value, selectionStart } = field.current ?? { value: "", selectionStart: 0 };
+    setToken(tokenAt(value, selectionStart));
+  };
+  const leave = () => {
+    setToken(null);
+    saveDrafts();
+  };
+  const put = (value: string, caret: number) => {
+    setToken(null);
+    // Without a change of the text the caret would wait for the next one, which the user types.
+    if (field.current?.value === value) return place(caret);
+    caretAfter.current = caret;
+    setDraft(tabId, { text: value });
+  };
+  return { field, token, setToken, follow, leave, put };
+}
+
+/** Gives the message to the agent, except for `/resume`: that is a matter of the app. */
+function sendMessage(tab: ChatTab, message: Draft): void {
+  const wanted = resumeQuery(message.text);
+  setDraft(tab.id, { text: "", images: wanted === null ? [] : message.images });
+  if (wanted !== null) {
+    showConversations(tab, wanted);
+    return;
+  }
+  bridge.invoke("chatSend", tab.id, message).catch((error) => {
+    returnToDraft(tab.id, message);
+    showError(error);
+  });
+}
+
+/** Without a question the command stays in the field, and the panel tells how to go on. */
+function askBeside(tabId: string, question: string, put: (text: string, caret: number) => void): void {
+  if (question && draftOf(tabId).images.length > 0) showError(new Error(t().aside.noPictures));
+  else if (!askAside(tabId, question)) showError(new Error(t().aside.busy));
+  else if (question) setDraft(tabId, { text: "" });
+  else put("/btw ", "/btw ".length);
+}
+
+interface Props {
+  info: ChatInfo;
+  tab: ChatTab;
+  /** The search in the conversation is open. */
+  searching: boolean;
+}
+
+export function Composer({ info, tab, searching }: Props) {
+  const { tabId, status, commands } = info;
+  const { text, images } = useDraft(tabId);
+  const { field, token, setToken, follow, leave, put } = useField(tabId, text);
+  const [wanted, setMarked] = useState(0);
+  const panel = usePanel(tabId, field);
+  const { choices, old } = useChoices(token, tab, commands);
+  // The list may have become shorter.
+  const marked = Math.min(wanted, choices.length - 1);
+  const working = status === "working" || status === "attention";
+
+  const choose = (choice: Choice) => {
+    if (!token || !field.current) return;
+    const done = complete(text, field.current.selectionStart, token, choice.value);
+    put(done.text, done.caret);
+  };
+  const isEmpty = !text.trim() && images.length === 0;
+  const submit = () => {
+    if (isEmpty) return;
+    setToken(null);
+    const asked = infoPage(text);
+    panel.setPage(asked);
+    if (asked) return setDraft(tabId, { text: "" });
+    const question = sideQuestion(text, tab.provider);
+    if (question !== null) return askBeside(tabId, question, put);
+    if (working && resumeQuery(text) !== null) return showError(new Error(t().agents.stillAnswers));
+    sendMessage(tab, { text, images });
+  };
+  const insert = (words: string) => {
+    // The user may have gone on typing since the last drawing.
+    const { text } = draftOf(tabId);
+    const caret = field.current?.selectionStart ?? text.length;
+    put(text.slice(0, caret) + words + text.slice(caret), caret + words.length);
+  };
+  const addFiles = async (files: File[]) => {
+    const { pictures, mentions } = await readFiles(tabId, files);
+    if (pictures.length > 0) setDraft(tabId, { images: [...draftOf(tabId).images, ...pictures] });
+    if (mentions) insert(mentions);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    const { sendWith } = settingsNow();
+    const sends = event.key === "Enter" && sendsMessage(event, sendWith);
+    // Enter alone belongs to the open list first.
+    const isForList = (choices.length > 0 || old) && !(sends && sendWith === "ctrlEnter");
+    if (isForList && onChoiceKey(event, sendWith === "enter")) return;
+    if (sends) {
+      event.preventDefault();
+      submit();
+    }
+    // The panel and the search close first; they listen to the key themselves, wherever the focus is.
+    if (event.key === "Escape" && working && !panel.isOpen && !searching) send("chatInterrupt", tabId);
+  };
+  const isWhole = token?.kind === "command" && choices[marked]?.value === text;
+  /** Keys that work with the open list; the others go on to the text. */
+  const onChoiceKey = (event: KeyboardEvent, enterSends: boolean): boolean => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) setMarked((marked + step + choices.length) % Math.max(1, choices.length));
+    // A command that is typed to its end runs, as in a terminal.
+    else if (enterSends && event.key === "Enter" && isWhole) submit();
+    else if (event.key === "Enter" || event.key === "Tab") {
+      // A moment later the list fits what has been typed.
+      if (!old) choose(choices[marked]);
+    } else if (event.key === "Escape") setToken(null);
+    else return false;
+    event.preventDefault();
+    return true;
+  };
+  const onPaste = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files];
+    if (files.length === 0) return;
+    event.preventDefault();
+    addFiles(files).catch(showError);
+  };
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+    const inside = draggedFiles(event.dataTransfer);
+    if (inside.length > 0) insert(inside.map((path) => `${mention(path)} `).join(""));
+    else addFiles([...event.dataTransfer.files]).catch(showError);
+  };
+
+  return (
+    <section className="composer" aria-label={t().chat.composer} onDrop={onDrop}>
+      <OpenPanel {...{ tab, info, panel, searching }} />
+      {choices.length > 0 && <Choices choices={choices} marked={marked} onChoose={choose} />}
+      <Pictures tabId={tabId} images={images} />
+      <textarea
+        ref={field}
+        className="composer__text"
+        aria-label={t().chat.message}
+        placeholder={t().chat.placeholder}
+        value={text}
+        onChange={(event) => {
+          setDraft(tabId, { text: event.target.value });
+          follow();
+          setMarked(0);
+        }}
+        onKeyDown={onKeyDown}
+        onClick={follow}
+        onBlur={leave}
+        onPaste={onPaste}
+      />
+      <div className="composer__bar">
+        <ChatOptions info={info} provider={tab.provider} />
+        <TabUsage tab={tab} look="line" />
+        <SendButtons {...{ tabId, working }} empty={isEmpty} onSend={submit} />
+      </div>
+    </section>
+  );
+}

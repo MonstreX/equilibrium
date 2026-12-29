@@ -1,0 +1,90 @@
+import { randomUUID } from "node:crypto";
+import { isQueued } from "@shared/chat";
+import { allTasks, SAVED_TASKS, savedTasks } from "@shared/tasks";
+import { isChatName } from "@shared/texts/names";
+import type { Account, ChatItem, ChatTab } from "@shared/types";
+import type { Store } from "../store";
+
+/** Until the user names the tab, it is called by the first message. */
+export function nameTab(store: Store, tab: ChatTab, agentName: string, text: string): void {
+  const title = text.trim().split("\n")[0].slice(0, 40);
+  if (!title || tab.renamed || tab.titled || !isChatName(tab.title, agentName)) return;
+  store.update(() => Object.assign(tab, { title, titled: true }));
+}
+
+export const joinTexts = (...texts: (string | undefined)[]): string => texts.filter(Boolean).join("\n\n");
+
+/** Characters of an answer that a preview has room for. */
+const PREVIEW_LENGTH = 300;
+
+/** Without the commonest marks of Markdown: fences, code, bold text and headings. */
+const plain = (text: string): string =>
+  text
+    .replace(/^\s*(```|~~~).*$/gm, "")
+    .replace(/`([^`\n]+)`/g, "$1")
+    .replace(/\*\*(\S[^*\n]*)\*\*/g, "$1")
+    .replace(/^#+ /gm, "")
+    .trim();
+
+/** The beginning of the last answer of the agent. */
+function lastAnswer(items: ChatItem[]): string | undefined {
+  const texts = items.flatMap((item) => (item.type === "text" && item.text.trim()) || []);
+  return brief(texts.at(-1) ?? "");
+}
+
+/** The beginning of a text for a preview, as plain text. */
+function brief(text: string): string | undefined {
+  const letters = [...plain(text.trim().slice(0, 4 * PREVIEW_LENGTH))];
+  if (letters.length <= PREVIEW_LENGTH) return letters.join("") || undefined;
+  return `${letters.slice(0, PREVIEW_LENGTH).join("").trimEnd()}…`;
+}
+
+/** A word of the conversation itself, not of the app about it. */
+const isSaid = (item: ChatItem): boolean => !isQueued(item) && item.type !== "notice" && item.type !== "account";
+
+/** Another account comes only with a new agent; the conversation on the screen says since when. */
+export function accountNote(items: ChatItem[], before?: Account, now?: Account): ChatItem | undefined {
+  if (!before || !now || before.id === now.id || !items.some(isSaid)) return undefined;
+  return { id: randomUUID(), type: "account", from: before.name, to: now.name, at: Date.now() };
+}
+
+/** The agent has taken the message, and only now it is a part of the conversation. */
+export const takenNow = (item: ChatItem & { type: "user" }): ChatItem => ({ ...item, queued: false, at: Date.now() });
+
+/** The agent has these messages, so they do not wait any more. */
+export function taken(store: Store, tab: ChatTab, isTaken: (messageId: string) => boolean): void {
+  if (!tab.waiting?.some(({ id }) => isTaken(id))) return;
+  store.update(() => (tab.waiting = tab.waiting?.filter(({ id }) => !isTaken(id))));
+}
+
+/** The tab may be gone. */
+function chatTab(store: Store, tabId: string): ChatTab | undefined {
+  const tab = store.state.tabs.find(({ id }) => id === tabId);
+  return tab?.kind === "chat" ? tab : undefined;
+}
+
+export function closeTasks(store: Store, tabId: string): void {
+  const tab = chatTab(store, tabId);
+  if (tab) store.update(() => (tab.tasksClosed = true));
+}
+
+/** The files of the agents may hold the beginning of the list too far back, or not at all. */
+export function keepTasks(store: Store, tabId: string, items: ChatItem[]): void {
+  const tab = chatTab(store, tabId);
+  if (!tab) return;
+  const tasks = allTasks(items);
+  if (JSON.stringify(tasks) === JSON.stringify(tab.tasks ?? [])) return;
+  store.update(() => Object.assign(tab, { tasks: tasks.length > 0 ? tasks : undefined, tasksClosed: undefined }));
+}
+
+/** The conversation of a tab with the list as the tab knows it, which is better than what its file has told. */
+export function withTasks(items: ChatItem[], { tasks = [] }: ChatTab): ChatItem[] {
+  const known = savedTasks(tasks);
+  return known ? [...items.filter(({ id }) => id !== SAVED_TASKS), known] : items;
+}
+
+/** For the preview of the tab while its project is inactive. */
+export function keepAnswer(store: Store, tabId: string, items: ChatItem[]): void {
+  const tab = chatTab(store, tabId);
+  if (tab) store.update(() => (tab.last = lastAnswer(items)));
+}

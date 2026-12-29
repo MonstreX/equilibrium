@@ -1,0 +1,25 @@
+import { shareFolder } from "../../accounts/links";
+import type { AgentModule } from "../module";
+import { codex as chat } from "./chat";
+import { codexMain, findThread, hasThread } from "./server";
+import { readCodexStatus, readCodexUsage } from "./usage";
+
+export const codex: AgentModule = {
+  chat,
+  terminal: {
+    login: "codex login",
+    // It gives a new conversation its number itself, see `AgentWatch.shown`.
+    start: () => "codex",
+    resume: (sessionId) => `codex resume ${sessionId}`,
+    // If the question fails, Codex itself tells in the terminal what is wrong.
+    has: ({ env, sessionId }, profile) => hasThread(env, profile, sessionId).catch(() => true),
+    findShown: findThread,
+  },
+  accounts: {
+    main: codexMain,
+    status: readCodexStatus,
+    limits: readCodexUsage,
+    // Codex keeps the conversations of all projects together, by date, so two profiles share all of them.
+    share: ({ projectPath: _project, ...share }) => shareFolder({ ...share, folder: ["sessions"] }),
+  },
+};

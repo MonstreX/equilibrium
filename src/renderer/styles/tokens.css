@@ -1,0 +1,33 @@
+/* The colours come from the theme, see theme.ts; the sizes are in sections.css. */
+:root {
+  --color-muted: color-mix(in oklab, var(--color-text) 68%, var(--color-background));
+  /* A little easier to read than muted text: lighter in the dark themes, darker in the light ones. */
+  --color-path: color-mix(in oklab, var(--color-text) 80%, var(--color-background));
+  /* Told apart also by people who do not see all colours, on every theme. */
+  --color-claude: light-dark(#c15f3c, #d97757);
+  --color-five-hours: light-dark(#008a17, #0aac23);
+  --color-week: light-dark(#257de0, #338ced);
+  --color-context: light-dark(#d6559a, #e24d8b);
+  /* Status of a file in git: the colours of JetBrains, a little stronger where they were hard to read on our themes. */
+  --color-git-modified: light-dark(#0033b3, #70aeff);
+  --color-git-added: light-dark(#056613, #73bd79);
+  --color-git-new: light-dark(#a82c41, #e88f89);
+  --color-git-conflict: light-dark(#bd1526, #ff7b72);
+  --color-git-ignored: light-dark(#8c4f00, #d69a6b);
+  --color-git-deleted: light-dark(#565a67, #a0a4ac);
+  /* What goes on in the background, the second colour of the logo. */
+  --color-background-work: light-dark(#1f8278, #47b6ab);
+  --title-bar-height: env(titlebar-area-height, 36px);
+  /* The star of what an agent takes without a choice. */
+  --color-default: light-dark(#a87b00, #f5c542);
+  --color-border: color-mix(in oklab, var(--color-text) 16%, var(--color-background));
+  --color-hover: color-mix(in oklab, var(--color-text) 9%, transparent);
+  /* What is chosen in a list. */
+  --color-active: color-mix(in oklab, var(--color-text) 14%, transparent);
+  /* Lighter than the bar it stands on. */
+  --color-tab-active: light-dark(
+    var(--color-background),
+    color-mix(in oklab, var(--color-text) 14%, var(--color-surface))
+  );
+  --color-shadow: rgb(0 0 0 / 35%);
+}

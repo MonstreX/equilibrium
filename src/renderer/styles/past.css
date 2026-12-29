@@ -1,0 +1,137 @@
+/* Larger than a question. */
+.modal--list {
+  inline-size: min(calc(50 * var(--rem)), 92vw);
+
+  & .folder-list {
+    block-size: 60vh;
+  }
+}
+
+/* The words come first; the filters stand beside them and give way to the next line. */
+.conversations__search {
+  min-inline-size: calc(14 * var(--rem));
+}
+
+.conversations__missing {
+  font-size: var(--text-small);
+}
+
+.systems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-small);
+}
+
+.systems__buttons {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.system {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: calc(1.75 * var(--rem));
+}
+
+.system__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.system__state {
+  color: var(--color-muted);
+}
+
+.system__state--reading {
+  color: var(--color-accent);
+}
+
+.system__state--paused {
+  color: var(--color-warning);
+}
+
+.system__state--failed {
+  color: var(--color-danger);
+}
+
+.conversation {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding-inline-end: var(--space-1);
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  & > .menu__item {
+    display: flex;
+    flex: 1;
+    gap: var(--space-3);
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+}
+
+.conversation__names {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.conversation__note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > .provider-icon {
+    inline-size: calc(1.1 * var(--rem));
+  }
+}
+
+.conversation__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation__open {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.conversation__gone {
+  flex: none;
+  color: var(--color-warning);
+}
+
+.conversation__quote {
+  font-size: var(--text-small);
+  white-space: normal;
+
+  & > mark {
+    background: var(--color-selection);
+    color: inherit;
+  }
+}
+
+.conversation__count {
+  margin-inline-start: var(--space-2);
+  color: var(--color-muted);
+}
+
+.conversation__date {
+  flex: none;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}

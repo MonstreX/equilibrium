@@ -1,0 +1,337 @@
+import { randomUUID } from "node:crypto";
+import { accountFor, accountOf, accountOfTab, agentOf, ownAccounts, shellEnv } from "@shared/accounts";
+import { aboutAgent, agentsOn, agentsWithAccounts, usualAgent } from "@shared/agents";
+import type { SwitchResult } from "@shared/api";
+import { isHost, usualShell } from "@shared/env";
+import { t } from "@shared/texts";
+import type { Account, ChatTab, EnvId, Project, ProviderId, Tab, TabState, TerminalTab } from "@shared/types";
+import type { LimitReader } from "../accounts/limits";
+import { createAccount, discoverAccounts, discoverOnce, endSearch } from "../accounts/profiles";
+import type { TabFolders } from "../accounts/status";
+import { accountsOf as partsOf } from "../agents";
+import type { Chats } from "../chat/chats";
+import { host } from "../env/host";
+import { listDistros } from "../env/run";
+import type { Store } from "../store";
+import type { Terminals } from "../terminal/terminals";
+import type { Handlers } from "./dispatch";
+import { isAwake } from "./searches";
+import { openTerminalTab } from "./tabs";
+
+/** A merge that takes longer goes on at the next switch, see `shareFolder`. */
+const SETTLE_MS = 10_000;
+
+/** A tab that was opened for an agent has no use for accounts of the other one. */
+function mayUse(tab: Tab, provider: ProviderId): boolean {
+  if (tab.kind === "chat") return tab.provider === provider;
+  return tab.kind === "terminal" && (tab.agent?.provider ?? provider) === provider;
+}
+
+/** Joins accounts, terminals and projects: what happens when an account is added, chosen or removed. */
+export class AccountDesk {
+  private readonly working = new Set<string>();
+  /** Tabs where the login has not ended yet; later they are ordinary terminals. */
+  private readonly logins = new Set<string>();
+  /** Places for a copy the user has been asked about, by account and project. */
+  private readonly backups = new Map<string, string>();
+  /** Accounts and projects with a switch under way: two merges of one profile would spoil each other. */
+  private readonly switching = new Map<string, Promise<unknown>>();
+
+  constructor(
+    private readonly store: Store,
+    private readonly terminals: Terminals,
+    private readonly chats: Chats,
+    private readonly limits: LimitReader,
+    private readonly folders: TabFolders,
+    /** The agent in a terminal with the account it was started under. */
+    private readonly agentIn: (tabId: string) => { provider?: ProviderId; accountId?: string } | undefined,
+    private readonly tell: (message: string) => void,
+  ) {}
+
+  /** Finds the user's profiles if none are known yet, and brings the limits up to date. */
+  async start(): Promise<void> {
+    const { projects } = this.store.state;
+    await discoverOnce(this.store, host.env);
+    // This version may look for more than the one the projects were added with. A system that does not answer now is
+    // asked again at the next start, and one that is stopped is not started for this.
+    const others = new Set(projects.map(({ env }) => env).filter((env) => !isHost(env)));
+    const search = async (env: EnvId) => ((await isAwake(env)) ? discoverOnce(this.store, env) : undefined);
+    const searches = await Promise.allSettled([...others].map(search));
+    for (const search of searches) if (search.status === "rejected") console.error(String(search.reason));
+    const { state } = this.store;
+    const used = [
+      ...projects.map((project) => accountOf(state, project, usualAgent(project, state.settings))),
+      ...state.tabs.map((tab) =>
+        tab.kind === "terminal" || tab.kind === "chat" ? accountOfTab(state, tab) : undefined,
+      ),
+    ];
+    this.refresh([...new Set(used.flatMap((account) => account?.id ?? []))]);
+  }
+
+  async projectAdded(project: Project): Promise<void> {
+    await discoverOnce(this.store, project.env);
+    const { state } = this.store;
+    const account = accountOf(state, project, usualAgent(project, state.settings));
+    if (account) this.refresh([account.id]);
+  }
+
+  /** The limits change after a login and after every answer of an agent. */
+  tabState(tabId: string, state: TabState): void {
+    const worked = this.working.delete(tabId);
+    if (state === "working") this.working.add(tabId);
+    const tab = this.store.state.tabs.find(({ id }) => id === tabId);
+    if (!worked || state !== "idle" || !tab) return;
+    this.findLogin(tab).catch((error: Error) => console.error(error.message));
+    if (tab.kind !== "terminal") return;
+    const account = tab.login || tab.agent ? accountOfTab(this.store.state, tab) : undefined;
+    if (account) this.refresh([account.id], this.logins.delete(tabId));
+  }
+
+  /** An agent has answered under an account that is not on the list: the user may have logged in just now. */
+  private async findLogin(tab: Tab): Promise<void> {
+    const { store } = this;
+    const provider = agentOf(tab);
+    if ((tab.kind !== "terminal" && tab.kind !== "chat") || !provider) return;
+    if (!agentsWithAccounts().includes(provider) || accountFor(store.state, tab, provider)) return;
+    const env = tab.kind === "terminal" ? shellEnv(tab.shell) : store.project(tab.projectId).env;
+    await discoverOnce(store, env, [provider]);
+    const found = accountFor(store.state, tab, provider);
+    if (found) this.refresh([found.id]);
+  }
+
+  /** Nobody has asked for these limits, so a failure is no reason for a message: the last ones stay. */
+  private refresh(ids: string[], force = false): void {
+    const { accounts, settings } = this.store.state;
+    const wanted = agentsOn(settings);
+    const isOn = (id: string) => accounts.some((account) => account.id === id && wanted.includes(account.provider));
+    this.limits.refresh(ids.filter(isOn), force).catch((error: Error) => console.error(error.message));
+  }
+
+  handlers() {
+    const { store } = this;
+    return {
+      discoverAccounts: () => this.search(),
+      addAccount: ({ provider, env, name }) => createAccount(store, { provider, env, name }, this.tell),
+      updateAccount: (id, { name }) => {
+        const account = store.account(id);
+        store.update(() => {
+          Object.assign(account, { name, renamed: true });
+        });
+      },
+      removeAccount: (id) => this.remove(id),
+      loginAccount: async (id, projectId) => {
+        const account = store.account(id);
+        const shell = usualShell(account.env);
+        const tab = openTerminalTab(store, projectId, shell, t().accounts.login(account.name), {
+          accountId: id,
+          login: true,
+        });
+        this.logins.add(tab.id);
+        this.terminals.runFirstCommand(tab.id);
+        return tab;
+      },
+      accountStatus: (id) => {
+        const account = store.account(id);
+        return partsOf(account.provider).status(account);
+      },
+      refreshLimits: async (ids, force) => {
+        if (force) await this.limits.refresh(ids, force);
+        else this.refresh(ids);
+      },
+      switchAccount: async (projectId, accountId, options) => {
+        return this.alone(projectId, accountId, () => this.switch(projectId, accountId, options ?? {}));
+      },
+      shareAccount: async (projectId, accountId, options) => {
+        const [project, account] = [store.project(projectId), store.account(accountId)];
+        const shared = await this.alone(projectId, accountId, () => this.share(project, account, options?.merge));
+        if (shared.status === "ok") this.refresh([accountId]);
+        return shared;
+      },
+    } satisfies Partial<Handlers>;
+  }
+
+  private async search(): Promise<{ found: number; skipped: EnvId[] }> {
+    const here = await discoverAccounts(this.store, host.env);
+    const others = (await listDistros()).map((name): EnvId => `wsl:${name}`);
+    const skipped: EnvId[] = [];
+    const lookInto = async (env: EnvId) => {
+      if (await isAwake(env)) return discoverAccounts(this.store, env);
+      skipped.push(env);
+      return [];
+    };
+    const failed = (env: EnvId) => (error: Error) => {
+      console.error(error.message);
+      skipped.push(env);
+      return [];
+    };
+    const there = await Promise.all(others.map((env) => lookInto(env).catch(failed(env))));
+    return { found: here.length + there.flat().length, skipped };
+  }
+
+  /** One change of accounts at a time for an account and for a project. */
+  private alone(projectId: string, accountId: string, change: () => Promise<SwitchResult>): Promise<SwitchResult> {
+    if (this.switching.has(accountId)) throw new Error(t().accounts.connecting);
+    if (this.switching.has(projectId)) throw new Error(t().accounts.switching);
+    const changed = change();
+    for (const id of [accountId, projectId]) this.switching.set(id, changed);
+    return changed.finally(() => {
+      for (const id of [accountId, projectId]) this.switching.delete(id);
+    });
+  }
+
+  /** The account to keep in a tab: none if it is the one of the project, so that the tab follows it. */
+  ownAccount(project: Project, accountId: string | undefined): string | undefined {
+    if (accountId === undefined) return undefined;
+    const { env, provider } = this.store.account(accountId);
+    if (env !== project.env) throw new Error(t().common.otherEnv);
+    return accountId === accountOf(this.store.state, project, provider)?.id ? undefined : accountId;
+  }
+
+  /** Conversations that are being merged at the moment; the app waits for them before it ends. */
+  async settled(): Promise<void> {
+    const limit = new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    await Promise.race([Promise.allSettled(this.switching.values()), limit]);
+  }
+
+  openAgent(project: Project, provider: ProviderId, accountId?: string) {
+    if (accountId && this.store.account(accountId).provider !== provider) throw new Error(t().common.otherAgent);
+    const shell = usualShell(project.env);
+    const { name, takesNumber } = aboutAgent(provider);
+    const agent = takesNumber ? { provider, sessionId: randomUUID() } : { provider };
+    const own = this.ownAccount(project, accountId);
+    const purpose = { agent, ...(own ? { accountId: own } : {}) };
+    const tab = openTerminalTab(this.store, project.id, shell, name, purpose);
+    this.terminals.runFirstCommand(tab.id);
+    return tab;
+  }
+
+  /** Takes the account off the list. The profile stays on disk, so nothing in it can be lost. */
+  private async remove(id: string): Promise<void> {
+    const { store } = this;
+    if (this.switching.has(id)) throw new Error(t().accounts.switchingTo);
+    const { env, provider, dir } = store.account(id);
+    const used = store.state.projects.filter((project) => accountOf(store.state, project, provider)?.id === id);
+    // Without its choice a project takes the default account, so only that one has to stay.
+    if (used.length > 0 && dir === null) {
+      throw new Error(t().accounts.usedIn(used.map(({ name }) => name).join(", ")));
+    }
+    const works = (tab: Tab) => {
+      if (tab.kind !== "terminal" && tab.kind !== "chat") return false;
+      if (ownAccounts(tab).includes(id)) return true;
+      if (agentOf(tab) === provider && accountFor(store.state, tab, provider)?.id === id) return true;
+      // An agent the user has typed goes on under its account also after a switch.
+      return this.agentIn(tab.id)?.accountId === id;
+    };
+    const tabs = store.state.tabs.filter(works);
+    if (tabs.length > 0) {
+      // The tab may be in a project that is not open or even inactive.
+      const names = tabs.map(({ title, projectId }) => `${title} (${store.project(projectId).name})`);
+      throw new Error(t().accounts.closeTabsFirst(names.join(", ")));
+    }
+    endSearch(store, env, provider);
+    store.update((state) => {
+      state.accounts = state.accounts.filter((account) => account.id !== id);
+      for (const project of used) delete project.accounts[provider];
+      delete state.limits[id];
+    });
+    // An agent typed in their open shells must not start under it any more.
+    const followed = used.flatMap((project) => this.affected(project, provider, undefined));
+    for (const result of await this.prepare(followed, env)) if (result.status === "rejected") throw result.reason;
+  }
+
+  /** Tells the open shells the accounts of their tabs. Those of another system do not use accounts of this one. */
+  private prepare(tabs: (TerminalTab | ChatTab)[], env: EnvId) {
+    const shells = tabs.filter((tab) => tab.kind === "terminal" && shellEnv(tab.shell) === env);
+    return Promise.allSettled(shells.map((tab) => this.folders.prepare(tab as TerminalTab)));
+  }
+
+  /** Splits the own accounts of a tab into the one for an agent and the one for the other agent. */
+  private ownFor(tab: TerminalTab | ChatTab, provider: ProviderId): { own?: string; other?: string } {
+    const isFor = (id: string) =>
+      this.store.state.accounts.some((known) => known.id === id && known.provider === provider);
+    const ids = ownAccounts(tab);
+    return { own: ids.find(isFor), other: ids.find((id) => !isFor(id)) };
+  }
+
+  /** Without an own account the tab follows its project. What it has for the other agent stays. */
+  private setOwn(tab: TerminalTab | ChatTab, provider: ProviderId, own: string | undefined): void {
+    const { other } = this.ownFor(tab, provider);
+    tab.accountId = own ?? other;
+    tab.otherAccountId = own ? other : undefined;
+  }
+
+  /** Tabs a change of the account is for: one of them, or all that follow the project. */
+  private affected(project: Project, provider: ProviderId, tabId: string | undefined): (TerminalTab | ChatTab)[] {
+    return this.store.state.tabs.flatMap((tab) => {
+      if (tab.projectId !== project.id || (tab.kind !== "terminal" && tab.kind !== "chat")) return [];
+      return (tabId ? tab.id === tabId : !this.ownFor(tab, provider).own) ? [tab] : [];
+    });
+  }
+
+  /** Those of the tabs that were opened for the agent and where it runs now, and not the other one. */
+  private running(tabs: (TerminalTab | ChatTab)[], provider: ProviderId) {
+    const states = { ...this.terminals.states(), ...this.chats.states() };
+    return tabs.flatMap((tab) => {
+      const opened = tab.kind === "chat" ? tab.provider : tab.agent?.provider;
+      const state = states[tab.id];
+      // The state of the tab knows an agent started by hand only when its conversation has been saved.
+      const isHere = opened === provider && (this.agentIn(tab.id)?.provider ?? agentOf(tab)) === provider;
+      const runs =
+        isHere && !this.terminals.onlyOffers(tab.id) && ["idle", "background", "working", "attention"].includes(state);
+      return runs ? [{ tab, idle: state === "idle" }] : [];
+    });
+  }
+
+  /** The same conversation goes on in a new process. */
+  private async restartAgent(tab: TerminalTab | ChatTab): Promise<void> {
+    if (tab.kind === "chat") return this.chats.restart(tab.id);
+    this.terminals.runFirstCommand(tab.id);
+    await this.terminals.restart(tab.id);
+  }
+
+  /** Tabs without an agent, servers among them, keep running. */
+  private async switch(
+    projectId: string,
+    accountId: string,
+    { stop, merge, tabId }: { stop?: boolean; merge?: boolean; tabId?: string },
+  ): Promise<SwitchResult> {
+    const { store } = this;
+    const project = store.project(projectId);
+    const account = store.account(accountId);
+    const { provider } = account;
+    if (tabId && !mayUse(store.tab(tabId), provider)) throw new Error(t().common.otherAgent);
+    const agents = () => this.running(this.affected(project, provider, tabId), provider);
+    const answering = () => !stop && agents().some(({ idle }) => !idle);
+    if (answering()) return { status: "busy" };
+    const shared = await this.share(project, account, merge);
+    if (shared.status !== "ok") return shared;
+    // This may have taken seconds, and the user has gone on with the agent. Common conversations do no harm to it.
+    if (answering()) return { status: "busy" };
+    const tabs = this.affected(project, provider, tabId);
+    const own = this.ownAccount(project, accountId);
+    store.update(() => {
+      if (!tabId) project.accounts[provider] = accountId;
+      else for (const tab of tabs) this.setOwn(tab, provider, own);
+    });
+    // A tab that fails must not leave the others half switched.
+    const prepared = await this.prepare(tabs, project.env);
+    await Promise.all(agents().map(({ tab }) => this.restartAgent(tab)));
+    for (const result of prepared) if (result.status === "rejected") throw result.reason;
+    return { status: "ok" };
+  }
+
+  /** All accounts of a project work with the same conversations. */
+  private async share(project: Project, account: Account, merge = false): Promise<SwitchResult> {
+    if (account.env !== project.env) throw new Error(t().common.otherEnv);
+    if (account.dir === null) return { status: "ok" };
+    const offer = `${account.id} ${project.id}`;
+    const { env, dir: profile, provider } = account;
+    const accounts = partsOf(provider);
+    const backupDir = merge ? this.backups.get(offer) : undefined;
+    const main = await accounts.main(env);
+    const shared = await accounts.share({ env, main, profile, backupDir, projectPath: project.path });
+    if (shared.status === "merge") this.backups.set(offer, shared.backupDir);
+    else this.backups.delete(offer);
+    return shared;
+  }
+}

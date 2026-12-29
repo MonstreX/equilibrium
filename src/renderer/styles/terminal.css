@@ -1,0 +1,271 @@
+.terminal-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+
+  /* A hidden terminal keeps its size: its program must not be squeezed to nothing. */
+  &[hidden] {
+    display: flex;
+    visibility: hidden;
+  }
+}
+
+.terminal-view--pane {
+  inset: auto;
+}
+
+.terminal-view--pane:not(.terminal-view--current) {
+  opacity: 0.72;
+}
+
+.terminal-view__close {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: var(--space-4);
+  z-index: 1;
+  background: var(--color-surface);
+  opacity: 0;
+}
+
+.terminal-view__close:focus-visible,
+.terminal-view:hover > .terminal-view__close {
+  opacity: 1;
+}
+
+.terminal-view__screen {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  margin: var(--space-1) 0 0 var(--space-2);
+  overflow: hidden;
+}
+
+.terminal-view__host {
+  block-size: 100%;
+}
+
+.pane-divider {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+
+  &::before {
+    position: absolute;
+    background: var(--color-border);
+    content: "";
+  }
+}
+
+.pane-divider--right {
+  inline-size: 7px;
+  margin-inline-start: -3px;
+  cursor: col-resize;
+
+  &::before {
+    inset-block: 0;
+    inset-inline-start: 3px;
+    inline-size: 1px;
+  }
+}
+
+.pane-divider--down {
+  block-size: 7px;
+  margin-block-start: -3px;
+  cursor: row-resize;
+
+  &::before {
+    inset-inline: 0;
+    inset-block-start: 3px;
+    block-size: 1px;
+  }
+}
+
+/* It covers the row with the same prompt in the output behind it. */
+.command-field {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: calc(-1 * var(--space-2)) 0;
+  z-index: 8;
+  padding: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-background);
+  font-family: var(--font-mono);
+  font-size: var(--mono-size);
+  line-height: var(--terminal-row);
+  letter-spacing: calc(var(--terminal-cell) - 1ch);
+  font-variant-ligatures: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.command-field:has(.command-field__text:focus) {
+  border-block-start-color: var(--color-accent);
+}
+
+.command-field__line {
+  position: relative;
+  min-block-size: 1lh;
+}
+
+.command-field__runs {
+  display: block;
+  min-block-size: 1lh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.command-field__prompt {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  max-inline-size: 100%;
+}
+
+.command-field__prompt--long {
+  position: static;
+  display: block;
+}
+
+.command-field__text {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  max-block-size: 40vh;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  background: none;
+  caret-color: var(--color-cursor);
+  color: inherit;
+  font: inherit;
+  font-variant-ligatures: inherit;
+  letter-spacing: inherit;
+  field-sizing: content;
+  outline: none;
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
+/* An element of the terminal of one cell; what is in it takes the whole row. */
+.command-block {
+  overflow: visible;
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100vw;
+    block-size: 1px;
+    background: var(--color-border);
+    content: "";
+  }
+}
+
+.command-block__facts {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--terminal-width) - var(--space-4));
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  block-size: 100%;
+  padding-inline: var(--space-2) var(--space-1);
+  translate: -100%;
+  background: var(--color-background);
+  color: var(--color-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.command-block__facts--failed {
+  color: var(--color-danger);
+}
+
+.command-block__copy {
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:hover {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+}
+
+.command-bar {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.command-bar__line {
+  flex: 1;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-bar__state {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.terminal-view__ended {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.search-bar {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-4);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.25 * var(--rem)) calc(1 * var(--rem)) var(--color-shadow);
+}
+
+.search-bar--rows {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.search-bar__row {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.search-bar__result {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.search-bar__result--none {
+  color: var(--color-danger);
+}

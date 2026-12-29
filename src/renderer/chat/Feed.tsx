@@ -1,0 +1,252 @@
+import { accountOfTab, accountsOf } from "@shared/accounts";
+import { isTaskStep } from "@shared/tasks";
+import { t } from "@shared/texts";
+import type { ChatItem, ChatTab, Project } from "@shared/types";
+import { memo, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { switchAccount } from "../accounts";
+import { Chevron } from "../components/Chevron";
+import { Icon } from "../icons/Icon";
+import { resetTime } from "../limits";
+import { showError, useLanguage, useSettings, useView } from "../state";
+import { Answers, PermissionCard, QuestionCard } from "./Asks";
+import { Earlier, type LoadEarlier } from "./Earlier";
+import { useFold } from "./folding";
+import { groupRuns, isRun, type Shown } from "./groups";
+import { CopyButton, Markdown } from "./Markdown";
+import { withKeys } from "./pictures";
+import { copySelected } from "./selection";
+import { ToolCard } from "./ToolCard";
+import { ToolGroup } from "./ToolGroup";
+import { DayLine, daysOf, Said } from "./time";
+import { groupTools, type ToolItem } from "./tools";
+import { type Busy, Working, WorkingHere, workedOn } from "./Working";
+
+/** Closer to the end than this counts as reading the newest lines. */
+const NEAR_END = 60;
+
+/** An open chat: its questions can be answered. */
+export interface Live {
+  tab: ChatTab;
+  project: Project;
+}
+
+interface FeedProps {
+  /** What is scrolled. */
+  list: RefObject<HTMLDivElement | null>;
+  items: ChatItem[];
+  /** The agent has not ended its turn. */
+  works?: boolean;
+  busy?: Busy;
+  /** The folder the agent works in: paths inside it are shown without it. */
+  folder: string;
+  /** Without it the conversation can only be read. */
+  live?: Live;
+  /** Set if something is before the items. */
+  loadEarlier?: LoadEarlier;
+  /** Stands there as long as nothing has been said. */
+  empty: ReactNode;
+  /** The time of every message can always be seen, and a line stands between two days. */
+  dated?: boolean;
+}
+
+/** The panels under the conversation grow and shrink; who reads its end stays there. */
+function useEndInView(list: FeedProps["list"]): void {
+  useEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    let height = element.clientHeight;
+    const observer = new ResizeObserver(() => {
+      // Where the user was just before. The last event about scrolling may be older than what has been added since.
+      const { scrollHeight, scrollTop } = element;
+      if (scrollHeight - scrollTop - height < NEAR_END) element.scrollTop = scrollHeight;
+      height = element.clientHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [list]);
+}
+
+/** Everything that was said and done in a conversation. */
+export function Feed({ list, items, works = false, busy = null, folder, live, loadEarlier, empty, dated }: FeedProps) {
+  const atEnd = useRef(true);
+  useEndInView(list);
+  const { shown, nested } = useMemo(() => {
+    const { top, nested } = groupTools(items.filter((item) => !isTaskStep(item)));
+    return { shown: groupRuns(top, works), nested };
+  }, [items, works]);
+  const days = useMemo(() => (dated ? daysOf(shown) : new Map<string, number>()), [dated, shown]);
+  const { followAnswer } = useSettings();
+  /** Has been shown at its end. */
+  const begun = useRef(false);
+  const said = items.findLast(({ type }) => type === "user")?.id;
+  const saidBefore = useRef(said);
+  // Also when actions have been folded.
+  useLayoutEffect(() => {
+    if (shown.length === 0) return;
+    // A message that waits for its turn stays the last one, but it is new only once.
+    const follows = followAnswer || said !== saidBefore.current || !begun.current;
+    saidBefore.current = said;
+    if (atEnd.current && follows) list.current?.scrollTo({ top: list.current.scrollHeight });
+    begun.current = true;
+  }, [list, shown, followAnswer, said]);
+  const current = workedOn(busy, shown);
+  const show = (item: ChatItem, onOpen?: () => void) => (
+    <Item
+      {...{ item, folder, live, onOpen }}
+      key={item.id}
+      nested={nested.has(item.id) ? nested : undefined}
+      busy={item.id === current ? busy : null}
+    />
+  );
+  const parts = (one: Shown) => {
+    const day = days.get(one.id);
+    // A message shows the sign itself.
+    const isHere = one.id === current && (isRun(one) || one.type !== "user");
+    return [
+      day !== undefined && <DayLine key={`day ${one.id}`} at={day} />,
+      isRun(one) ? <ToolGroup key={`run ${one.id}`} run={one} show={show} /> : show(one),
+      isHere && <WorkingHere key="working" />,
+    ].filter(Boolean);
+  };
+  return (
+    <div
+      className={`chat__items${dated ? " chat__items--dated" : ""}`}
+      ref={list}
+      role="log"
+      // Without a text field beside it, the keys have to reach it: a click into it gives it the focus.
+      tabIndex={live ? undefined : 0}
+      aria-label={t().chat.conversation}
+      onMouseDown={copySelected}
+      onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
+        atEnd.current = scrollHeight - scrollTop - clientHeight < NEAR_END;
+      }}
+    >
+      {loadEarlier && <Earlier load={loadEarlier} list={list} />}
+      {items.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
+      {shown.flatMap(parts)}
+    </div>
+  );
+}
+
+interface ItemProps {
+  item: ChatItem;
+  /** Actions of subtasks, if the item is one. */
+  nested?: Map<string, ToolItem[]>;
+  folder: string;
+  live?: Live;
+  /** Set for the message the agent has not begun to answer yet. */
+  busy: Busy;
+  onOpen?(): void;
+}
+
+const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: ItemProps) {
+  useLanguage();
+  switch (item.type) {
+    case "user":
+      return <UserMessage item={item} busy={busy} />;
+    case "text":
+      return (
+        <article className="answer">
+          <Markdown text={item.text} growing={item.streaming} />
+          {!item.streaming && (
+            <div className="answer__side">
+              <div className="answer__tools">
+                <CopyButton text={item.text} />
+                <Said at={item.at} />
+              </div>
+            </div>
+          )}
+        </article>
+      );
+    case "thinking":
+      return (
+        <Thinking onOpen={onOpen}>
+          <Markdown text={item.text} growing={item.streaming} />
+        </Thinking>
+      );
+    case "tool":
+      return <ToolCard item={item} folder={folder} nested={nested} onOpen={onOpen} />;
+    case "account":
+      return (
+        <p className="remark remark--account">
+          <Icon name="account" />
+          {t().chat.accountChanged(item.from, item.to, resetTime(item.at, Date.now()))}
+        </p>
+      );
+    case "notice":
+      return <p className={`remark remark--${item.level}`}>{item.text}</p>;
+    default:
+      return <Ask item={item} live={live} />;
+  }
+});
+
+/** What waits for the user, or has waited: in a saved conversation nobody can answer any more. */
+function Ask({ item, live }: { item: Extract<ChatItem, { type: "permission" | "question" | "limit" }>; live?: Live }) {
+  if (item.type === "question" && item.answers) return <Answers questions={item.questions} answers={item.answers} />;
+  if (!live) return item.type === "limit" ? <p className="remark">{limitText(item.resetsAt)}</p> : null;
+  const { tab, project } = live;
+  if (item.type === "question") return <QuestionCard tabId={tab.id} item={item} />;
+  if (item.type === "limit") return <LimitCard resetsAt={item.resetsAt} project={project} tab={tab} />;
+  return <PermissionCard tabId={tab.id} item={item} projectPath={project.path} />;
+}
+
+function Thinking({ onOpen, children }: { onOpen?(): void; children: ReactNode }) {
+  const { open, onToggle } = useFold(useSettings().showThoughts, onOpen);
+  return (
+    <details className="thinking" open={open} onToggle={onToggle}>
+      <summary className="thinking__line">
+        <Chevron />
+        {t().chat.thinking}
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>; busy: Busy }) {
+  return (
+    <article className={`question${item.queued ? " question--queued" : ""}`} aria-label={t().chat.yourMessage}>
+      {/* The sign of work stands in the same place. */}
+      {busy ? <Working busy={busy} /> : <Said at={item.at} />}
+      {withKeys(item.images ?? []).map(({ key, image }) => (
+        <img
+          key={key}
+          className="pictures__image"
+          src={`data:${image.mediaType};base64,${image.base64}`}
+          alt={t().chat.attachment}
+        />
+      ))}
+      <p className="question__text">{item.text}</p>
+      {item.queued && <span className="question__queued">{t().chat.queued}</span>}
+    </article>
+  );
+}
+
+const limitText = (resetsAt: number | null) =>
+  resetsAt ? t().chat.limitUntil(resetTime(resetsAt, Date.now())) : t().chat.limitReached;
+
+/** One click moves the conversation to an account that still has a limit. */
+function LimitCard({ resetsAt, project, tab }: Live & { resetsAt: number | null }) {
+  const app = useView((view) => view.app);
+  if (!app) return null;
+  const current = accountOfTab(app, tab);
+  const others = accountsOf(app, project, tab.provider).filter((account) => account !== current);
+  return (
+    <section className="ask" aria-label={t().chat.limitReached}>
+      <h3 className="ask__title">{limitText(resetsAt)}</h3>
+      <div className="ask__buttons">
+        {others.map((account) => (
+          <button
+            key={account.id}
+            type="button"
+            className="button"
+            onClick={() => switchAccount(project, account, tab.id).catch(showError)}
+          >
+            {t().chat.continueAs(account.name)}
+          </button>
+        ))}
+        {others.length === 0 && <span>{t().chat.noOtherAccounts}</span>}
+      </div>
+    </section>
+  );
+}

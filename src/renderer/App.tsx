@@ -1,0 +1,134 @@
+import { partsOf, rearranged } from "@shared/arrangement";
+import { isHost } from "@shared/env";
+import { t } from "@shared/texts";
+import { type PointerEvent, useEffect } from "react";
+import { BrowserView } from "./browser/BrowserView";
+import { SiteRequests } from "./browser/SiteRequests";
+import { ChatView } from "./chat/ChatView";
+import { ConversationsDialog } from "./components/ConversationsDialog";
+import { Dialogs } from "./components/Dialogs";
+import { HandOverDialog } from "./components/HandOverDialog";
+import { Sidebar } from "./components/Sidebar";
+import { TabBar } from "./components/TabBar";
+import { FileView } from "./files/FileView";
+import { PatchView } from "./files/PatchView";
+import { SidePanel } from "./files/SidePanel";
+import { useFreshStatus } from "./files/store";
+import { SettingsSign, useCorner } from "./settings/SettingsButton";
+import { SettingsDialog } from "./settings/SettingsDialog";
+import { startSorting } from "./sorting";
+import { changeSettings, settingsNow, useLanguage, useSettings, useView } from "./state";
+import { StatusBar } from "./status/StatusBar";
+import { TitleBar } from "./status/TitleBar";
+import { Terminals } from "./terminal/Terminals";
+import { useDocumentStyle, useTheme } from "./theme";
+import { connectZoom } from "./zoom";
+
+export function App() {
+  useLanguage();
+  const loaded = useView((view) => view.app !== null);
+  return (
+    <>
+      {loaded && <TitleBar />}
+      {loaded && <Workspace />}
+      <SettingsDialog />
+      <ConversationsDialog />
+      <HandOverDialog />
+      <Dialogs />
+    </>
+  );
+}
+
+/** A panel is moved by its header. */
+function movePanel(event: PointerEvent<HTMLElement>): void {
+  if (!(event.target as Element).closest("[data-panel-header]")) return;
+  const onSort = (seen: string[]) => changeSettings({ arrangement: rearranged(settingsNow().arrangement, seen) });
+  startSorting(event, { axis: "x", onSort });
+}
+
+function Workspace() {
+  const settings = useSettings();
+  const theme = useTheme();
+  const activeProjectId = useView((view) => view.app?.activeProjectId ?? null);
+  const hasTabs = useView((view) => view.app?.tabs.some((tab) => tab.projectId === activeProjectId));
+  useDocumentStyle(theme, settings);
+  useFreshStatus(activeProjectId);
+  useEffect(connectZoom, []);
+  useEffect(() => {
+    // A file dropped past the terminal must not replace the interface.
+    const ignore = (event: DragEvent) => event.preventDefault();
+    window.addEventListener("dragover", ignore);
+    window.addEventListener("drop", ignore);
+    return () => {
+      window.removeEventListener("dragover", ignore);
+      window.removeEventListener("drop", ignore);
+    };
+  }, []);
+
+  return (
+    <div className="workspace" onPointerDown={movePanel}>
+      {!settings.leftHidden && <Sidebar />}
+      {/* The places are given by `order`: an element that is moved in the document loses its scrolling. */}
+      <main
+        className="workspace__main"
+        data-sort-id="main"
+        style={{ order: partsOf(settings.arrangement).indexOf("main") }}
+      >
+        <TabBar projectId={activeProjectId} />
+        <SiteRequests />
+        <div className="workspace__content">
+          <div className="section" data-section="terminal">
+            <Terminals />
+          </div>
+          <ActivePage />
+          {!activeProjectId && <p className="hint">{t().project.noneYet}</p>}
+          {activeProjectId && !hasTabs && <p className="hint">{t().project.noTabs}</p>}
+        </div>
+        <BottomLine />
+      </main>
+      {!settings.rightHidden && <ActiveFiles />}
+    </div>
+  );
+}
+
+function useActiveProject() {
+  return useView(({ app }) => app?.projects.find(({ id }) => id === app.activeProjectId));
+}
+
+function ActiveFiles() {
+  const project = useActiveProject();
+  return project ? <SidePanel project={project} /> : null;
+}
+
+function BottomLine() {
+  const project = useActiveProject();
+  const { statusBar } = useSettings();
+  const isCorner = useCorner() === "main";
+  if (project && statusBar) return <StatusBar project={project} />;
+  if (!isCorner) return null;
+  return (
+    <section className="status-bar" aria-label={t().status.bar}>
+      <SettingsSign />
+    </section>
+  );
+}
+
+/** Only the page that is looked at is there; a chat goes on in the main process. */
+function ActivePage() {
+  const project = useActiveProject();
+  const tab = useView(({ app }) => app?.tabs.find(({ id }) => project && id === app.activeTabs[project.id]));
+  if (!project || !tab) return null;
+  if (tab.kind === "chat")
+    return (
+      <div className="section" data-section="chat">
+        <ChatView key={tab.id} tab={tab} project={project} />
+      </div>
+    );
+  if (tab.kind === "browser") return <BrowserView key={tab.id} tab={tab} inWsl={!isHost(project.env)} />;
+  if (tab.kind !== "file" && tab.kind !== "diff") return null;
+  return (
+    <div className="section" data-section="editor">
+      {tab.kind === "file" ? <FileView key={tab.id} tab={tab} /> : <PatchView key={tab.id} tab={tab} />}
+    </div>
+  );
+}

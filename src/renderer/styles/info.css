@@ -1,0 +1,217 @@
+/* The panels of `/status`, `/usage` and `/btw`, over the text field of a chat. */
+.info {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  max-block-size: min(calc(32 * var(--rem)), 65vh);
+  margin-block-end: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+  user-select: text;
+}
+
+.info__header {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  user-select: none;
+}
+
+.info__reading {
+  flex: 1;
+  padding-inline: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  text-align: end;
+}
+
+.info__page {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.info__meters {
+  display: grid;
+  grid-template-columns: auto minmax(calc(6 * var(--rem)), 1fr) auto auto;
+  gap: var(--space-2) var(--space-3);
+}
+
+.meter {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.meter__track {
+  block-size: calc(0.55 * var(--rem));
+  border-radius: calc(0.3 * var(--rem));
+}
+
+.meter__percent {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.meter__reset,
+.info__note {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.info__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.info__header > .info__title {
+  padding-inline-start: var(--space-2);
+}
+
+.info__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(9 * var(--rem)), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.info__tile {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+
+  & > dt {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+  }
+
+  & > dd {
+    margin: 0;
+    font-size: var(--text-title);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.info__table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  & th,
+  & td {
+    padding: var(--space-1) var(--space-2);
+    border-block-end: 1px solid var(--color-border);
+    font-weight: 400;
+    text-align: end;
+  }
+
+  & thead th {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+  }
+
+  & th:first-child {
+    padding-inline-start: 0;
+    text-align: start;
+  }
+}
+
+.info__lines {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.info__line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+
+  & > dt {
+    color: var(--color-muted);
+  }
+
+  & > dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-1);
+    align-items: center;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.info__server::before {
+  display: inline-block;
+  inline-size: calc(0.5 * var(--rem));
+  block-size: calc(0.5 * var(--rem));
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--color-muted);
+  content: "";
+}
+
+.info__server--connected::before {
+  background: var(--color-success);
+}
+
+.info__server--failed::before {
+  background: var(--color-danger);
+}
+
+.info__server--needs-auth::before {
+  background: var(--color-warning);
+}
+
+/* The questions of `/btw` with their answers. */
+.aside {
+  display: grid;
+  gap: var(--space-4);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  /* The panel has no room beside the text. */
+  & .answer {
+    padding-inline-end: calc(2.2 * var(--rem));
+  }
+
+  & .answer__side {
+    inset-inline: auto 0;
+  }
+}
+
+.aside__exchange {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.aside__how {
+  padding: 0 var(--space-4) var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.aside__question {
+  color: var(--color-muted);
+  white-space: pre-wrap;
+}
+
+/* Above the conversation while something was said before it. */
+.chat__earlier {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  color: var(--color-muted);
+}

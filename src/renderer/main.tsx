@@ -1,0 +1,30 @@
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { connectBrowser } from "./browser/store";
+import { connectChats, saveDrafts } from "./chat/store";
+import { connectEdits, keepEdits } from "./files/edits";
+import { connectFiles } from "./files/store";
+import { bridge, connectState, send } from "./state";
+import { connectBadge } from "./status/badge";
+import { connectFinished } from "./status/finished";
+import { connectSounds } from "./status/sound";
+import { connectTurns } from "./status/turns";
+import "./styles/index.css";
+
+connectTurns();
+connectFinished();
+connectState();
+connectSounds();
+connectBadge();
+connectChats();
+connectFiles();
+connectEdits();
+connectBrowser();
+bridge.on("closing", () => {
+  saveDrafts();
+  keepEdits();
+  send("readyToClose");
+});
+
+const root = document.getElementById("root");
+if (root) createRoot(root).render(<App />);

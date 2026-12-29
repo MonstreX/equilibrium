@@ -1,0 +1,494 @@
+.chat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat__items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-block-size: 0;
+  padding-block: var(--space-4);
+  /* There is always room for the sign of work at the left and for the button and the time beside an answer at the right. */
+  padding-inline: max(calc(2.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2)
+    max(calc(3.8 * var(--rem)), (100% - calc(54 * var(--rem))) / 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.chat__items > * {
+  flex: none;
+  max-inline-size: 100%;
+}
+
+.chat__empty {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  margin: auto;
+  color: var(--color-muted);
+}
+
+.chat__stopped {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  color: var(--color-muted);
+}
+
+.chat__failed {
+  display: grid;
+  gap: var(--space-3);
+  place-content: center;
+  justify-items: center;
+  block-size: 100%;
+  padding: var(--space-4);
+}
+
+.chat__reason {
+  max-inline-size: calc(40 * var(--rem));
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.chat__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.question {
+  position: relative;
+  align-self: end;
+  /* Room for the sign of work. */
+  max-inline-size: calc(100% - calc(1.1 * var(--rem)) - var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-large);
+  background: var(--color-hover);
+}
+
+.question--queued {
+  opacity: 0.7;
+}
+
+.question__text {
+  white-space: pre-wrap;
+}
+
+.question__queued {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.answer {
+  position: relative;
+  min-inline-size: 0;
+}
+
+/* As high as the answer, so that the button stays in view beside a long one. */
+.answer__side {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% + var(--space-1));
+}
+
+.markdown {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.markdown > * {
+  min-inline-size: 0;
+}
+
+.markdown :where(ul, ol) {
+  padding-inline-start: calc(1.5 * var(--rem));
+  list-style: revert;
+}
+
+.markdown :where(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-title);
+}
+
+.markdown :where(blockquote) {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.markdown :where(hr) {
+  inline-size: 100%;
+  border: 0;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.markdown__table {
+  overflow-x: auto;
+}
+
+.markdown__table :where(table) {
+  border-collapse: collapse;
+}
+
+.markdown__table :where(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  text-align: start;
+}
+
+.link {
+  color: var(--color-accent);
+}
+
+.inline-code {
+  padding: 0 0.3em;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+
+.code {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.code__bar {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-2) 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  user-select: none;
+}
+
+.code__text,
+.diff,
+.tool-output__text {
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  font: calc(var(--mono-size) * 0.92) / 1.45 var(--font-mono);
+  tab-size: 4;
+}
+
+.copy-button,
+.tool-card__state {
+  user-select: none;
+}
+
+.copy-button {
+  inline-size: calc(1.6 * var(--rem));
+  block-size: calc(1.6 * var(--rem));
+}
+
+.answer__side > .copy-button {
+  position: sticky;
+  inset-block-start: var(--space-2);
+}
+
+.ask {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-large);
+}
+
+.ask > * {
+  min-inline-size: 0;
+}
+
+.ask__title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.ask__detail {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.ask__reason,
+.ask__description {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.ask__description {
+  display: block;
+}
+
+.ask__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ask__comment {
+  flex: 1;
+  min-inline-size: calc(10 * var(--rem));
+}
+
+.ask__question {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ask__option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.ask-result {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.ask-result--denied {
+  color: var(--color-danger);
+}
+
+.remark {
+  color: var(--color-muted);
+  white-space: pre-wrap;
+}
+
+/* Between the messages of two accounts. */
+.remark--account {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  padding-block: var(--space-2);
+  border-block: 1px solid var(--color-border);
+  font-size: var(--text-small);
+}
+
+/* At the left of the message, in the middle of its height. */
+.working {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(100% + var(--space-2));
+  inline-size: calc(1.1 * var(--rem));
+  block-size: calc(1.1 * var(--rem));
+  margin-block: auto;
+  border: 2px solid color-mix(in oklab, var(--color-accent) 25%, transparent);
+  border-block-start-color: var(--color-accent);
+  border-radius: 50%;
+  animation: working-turns 0.8s linear infinite;
+}
+
+/* Takes the gap before it back, so that nothing moves when the sign comes and goes. */
+.working-here {
+  position: relative;
+  block-size: 0;
+  margin-block-start: calc(-1 * var(--space-3));
+}
+
+.working-here > .working {
+  inset-block: auto calc(0.2 * var(--rem));
+}
+
+@keyframes working-turns {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Breathes instead of turning. */
+@media (prefers-reduced-motion: reduce) {
+  .working {
+    animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+  }
+}
+
+.remark--error {
+  color: var(--color-danger);
+}
+
+.composer {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  inline-size: min(calc(56 * var(--rem)), 100% - 2 * var(--space-3));
+  margin: 0 auto var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.composer__text {
+  min-block-size: calc(2.4 * var(--rem));
+  max-block-size: 40vh;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+  outline: none;
+  resize: none;
+}
+
+.composer:has(.composer__text:focus-visible) {
+  border-color: var(--color-accent);
+}
+
+.composer__bar,
+.composer__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.composer__options {
+  flex: 1;
+}
+
+.composer__send {
+  border-radius: 50%;
+}
+
+.composer__select,
+.composer__select::picker(select) {
+  appearance: base-select;
+}
+
+.composer__select {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-inline-size: calc(14 * var(--rem));
+  min-block-size: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  & > button {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  &::picker-icon {
+    font-size: 0.7em;
+  }
+
+  &::picker(select) {
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+    background: var(--color-surface);
+    box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+    color: var(--color-text);
+  }
+
+  & option {
+    display: flex;
+    gap: 0;
+    align-items: center;
+    min-block-size: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-small);
+  }
+
+  & option:is(:hover, :focus-visible) {
+    outline: none;
+    background: var(--color-hover);
+  }
+
+  & option:checked {
+    background: var(--color-active);
+  }
+
+  & option::checkmark {
+    display: none;
+  }
+}
+
+.composer__chosen {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer__default {
+  margin-inline-start: 0.55em;
+  color: var(--color-default);
+}
+
+.composer__choices {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  z-index: 1;
+  max-block-size: calc(18 * var(--rem));
+  margin-block-end: var(--space-1);
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+}
+
+.composer__choice--marked {
+  background: var(--color-hover);
+}
+
+.composer__description {
+  display: block;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pictures__item {
+  display: flex;
+  align-items: start;
+}
+
+.pictures__image {
+  max-inline-size: calc(12 * var(--rem));
+  max-block-size: calc(8 * var(--rem));
+  border-radius: var(--radius-small);
+}

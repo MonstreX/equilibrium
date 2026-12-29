@@ -1,0 +1,22 @@
+import type { AgentDescription } from "./description";
+
+export const claude: AgentDescription = {
+  name: "Claude",
+  longName: "Claude Code",
+  modes: ["default", "acceptEdits", "plan", "auto", "bypassPermissions"],
+  followsSettings: false,
+  modeSetting: "claudeMode",
+  sideCommands: ["btw"],
+  profile: {
+    folder: ".claude",
+    login: ".credentials.json",
+    rules: "CLAUDE.md",
+    canInclude: true,
+    isAlwaysNamed: false,
+  },
+  shares: "project",
+  takesNumber: true,
+  keeps: ["rename", "archive", "remove"],
+  resumesInTerminal: true,
+  browserByOption: false,
+};

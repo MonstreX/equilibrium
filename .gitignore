@@ -1,0 +1,15 @@
+node_modules/
+out/
+dist/
+*.log
+.env*
+test-results/
+
+# Only for the work on this computer
+/.agents/
+/.claude/
+/.codeguard/
+/.codex/
+/CLAUDE.local.md
+/HANDOFF.md
+/preview/

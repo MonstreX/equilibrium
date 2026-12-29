@@ -1,0 +1,178 @@
+/* Under the list of the projects, at the bottom of the sidebar. */
+.inactive {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  max-block-size: 45%;
+  border-block-start: 1px solid var(--color-border);
+
+  /* A dragged project would become inactive. */
+  &[data-aim] {
+    background: var(--color-active);
+  }
+}
+
+.inactive__head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.inactive__list {
+  padding: 0 var(--space-2) var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.inactive__empty,
+.inactive__group {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.inactive__group {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.inactive__project {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  & > .project-icon {
+    opacity: 0.6;
+  }
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.inactive__name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inactive__action {
+  color: var(--color-accent);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  opacity: 0;
+
+  .inactive__project:is(:hover, :focus-visible) > & {
+    opacity: 1;
+  }
+}
+
+.preview {
+  position-area: inline-end span-block-start;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inline-size: calc(24 * var(--rem));
+  max-block-size: 90vh;
+  margin: 0 var(--space-2);
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+/* No wider than the names of the projects need. */
+.preview--group {
+  position-area: inline-end span-block-end;
+  inline-size: auto;
+  min-inline-size: calc(12 * var(--rem));
+  max-inline-size: calc(24 * var(--rem));
+  padding: var(--space-2) var(--space-3);
+}
+
+.preview__project {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block: 3px;
+}
+
+.preview__name {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.preview__path,
+.preview__none,
+.preview__more,
+.preview__line {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.preview__path,
+.preview__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview__tabs {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.preview__tab {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.preview__about {
+  min-inline-size: 0;
+}
+
+.preview__line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+
+  .preview__tabs--dense & {
+    -webkit-line-clamp: 1;
+  }
+}
+
+.preview__more {
+  margin-block-start: var(--space-2);
+}

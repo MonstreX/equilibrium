@@ -1,0 +1,132 @@
+import { t } from "@shared/texts";
+import { memo, type ReactNode, useContext, useState } from "react";
+import ReactMarkdown, { type Components, defaultUrlTransform } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { openWeb } from "../browser/links";
+import { CodeLine } from "../code/CodeLine";
+import { useHighlight } from "../code/highlight";
+import { numbered } from "../code/lines";
+import { IconButton } from "../components/IconButton";
+import { send, showError, useLanguage } from "../state";
+import { useTheme } from "../theme";
+import { fileLink, LinkedFiles } from "./links";
+import { openLinked } from "./open";
+
+export function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <IconButton
+      icon={copied ? "check" : "copy"}
+      label={copied ? t().chat.copied : t().chat.copy}
+      className="copy-button"
+      onClick={() => {
+        send("clipboardWrite", text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+    />
+  );
+}
+
+interface CodeProps {
+  code: string;
+  language?: string;
+  /** The text still grows, colours would only flicker. */
+  growing?: boolean;
+}
+
+export function Code({ code, language, growing }: CodeProps) {
+  const theme = useTheme();
+  const lines = useHighlight(code, growing ? undefined : language, theme.syntax);
+  return (
+    <div className="code">
+      <div className="code__bar">
+        <span>{language}</span>
+        <CopyButton text={code} />
+      </div>
+      <pre className="code__text">
+        {lines
+          ? numbered(lines).map(({ key, line }) => (
+              <span key={key}>
+                <CodeLine text="" tokens={line} />
+                {"\n"}
+              </span>
+            ))
+          : code}
+      </pre>
+    </div>
+  );
+}
+
+interface Props {
+  text: string;
+  growing?: boolean;
+}
+
+function plain(node: ReactNode): string {
+  if (Array.isArray(node)) return node.map(plain).join("");
+  return typeof node === "string" || typeof node === "number" ? String(node) : "";
+}
+
+/** A file opens in a tab, a page of the web in a browser. */
+function Link({ href = "", children }: { href?: string; children?: ReactNode }) {
+  const base = useContext(LinkedFiles);
+  const file = base && fileLink(href, base.folder);
+  // There is no project it could open in.
+  if (file && !base.projectId) return <span title={href}>{children}</span>;
+  const open = () => {
+    if (file) openLinked(base, file.path, file.line).catch(showError);
+    else if (!href.startsWith("#")) openWeb(href, base?.projectId, base?.around);
+  };
+  return (
+    <a
+      className="link"
+      href={file ? "#file" : href}
+      title={href}
+      onClick={(event) => {
+        event.preventDefault();
+        open();
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Names of files such as `C:\a.md` and `a.md:12` look like unknown addresses and would be emptied. */
+const keepFiles = (url: string) => (fileLink(url, "") ? url : defaultUrlTransform(url));
+
+function components(growing: boolean): Components {
+  return {
+    a: ({ href, children }) => <Link href={href}>{children}</Link>,
+    // A picture from the network would tell its server that the answer is being read.
+    img: ({ src, alt }) => <span title={typeof src === "string" ? src : undefined}>[{alt || t().chat.image}]</span>,
+    pre: ({ children }) => children,
+    code: ({ className, children }) => {
+      const code = plain(children);
+      const language = className?.match(/language-(\S+)/)?.[1];
+      if (!language && !code.includes("\n")) return <code className="inline-code">{code}</code>;
+      return <Code code={code.replace(/\n$/, "")} language={language} growing={growing} />;
+    },
+    table: ({ children }) => (
+      <div className="markdown__table">
+        <table>{children}</table>
+      </div>
+    ),
+  };
+}
+
+const GROWING = components(true);
+const FINISHED = components(false);
+
+/** Text of the agent. HTML in it is shown as text and never becomes a part of the page. */
+export const Markdown = memo(function Markdown({ text, growing = false }: Props) {
+  useLanguage();
+  return (
+    <div className="markdown">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={keepFiles} components={growing ? GROWING : FINISHED}>
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+});
