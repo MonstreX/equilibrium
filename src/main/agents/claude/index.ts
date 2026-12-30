@@ -1,17 +1,18 @@
 import { shareFolder } from "../../accounts/links";
-import { isThere } from "../../env/find";
+import { isThere, versionOf } from "../../env/find";
 import { conversationsKey, realPath } from "../../env/folders";
 import { joinEnv } from "../../env/paths";
 import type { AgentModule } from "../module";
 import { claude as chat } from "./chat";
 import { mainProfile } from "./folders";
 import { openConversations } from "./open";
-import { findClaude } from "./program";
+import { claudeCommand, findClaude } from "./program";
 import { statusLine } from "./status-line";
 import { readStatus, readUsage } from "./usage";
 
 export const claude: AgentModule = {
   isInstalled: (env) => isThere(env, "claude", findClaude),
+  version: (env) => versionOf(env, { command: claudeCommand(env), args: [] }),
   chat,
   terminal: {
     login: "claude auth login",

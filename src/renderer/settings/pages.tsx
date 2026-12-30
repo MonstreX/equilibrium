@@ -1,20 +1,14 @@
-import { aboutAgent, PROVIDERS } from "@shared/agents";
 import { ARRANGEMENTS, partsOf } from "@shared/arrangement";
 import { THEMES } from "@shared/defaults";
 import { LANGUAGES, type Texts, t } from "@shared/texts";
-import { namesOfModes } from "@shared/texts/names";
-import type { ProviderId } from "@shared/types";
 import { UPDATE_PERIODS } from "@shared/updates";
-import { agreesToEverything } from "../chat/ChatOptions";
 import { onLinux } from "../host";
 import { useView } from "../state";
-import { Accounts } from "./Accounts";
-import { AgentChecks } from "./AgentChecks";
-import { check, choice, type Item, number } from "./controls";
+import { Agents, agentWords } from "./Agents";
+import { check, choice, grouped, type Item, number } from "./controls";
 import { Distros } from "./Distros";
 import { EditorChoice } from "./EditorChoice";
 import { Keys, keyWords } from "./Keys";
-import { OwnAgents } from "./OwnAgents";
 import { sectionLook } from "./SectionLook";
 import { sound, volume } from "./Sound";
 import { TextIndex } from "./TextIndex";
@@ -30,21 +24,6 @@ const themes = () => [
   ...[...THEMES, ...(useView.getState().app?.settings.customThemes ?? [])].map(({ id, name }) => ({ value: id, name })),
 ];
 
-/** The rights of a new chat. The agent's own settings come first: they are what happens without a choice. */
-function usualMode(provider: ProviderId): Item[] {
-  const { modeSetting, modes, followsSettings } = aboutAgent(provider);
-  // The modes of the others are known only while they run.
-  if (!modeSetting) return [];
-  const named = () => namesOfModes(provider);
-  const own = followsSettings ? modes[0] : undefined;
-  const choices = () => [
-    { value: "", name: own ? named()[own] : t().chat.asInAgent },
-    ...modes.filter((id) => id !== own).map((value) => ({ value, name: named()[value] })),
-  ];
-  return [choice(modeSetting, choices, agreed)];
-}
-const agreed = async (mode: unknown) => mode !== "bypassPermissions" || agreesToEverything();
-
 const ALL_PAGES: { id: PageId; items: Item[] }[] = [
   {
     id: "general",
@@ -59,7 +38,6 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
       check("leftHidden", false),
       check("rightHidden", false),
       check("statusBar"),
-      { id: "usage", names: USAGE_NAMES, draw: () => <UsagePlaces />, wide: true, words: usageWords },
       choice("arrangement", () =>
         ARRANGEMENTS.map((value) => ({
           value,
@@ -86,16 +64,21 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
   {
     id: "chat",
     items: [
-      choice("sendWith", () => [
-        { value: "enter", name: "Enter" },
-        { value: "ctrlEnter", name: "Ctrl+Enter" },
+      ...grouped("writing", [
+        choice("sendWith", () => [
+          { value: "enter", name: "Enter" },
+          { value: "ctrlEnter", name: "Ctrl+Enter" },
+        ]),
+        choice("duringWork", () => [
+          { value: "queue", name: t().settings.duringWork.queue },
+          { value: "answer", name: t().settings.duringWork.answer },
+        ]),
       ]),
-      check("followAnswer"),
-      check("foldActions"),
-      check("openEdits"),
-      check("showThoughts"),
-      check("searchTexts"),
-      { id: "textIndex", names: [], draw: (field) => <TextIndex id={field} />, asks: true },
+      ...grouped("answers", [check("followAnswer"), check("foldActions"), check("openEdits"), check("showThoughts")]),
+      ...grouped("past", [
+        check("searchTexts"),
+        { id: "textIndex", names: [], draw: (field) => <TextIndex id={field} />, asks: true },
+      ]),
     ],
   },
   {
@@ -116,14 +99,15 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
   {
     id: "agents",
     items: [
-      { id: "agentsOff", names: ["agentsOff"], draw: () => <AgentChecks />, wide: true },
-      { id: "ownAgents", names: ["ownAgents"], draw: () => <OwnAgents />, wide: true },
-      ...PROVIDERS.flatMap(usualMode),
+      {
+        ...{ id: "agents", draw: () => <Agents />, wide: true, asks: true, words: agentWords },
+        ...{ names: ["agentsOff", "ownAgents", "newChats"], hasParts: true },
+      },
       check("resumeSessions"),
       check("agentTasks"),
+      { id: "usage", names: USAGE_NAMES, draw: () => <UsagePlaces />, wide: true, words: usageWords },
     ],
   },
-  { id: "accounts", items: [{ id: "accounts", names: [], draw: () => <Accounts />, wide: true, asks: true }] },
   { id: "browser", items: [check("localLinks"), check("agentBrowser")] },
   {
     id: "files",

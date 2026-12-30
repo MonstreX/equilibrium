@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { moduleOf } from "../../src/main/agents";
 import type { AccountDesk } from "../../src/main/ipc/accounts";
-import { checkAgent } from "../../src/main/ipc/agent-checks";
+import { agentVersion, checkAgent } from "../../src/main/ipc/agent-checks";
 import { dispatch, type Handlers } from "../../src/main/ipc/dispatch";
 import { createHandlers, type Parts } from "../../src/main/ipc/handlers";
 import { rememberChoice, rememberPast, rememberRecent } from "../../src/main/ipc/uses";
@@ -52,6 +52,20 @@ const chat = (more: object = {}) =>
   ({ id: "c", projectId: "p", kind: "chat", title: "c", provider: "claude", ...more }) as Tab;
 const terminal = (more: object = {}) =>
   ({ id: "t", projectId: "p", kind: "terminal", title: "t", shell: "cmd", ...more }) as Tab;
+
+it("asks for a version only where the agent is and a system runs", async () => {
+  const { claude } = { claude: moduleOf("claude") };
+  const isInstalled = vi.spyOn(claude, "isInstalled").mockResolvedValue(true);
+  const version = vi.spyOn(claude, "version").mockResolvedValue("1.2.3");
+  expect(await agentVersion("win", "claude")).toBe("1.2.3");
+  expect(await agentVersion("wsl:Asleep", "claude")).toBeNull();
+  version.mockResolvedValue(undefined);
+  expect(await agentVersion("wsl:Awake", "claude")).toBeNull();
+  isInstalled.mockResolvedValue(false);
+  version.mockClear();
+  expect(await agentVersion("win", "claude")).toBeNull();
+  expect(version).not.toHaveBeenCalled();
+});
 
 describe("the last choices", () => {
   const choice = (provider: SessionChoice["provider"], view: SessionChoice["view"]): SessionChoice => ({

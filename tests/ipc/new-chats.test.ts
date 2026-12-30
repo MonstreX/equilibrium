@@ -46,11 +46,35 @@ const bringBack = vi.fn(async (_projectId: string) => undefined);
 
 it("gives new chats the permissions of the settings, those of each agent", async () => {
   expect(await desk.openChat("p", {})).toMatchObject({ provider: "claude", permissionMode: undefined });
-  Object.assign(store.state.settings, { claudeMode: "plan", codexMode: "readOnly" });
+  store.state.settings.newChats = { claude: { permissionMode: "plan" }, codex: { permissionMode: "readOnly" } };
   expect(await desk.openChat("p", {})).toMatchObject({ permissionMode: "plan" });
   expect(await desk.openChat("p", { provider: "codex" })).toMatchObject({ permissionMode: "readOnly" });
   // An open chat keeps what it has.
   expect(store.state.tabs[0]).toMatchObject({ permissionMode: undefined });
+});
+
+it("gives only new conversations the model and the effort of the settings", async () => {
+  // Another version of the app may have known these permissions.
+  store.state.settings.newChats = { claude: { permissionMode: "gone", model: "opus", effort: "high" } };
+  const fresh = await desk.openChat("p", {});
+  expect(fresh).toMatchObject({ model: "opus", effort: "high", permissionMode: undefined });
+  const saved = await desk.openChat("p", { sessionId: "old" });
+  expect(saved).not.toHaveProperty("model");
+  expect(saved).not.toHaveProperty("effort");
+});
+
+it("keeps what was put aside on every way of the conversation", async () => {
+  const { id } = await desk.openChat("p", { sessionId: "one" });
+  await desk.chatShelf(id, "for later");
+  const terminal = await desk.chatToTerminal(id);
+  expect(terminal).toMatchObject({ agent: { shelf: "for later" } });
+  expect(await desk.openChat("p", { sessionId: "two" })).not.toHaveProperty("shelf", "for later");
+  const chat = await desk.openChat("p", { sessionId: "three" });
+  await desk.chatShelf(chat.id, "first");
+  const next = await desk.openChat("p", { insteadOf: chat.id });
+  expect(next).toMatchObject({ shelf: "first" });
+  await desk.chatShelf(next.id, "");
+  expect(store.tab(next.id)).toMatchObject({ shelf: undefined });
 });
 
 it("moves to a terminal under the account the chat has waited for", async () => {

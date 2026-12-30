@@ -1,0 +1,181 @@
+.composer {
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  inline-size: min(calc(56 * var(--rem)), 100% - 2 * var(--space-3));
+  margin: 0 auto var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.composer__text {
+  min-block-size: calc(2.4 * var(--rem));
+  max-block-size: 40vh;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+  outline: none;
+  resize: none;
+}
+
+.composer:has(.composer__text:focus-visible) {
+  border-color: var(--color-accent);
+}
+
+.composer__bar,
+.composer__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.composer__options {
+  flex: 1;
+}
+
+.composer__send {
+  border-radius: 50%;
+}
+
+.composer__select,
+.composer__select::picker(select) {
+  appearance: base-select;
+}
+
+.composer__select {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  max-inline-size: calc(14 * var(--rem));
+  min-block-size: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  & > button {
+    display: flex;
+    min-inline-size: 0;
+  }
+
+  &::picker-icon {
+    font-size: 0.7em;
+  }
+
+  &::picker(select) {
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+    background: var(--color-surface);
+    box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+    color: var(--color-text);
+  }
+
+  & option {
+    display: flex;
+    gap: 0;
+    align-items: center;
+    min-block-size: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-small);
+  }
+
+  & option:is(:hover, :focus-visible) {
+    outline: none;
+    background: var(--color-hover);
+  }
+
+  & option:checked {
+    background: var(--color-active);
+  }
+
+  & option::checkmark {
+    display: none;
+  }
+}
+
+.composer__chosen {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer__default {
+  margin-inline-start: 0.55em;
+  color: var(--color-default);
+}
+
+.composer__choices {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  z-index: 1;
+  max-block-size: calc(18 * var(--rem));
+  margin-block-end: var(--space-1);
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 calc(0.5 * var(--rem)) calc(1.5 * var(--rem)) var(--color-shadow);
+}
+
+.composer__choice--marked {
+  background: var(--color-hover);
+}
+
+.composer__description {
+  display: block;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A text the user has put aside. */
+.composer__shelf {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding-inline: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.composer__shelved {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* At the end of what is selected, but never outside of the window. */
+.chat__quote {
+  position: fixed;
+  z-index: 2;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-block-start: var(--space-1);
+  inset-inline-start: var(--left);
+  translate: min(0px, 100vw - var(--left) - 100% - var(--space-4)) 0;
+  box-shadow: 0 calc(0.25 * var(--rem)) calc(1 * var(--rem)) var(--color-shadow);
+}

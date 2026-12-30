@@ -28,7 +28,8 @@ async function say(text: string): Promise<void> {
 it("takes an agent by its command and talks to it in a chat", async () => {
   await button("Settings").click();
   const settings = dialog("Settings");
-  await settings.getByRole("button", { name: "Agents", exact: true }).click();
+  await settings.getByRole("button", { name: "Agents and accounts", exact: true }).click();
+  await settings.getByRole("button", { name: "Add…" }).click();
   const add = settings.getByRole("button", { name: "Add", exact: true });
   expect(await add.isDisabled()).toBe(true);
   await settings.getByRole("textbox", { name: "Name", exact: true }).fill("Helper");
@@ -36,7 +37,10 @@ it("takes an agent by its command and talks to it in a chat", async () => {
   await add.click();
   await settings.getByRole("button", { name: "Remove: Helper" }).waitFor();
   // It can be switched off as the others.
-  await settings.getByRole("checkbox", { name: "Helper" }).waitFor();
+  await settings
+    .getByRole("region", { name: "Helper" })
+    .getByRole("checkbox", { name: "Offer in menus and lists" })
+    .waitFor();
   await stage.shot("settings-own-agents");
   await stage.page.keyboard.press("Escape");
 
@@ -116,6 +120,26 @@ it("lists its conversations and deletes them, but does not rename them", async (
   await stage.page.keyboard.press("Escape");
 });
 
+it("offers for its new chats what it has told while it ran", async () => {
+  await button("Settings").click();
+  const settings = dialog("Settings");
+  await settings.getByRole("button", { name: "Agents and accounts", exact: true }).click();
+  await settings.locator(".agents__entry", { hasText: "Helper" }).click();
+  const helper = settings.getByRole("region", { name: "Helper" });
+  await helper.getByLabel("Model").selectOption({ label: "Large" });
+  await helper.getByLabel("Permissions").selectOption({ label: "Plan" });
+  await stage.shot("settings-new-chats");
+  await stage.page.keyboard.press("Escape");
+  await stage.newSession("Helper");
+  await say("as chosen");
+  await until("the answer", async () => (await log()).includes("echo (fake/large, low, plan): as chosen"));
+  await rests();
+  await stage.call("closeTab", (await active()).id);
+  const id = Object.keys((await stage.call("getState")).settings.newChats)[0];
+  expect(id).toMatch(/^own:/);
+  await stage.call("updateSettings", { newChats: {} });
+});
+
 it("starts the agent in a terminal, also from a path in quotes", async () => {
   const tab = await stage.newSession("Helper", "Terminal");
   await until("the program", async () => (await stage.output(tab)).includes("Welcome to Node.js"), 15_000);
@@ -144,5 +168,16 @@ it("keeps the tabs of an agent that was removed and says that it is unknown", as
   await stage.page.locator(".menu:popover-open").getByRole("button", { name: "Browser", exact: true }).waitFor();
   expect(await stage.page.locator(".menu:popover-open", { hasText: "Helper" }).count()).toBe(0);
   await stage.page.keyboard.press("Escape");
+  expect(stage.problems).toEqual([]);
+});
+
+it("takes nothing for an error that only its own end has cut off", async () => {
+  for (const { id } of (await stage.call("getState")).tabs) await stage.call("closeTab", id);
+  const late = { id: `own:${crypto.randomUUID()}`, name: "Late", command: `${program} --late` } as const;
+  // The empty project asks it for its last conversations.
+  await stage.call("updateSettings", { ownAgents: [late] });
+  await stage.page.waitForTimeout(1500);
+  await stage.app.close();
+  await stage.start();
   expect(stage.problems).toEqual([]);
 });

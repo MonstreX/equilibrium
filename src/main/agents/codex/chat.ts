@@ -7,6 +7,7 @@ import type { Params } from "../rpc";
 import { CodexAside } from "./aside";
 import { answered, type CodexAsk, readAsk, refusal } from "./asks";
 import { CodexBackground } from "./background";
+import { Joining } from "./joining";
 import { codexContext, codexLimits } from "./limits";
 import { type CodexItem, CodexReader, type CodexTurn } from "./reader";
 import { type CodexAccount, type CodexParts, type CodexRateLimits, type CodexTokens, codexReport } from "./report";
@@ -58,6 +59,11 @@ function chatModel({ model, displayName, description, supportedReasoningEfforts,
   };
 }
 
+interface QueuedMessage extends ChatMessage {
+  /** It does not have to wait for the end of the turn. */
+  joins: boolean;
+}
+
 class CodexAgent implements ChatAgent {
   private readonly reader = new CodexReader();
   /** What subagents do: they ask for permissions too, and an edit has to be shown with its changes. */
@@ -65,7 +71,8 @@ class CodexAgent implements ChatAgent {
   private readonly background: CodexBackground;
   private readonly side: CodexAside;
   private readonly waiting = new Map<string, Waiting>();
-  private readonly queue: ChatMessage[] = [];
+  private readonly queue: QueuedMessage[] = [];
+  private readonly joining = new Joining();
   private server: CodexServer | undefined;
   /** Settled when the conversation is there, or when it is clear that it will not be. */
   private readonly opened: Promise<void>;
@@ -106,14 +113,38 @@ class CodexAgent implements ChatAgent {
   }
 
   async takeBack(ids: string[]): Promise<string[]> {
-    const back = this.queue.filter(({ id }) => ids.includes(id));
-    this.queue.splice(0, this.queue.length, ...this.queue.filter((message) => !back.includes(message)));
-    return back.map(({ id }) => id);
+    const mine = this.queue.map(({ id }) => id).filter((id) => ids.includes(id));
+    // One that the turn may have is given back only when the turn has ended without it.
+    this.drop(mine.filter((id) => !this.joining.has(id)));
+    const taken = await Promise.all(mine.map((id) => this.joining.isTaken(id)));
+    return mine.filter((_id, place) => !taken[place]);
   }
 
-  send(message: ChatMessage): void {
-    this.queue.push(message);
-    this.next();
+  private drop(ids: string[]): void {
+    this.queue.splice(0, this.queue.length, ...this.queue.filter(({ id }) => !ids.includes(id)));
+  }
+
+  send(message: ChatMessage, joins = false): void {
+    this.queue.push({ ...message, joins });
+    if (this.turnId) this.joinAll(this.turnId);
+    else this.next();
+  }
+
+  private joinAll(turnId: string): void {
+    for (const message of this.queue) if (message.joins && !this.joining.has(message.id)) this.join(message, turnId);
+  }
+
+  /** What the turn does not take stays in the queue: some turns take nothing, and this one may just be ending. */
+  private join(message: QueuedMessage, expectedTurnId: string): void {
+    const { id, text, images } = message;
+    const input = this.inputOf(text, images);
+    this.joining.add(id);
+    const params = { threadId: this.threadId, expectedTurnId, clientUserMessageId: id, input };
+    this.request("turn/steer", params).catch(() => {
+      message.joins = false;
+      if (this.joining.settle(id, false)) this.drop([id]);
+      this.next();
+    });
   }
 
   async interrupt(): Promise<void> {
@@ -260,11 +291,15 @@ class CodexAgent implements ChatAgent {
       ...(RIGHTS[permissionMode] ?? this.usual),
       // Codex can also let a model answer its questions, for some accounts without a word in the settings.
       approvalsReviewer: "user",
-      input: [
-        ...images.map(({ mediaType, base64 }) => ({ type: "image", url: `data:${mediaType};base64,${base64}` })),
-        ...this.words(text),
-      ],
+      input: this.inputOf(text, images),
     };
+  }
+
+  private inputOf(text: string, images: ChatMessage["images"]): Params[] {
+    const pictures = images.map(({ mediaType, base64 }) => ({
+      ...{ type: "image", url: `data:${mediaType};base64,${base64}` },
+    }));
+    return [...pictures, ...this.words(text)];
   }
 
   /** The chat calls a skill by `/name`, and Codex by `$name`. */
@@ -340,7 +375,10 @@ class CodexAgent implements ChatAgent {
     this.busy = true;
     this.turnId = turnId;
     this.showStatus();
-    if (!this.stopping) return;
+    if (!this.stopping) {
+      this.joinAll(turnId);
+      return;
+    }
     this.stopping = false;
     // It may have ended by itself meanwhile.
     this.interrupt().catch(() => undefined);
@@ -348,9 +386,18 @@ class CodexAgent implements ChatAgent {
 
   private show(item: CodexItem, begins: boolean): void {
     // Messages from this chat are already on the screen.
-    if (item.type === "userMessage" && item.clientId) return;
-    const shown = this.reader.item(item, begins);
+    const own = item.type === "userMessage" && item.clientId;
+    if (own) this.joined(own);
+    const shown = own ? undefined : this.reader.item(item, begins);
     if (shown) this.events.item(shown);
+  }
+
+  /** The turn has the message now. Before that it would lose it, if it were stopped. */
+  private joined(id: string): void {
+    if (!this.joining.has(id)) return;
+    this.joining.settle(id, true);
+    this.drop([id]);
+    this.events.taken(id);
   }
 
   private finish(turn: Omit<CodexTurn, "items">): void {
@@ -360,6 +407,7 @@ class CodexAgent implements ChatAgent {
     // Nobody waits for the answers of this turn any more. Subagents may still work and wait for theirs.
     for (const [id, { from }] of this.waiting) if (from.threadId === this.threadId) this.refuse(id);
     this.turnId = undefined;
+    this.drop(this.joining.end());
     this.busy = false;
     this.stopping = false;
     if (this.queue.length === 0) this.showStatus();
@@ -417,6 +465,7 @@ class CodexAgent implements ChatAgent {
     this.side.close();
     for (const item of this.reader.finish({ id: "", status: "closed" })) this.events.item(item);
     for (const id of [...this.waiting.keys()]) this.refuse(id);
+    this.drop(this.joining.end());
     this.server = undefined;
     this.events.ended(this.closing ? undefined : this.problem || errors || t().agents.ended("Codex"));
   }

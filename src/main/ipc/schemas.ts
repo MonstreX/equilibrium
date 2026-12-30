@@ -57,6 +57,12 @@ const session = z.strictObject({ env, provider, sessionId, place: place.optional
 /** Empty if it is not known. */
 const folder = z.string().max(4096);
 const accountName = z.string().trim().min(1).max(60);
+/** One or two, as the user sees them. */
+const letters = z
+  .string()
+  .trim()
+  .max(20)
+  .refine((text) => [...text].length <= 2);
 const switchOptions = z.strictObject({
   stop: z.boolean().optional(),
   merge: z.boolean().optional(),
@@ -106,6 +112,14 @@ const theme = z.strictObject({
 const sound = z.enum(["none", "windows", ...SOUNDS, ...RECORDED]);
 const fontSize = z.number().min(SIZES.min).max(SIZES.max);
 
+/** The permissions of an agent that is known before it runs are those it has. */
+const newChats = z.partialRecord(provider, chatOptions).refine((all) =>
+  Object.entries(all).every(([id, one]) => {
+    const { modes } = aboutAgent(id as ProviderId);
+    return one?.permissionMode === undefined || modes.length === 0 || modes.includes(one.permissionMode);
+  }),
+);
+
 const settings = z.strictObject({
   language: z.enum(["en", "ru"]),
   theme: id,
@@ -136,13 +150,13 @@ const settings = z.strictObject({
   confirmClose: z.enum(["always", "busy", "never"]),
   copyOnSelect: z.boolean(),
   sendWith: z.enum(["enter", "ctrlEnter"]),
+  duringWork: z.enum(["queue", "answer"]),
   followAnswer: z.boolean(),
   foldActions: z.boolean(),
   openEdits: z.boolean(),
   showThoughts: z.boolean(),
   pasteWarning: z.boolean(),
-  claudeMode: z.enum(["", "default", "acceptEdits", "plan", "auto", "bypassPermissions"]),
-  codexMode: z.enum(["", "readOnly", "workspaceWrite", "bypassPermissions"]),
+  newChats,
   resumeSessions: z.boolean(),
   agentTasks: z.boolean(),
   searchTexts: z.boolean(),
@@ -283,6 +297,7 @@ export const schemas = {
   chatEarlier: z.tuple([id]),
   chatSend: z.tuple([id, message]),
   chatDraft: z.tuple([id, z.string().max(1_000_000)]),
+  chatShelf: z.tuple([id, z.string().max(1_000_000)]),
   chatCloseTasks: z.tuple([id]),
   chatInterrupt: z.tuple([id]),
   chatStopWork: z.tuple([id, z.string().min(1).max(200)]),
@@ -358,14 +373,21 @@ export const schemas = {
 
   discoverAccounts: z.tuple([]),
   addAccount: z.tuple([z.strictObject({ provider, env, name: accountName })]),
-  updateAccount: z.tuple([id, z.strictObject({ name: accountName })]),
+  updateAccount: z.tuple([
+    id,
+    z.strictObject({
+      name: accountName.optional(),
+      letters: letters.optional(),
+      color: color.or(z.literal("")).optional(),
+    }),
+  ]),
   removeAccount: z.tuple([id]),
-  loginAccount: z.tuple([id, id]),
+  openLogin: z.tuple([env, worker]),
   loginFor: z.tuple([id, afterLogin]),
   checkLogin: z.tuple([id]),
   forgetNext: z.tuple([id]),
-  accountStatus: z.tuple([id]),
   checkAgent: z.union([z.tuple([env, provider]), z.tuple([env, provider, id])]),
+  agentVersion: z.tuple([env, provider]),
   refreshLimits: z.union([z.tuple([z.array(id).max(100)]), z.tuple([z.array(id).max(100), z.boolean()])]),
   switchAccount: z.union([z.tuple([id, id]), z.tuple([id, id, switchOptions])]),
   shareAccount: z.union([z.tuple([id, id]), z.tuple([id, id, switchOptions.pick({ merge: true })])]),

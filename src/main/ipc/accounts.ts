@@ -1,9 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { accountFor, accountOf, accountOfTab, accountsOf, agentOf, ownAccounts, shellEnv } from "@shared/accounts";
+import {
+  accountFor,
+  accountOf,
+  accountOfTab,
+  accountsOf,
+  agentOf,
+  NO_PROJECT,
+  ownAccounts,
+  shellEnv,
+} from "@shared/accounts";
 import { aboutAgent, agentsOn, agentsWithAccounts, usualAgent } from "@shared/agents";
 import type { SwitchResult } from "@shared/api";
 import { isHost, usualShell } from "@shared/env";
-import type { LoginResult } from "@shared/session-choice";
+import type { AfterLogin, LoginResult } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, ChatTab, EnvId, Project, ProviderId, Tab, TabState, TerminalTab } from "@shared/types";
 import type { LimitReader } from "../accounts/limits";
@@ -126,24 +135,29 @@ export class AccountDesk {
     return {
       discoverAccounts: () => this.search(),
       addAccount: ({ provider, env, name }) => createAccount(store, { provider, env, name }, this.tell),
-      updateAccount: (id, { name }) => {
+      updateAccount: (id, { name, letters, color }) => {
         const account = store.account(id);
         store.update(() => {
-          Object.assign(account, { name, renamed: true });
+          if (name !== undefined) Object.assign(account, { name, renamed: true });
+          if (letters !== undefined) account.letters = letters || undefined;
+          if (color !== undefined) account.color = color || undefined;
         });
       },
       removeAccount: (id) => this.remove(id),
-      loginAccount: (id, projectId) => {
-        const { env, name } = store.account(id);
-        return this.login(projectId, env, name, { accountId: id });
+      openLogin: (env, who) => {
+        const { state } = store;
+        const open = state.tabs.find(({ projectId }) => projectId === NO_PROJECT);
+        // The window shows one at a time.
+        if (open) return open;
+        const purpose = { ...this.loginOf(env, { ...who, view: "chat" }), projectId: NO_PROJECT };
+        const tab: Tab = { id: randomUUID(), kind: "terminal", shell: usualShell(env), ...purpose };
+        store.update(() => state.tabs.push(tab));
+        return this.beginLogin(tab);
       },
       loginFor: (projectId, next) => {
-        const project = store.project(projectId);
-        const { provider, accountId } = next;
-        const account = accountId === undefined ? undefined : store.account(accountId);
-        if (account && account.provider !== provider) throw new Error(t().common.otherAgent);
-        if (account && account.env !== project.env) throw new Error(t().common.otherEnv);
-        return this.login(projectId, project.env, account?.name ?? aboutAgent(provider).name, { accountId, next });
+        const { env } = store.project(projectId);
+        const { title, ...purpose } = this.loginOf(env, next);
+        return this.beginLogin(openTerminalTab(store, projectId, usualShell(env), title, purpose));
       },
       checkLogin: (tabId) => this.checkLogin(tabId),
       forgetNext: (tabId) => {
@@ -151,10 +165,6 @@ export class AccountDesk {
         store.update(() => {
           if (tab.kind === "terminal") delete tab.next;
         });
-      },
-      accountStatus: (id) => {
-        const account = store.account(id);
-        return partsOf(account.provider).status(account);
       },
       refreshLimits: async (ids, force) => {
         if (force) await this.limits.refresh(ids, force);
@@ -186,10 +196,16 @@ export class AccountDesk {
     return this.switch(this.store.tab(tabId).projectId, accountId, { tabId });
   }
 
-  /** Without an account the agent logs in to its usual profile, which becomes one by that. */
-  private login(projectId: string, env: EnvId, name: string, own: Pick<TerminalTab, "accountId" | "next">): Tab {
-    const purpose = { ...own, login: true };
-    const tab = openTerminalTab(this.store, projectId, usualShell(env), t().accounts.login(name), purpose);
+  /** What a tab needs for a login. Without an account it is that of the usual profile, which becomes one by that. */
+  private loginOf(env: EnvId, next: AfterLogin) {
+    const { provider, accountId } = next;
+    const account = accountId === undefined ? undefined : this.store.account(accountId);
+    if (account && account.provider !== provider) throw new Error(t().common.otherAgent);
+    if (account && account.env !== env) throw new Error(t().common.otherEnv);
+    return { title: t().accounts.login(account?.name ?? aboutAgent(provider).name), accountId, next, login: true };
+  }
+
+  private beginLogin(tab: Tab): Tab {
     this.logins.add(tab.id);
     this.terminals.runFirstCommand(tab.id);
     return tab;
@@ -199,11 +215,12 @@ export class AccountDesk {
     const { store } = this;
     const tab = store.tab(tabId);
     // The user may cancel it while the agent is being asked.
-    const next = tab.kind === "terminal" ? tab.next : undefined;
-    if (!next) throw new Error(t().common.notTerminal);
+    if (tab.kind !== "terminal" || !tab.next) throw new Error(t().common.notTerminal);
+    const { next } = tab;
     const { provider } = next;
     const over = this.loggedIn.has(tabId) ? { isOver: true } : {};
-    const project = store.project(tab.projectId);
+    const isAlone = tab.projectId === NO_PROJECT;
+    const project = isAlone ? { env: shellEnv(tab.shell), accounts: {} } : store.project(tab.projectId);
     if (!next.accountId) await discoverOnce(store, project.env, [provider]);
     const { state } = store;
     const found = accountOf(state, project, provider) ?? accountsOf(state, project, provider)[0];
@@ -288,7 +305,9 @@ export class AccountDesk {
     const tabs = store.state.tabs.filter(works);
     if (tabs.length > 0) {
       // The tab may be in a project that is not open or even inactive.
-      const names = tabs.map(({ title, projectId }) => `${title} (${store.project(projectId).name})`);
+      const names = tabs.map(({ title, projectId }) =>
+        projectId === NO_PROJECT ? title : `${title} (${store.project(projectId).name})`,
+      );
       throw new Error(t().accounts.closeTabsFirst(names.join(", ")));
     }
     endSearch(store, env, provider);

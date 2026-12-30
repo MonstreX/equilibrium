@@ -1,4 +1,4 @@
-import { accountFor, agentOf, shellEnv } from "@shared/accounts";
+import { accountFor, agentOf, NO_PROJECT, shellEnv } from "@shared/accounts";
 import { FIRST_AGENT } from "@shared/agents";
 import type { EnvId, ProviderId, TerminalTab } from "@shared/types";
 import { accountsOf, agentWith } from "../agents";
@@ -267,7 +267,8 @@ export class AgentWatch {
   /** The tab may be closed at any moment. */
   private terminal(tabId: string): TerminalTab | undefined {
     const tab = this.store.state.tabs.find(({ id }) => id === tabId);
-    return tab?.kind === "terminal" ? tab : undefined;
+    // Nobody goes on with a conversation from a login in the settings.
+    return tab?.kind === "terminal" && tab.projectId !== NO_PROJECT ? tab : undefined;
   }
 
   private async findCodex(env: EnvId, tabId: string, title: string): Promise<Found | undefined> {

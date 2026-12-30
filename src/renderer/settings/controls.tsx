@@ -3,7 +3,7 @@ import type { Look } from "@shared/sections";
 import type { Texts } from "@shared/texts";
 import type { Settings } from "@shared/types";
 import { type ReactNode, useEffect, useRef } from "react";
-import { changeSettings, showError, useSettings } from "../state";
+import { changeSettings, useSettings } from "../state";
 
 export type ItemId = keyof Texts["settings"]["items"];
 
@@ -11,6 +11,8 @@ export interface Item {
   id: ItemId;
   /** What it changes: it can be reset if one of these is not at its default. */
   names: (keyof Settings)[];
+  /** It holds many things, and the user resets or removes each of them by itself. */
+  hasParts?: boolean;
   /** `field`: the id of the field the label is for. */
   draw(field: string): ReactNode;
   /** Takes the whole width, under its label. */
@@ -21,7 +23,13 @@ export interface Item {
   onlyWindows?: boolean;
   /** Other words it is found by. */
   words?(): string[];
+  /** The heading it stands under on its page. */
+  group?: keyof Texts["settings"]["groups"];
 }
+
+/** Settings under a heading of their own. */
+export const grouped = (group: NonNullable<Item["group"]>, items: Item[]): Item[] =>
+  items.map((item) => ({ ...item, group }));
 
 type Named<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
 
@@ -63,21 +71,16 @@ interface ChoiceProps {
   id: string;
   name: keyof Settings;
   options: Option<Value>[];
-  agreed(value: Value): Promise<boolean>;
 }
 
-function Choice({ id, name, options, agreed }: ChoiceProps) {
+function Choice({ id, name, options }: ChoiceProps) {
   const value = useSettings()[name];
-  const change = async (place: number) => {
-    const wanted = options[place].value;
-    if (await agreed(wanted)) changeSettings({ [name]: wanted });
-  };
   return (
     <select
       id={id}
       className="field"
       value={String(value)}
-      onChange={({ target }) => void change(target.selectedIndex).catch(showError)}
+      onChange={({ target }) => changeSettings({ [name]: options[target.selectedIndex].value })}
     >
       {options.map((option) => (
         <option key={String(option.value)} value={String(option.value)} lang={option.lang}>
@@ -88,15 +91,11 @@ function Choice({ id, name, options, agreed }: ChoiceProps) {
   );
 }
 
-/** A setting with a few values. `agreed`: the last word before one is taken. */
-export const choice = <K extends Named<Value> & ItemId>(
-  name: K,
-  options: () => Option<Settings[K]>[],
-  agreed: ChoiceProps["agreed"] = async () => true,
-): Item => ({
+/** A setting with a few values. */
+export const choice = <K extends Named<Value> & ItemId>(name: K, options: () => Option<Settings[K]>[]): Item => ({
   id: name,
   names: [name],
-  draw: (field) => <Choice id={field} name={name} options={options()} agreed={agreed} />,
+  draw: (field) => <Choice id={field} name={name} options={options()} />,
   words: () => options().map((option) => option.name),
 });
 

@@ -8,6 +8,7 @@ import { Composer } from "./Composer";
 import { Feed } from "./Feed";
 import { LinkedFiles } from "./links";
 import { FailedWays, Needs, neededIn } from "./Needs";
+import { Quote } from "./Quote";
 import { loadChat, showConversations, showEarlier, useChats } from "./store";
 import { TaskPanel } from "./TaskPanel";
 import { busyOf } from "./Working";
@@ -71,6 +72,7 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
           }
         />
       </LinkedFiles>
+      <Quote tabId={tab.id} list={list} />
       {need && <Needs {...{ tab, project, need }} />}
       {need !== "install" && (info.status === "error" || (info.status === "closed" && !tab.switchTo)) && (
         <div className="chat__stopped">

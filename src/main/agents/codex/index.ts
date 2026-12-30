@@ -1,13 +1,16 @@
 import { shareFolder } from "../../accounts/links";
-import { isThere } from "../../env/find";
+import { isThere, versionOf } from "../../env/find";
 import type { AgentModule } from "../module";
 import { codex as chat } from "./chat";
-import { findCodex } from "./program";
+import { codexCommand, findCodex } from "./program";
 import { codexMain, findThread, hasThread } from "./server";
 import { readCodexStatus, readCodexUsage } from "./usage";
 
 export const codex: AgentModule = {
   isInstalled: (env) => isThere(env, "codex", findCodex),
+  // Even for this it writes into the folder of its profile, so that is always named.
+  version: async (env) =>
+    versionOf(env, { command: codexCommand(env), args: [] }, { CODEX_HOME: await codexMain(env) }),
   chat,
   terminal: {
     login: "codex login",

@@ -72,7 +72,8 @@ export interface AgentEvents {
 
 /** One running conversation. The rest of the app does not know which agent is behind it. */
 export interface ChatAgent {
-  send(message: ChatMessage): void;
+  /** `joins`: it goes into the answer that is under way, if the agent can take it there. Otherwise it waits. */
+  send(message: ChatMessage, joins?: boolean): void;
   /** Gives back those of the messages it has not begun with, and returns their numbers. It will not answer them. */
   takeBack?(ids: string[]): Promise<string[]>;
   interrupt(): Promise<void>;

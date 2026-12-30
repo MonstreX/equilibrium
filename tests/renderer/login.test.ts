@@ -3,7 +3,8 @@ import type { LoginResult } from "../../src/shared/session-choice";
 import type { Account, AppState, Project, Tab } from "../../src/shared/types";
 
 const invoke = vi.fn(async (..._args: unknown[]): Promise<unknown> => undefined);
-vi.stubGlobal("window", { ade: { invoke, on: () => undefined } });
+const timers = { setTimeout: () => 1, clearTimeout: () => undefined };
+vi.stubGlobal("window", { ade: { invoke, on: () => undefined }, ...timers });
 const { goOnAfterLogin } = await import("../../src/renderer/login");
 const { useView } = await import("../../src/renderer/state");
 
@@ -42,6 +43,24 @@ it("opens the session in the place of the tab with the login", async () => {
     ["setActiveProject", "p"],
     ["reorderTabs", "p", ["one", "new", "login", "two"]],
     ["closeTab", "login"],
+  ]);
+});
+
+it("closes the login from the settings only after a new one, or if the user says so", async () => {
+  show("one", { projectId: "" });
+  // The old login may still count.
+  answers({ state: "ready", accountId: "main" });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin"]);
+  await goOnAfterLogin("login", true);
+  expect(called()).toEqual(["checkLogin", "checkLogin", "closeTab", "checkAgent"]);
+  vi.clearAllMocks();
+  answers({ state: "ready", accountId: "work", isOver: true });
+  await goOnAfterLogin("login");
+  expect(invoke.mock.calls).toEqual([
+    ["checkLogin", "login"],
+    ["closeTab", "login"],
+    ["checkAgent", "win", "claude", "work"],
   ]);
 });
 

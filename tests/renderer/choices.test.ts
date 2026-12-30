@@ -7,7 +7,7 @@ import type { Account, AppState, Limits, Project, Tab } from "../../src/shared/t
 
 const invoke = vi.fn(async (..._args: unknown[]): Promise<unknown> => ({ status: "ok" }));
 vi.stubGlobal("window", { ade: { invoke, on: () => undefined } });
-const { chosenWay, firstChoice, keyOfWorker, signOf, tellCheck, workersIn } = await import(
+const { chosenWay, firstChoice, keyOfWorker, signedAccount, signOf, tellCheck, workersIn } = await import(
   "../../src/renderer/choices"
 );
 const { openNew, openSession } = await import("../../src/renderer/sessions");
@@ -36,6 +36,24 @@ const unknown = () => undefined;
 beforeEach(() => {
   setLanguage("en");
   invoke.mockClear();
+});
+
+it("shows the sign the user has given an account, and otherwise its own", () => {
+  const usual = signOf(work, [main, work]);
+  expect(signOf({ ...work, letters: "HQ" }, [main, work])).toEqual({ ...usual, letters: "HQ" });
+  expect(signOf({ ...work, color: "#123456" }, [main, work])).toEqual({ ...usual, color: "#123456" });
+});
+
+it("tells the account of a tab only if the agent has several in its system", () => {
+  const tab = (more: object) =>
+    ({ id: "t", projectId: "p", kind: "chat", provider: "claude", title: "t", ...more }) as Tab;
+  expect(signedAccount(state(), tab({}))).toBe(main);
+  expect(signedAccount(state(), tab({ accountId: "work" }))).toBe(work);
+  expect(signedAccount(state(), tab({ provider: "codex" }))).toBeUndefined();
+  expect(signedAccount(state({ accounts: [main, far] }), tab({}))).toBeUndefined();
+  // No agent runs in it.
+  expect(signedAccount(state(), tab({ kind: "terminal", shell: "cmd" }))).toBeUndefined();
+  expect(signedAccount(state(), tab({ kind: "file", path: "a" }))).toBeUndefined();
 });
 
 describe("a new session", () => {

@@ -1,6 +1,6 @@
 /* The theme is seen behind the window while it is being changed. */
 .modal--settings {
-  inline-size: min(calc(56 * var(--rem)), 94vw);
+  inline-size: min(calc(60 * var(--rem)), 94vw);
 
   &::backdrop {
     background: transparent;
@@ -62,6 +62,14 @@
   margin-block-end: var(--space-2);
   padding-inline-start: var(--space-3);
   font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.settings__part {
+  margin-block: var(--space-3) var(--space-1);
+  padding-inline-start: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 

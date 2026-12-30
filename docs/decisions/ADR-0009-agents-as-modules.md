@@ -25,7 +25,7 @@ A third agent would have to be added in all of these places.
 - **The thread with the index** cannot be given functions. It imports `agents/said.ts`, a list of only these functions, so that
   no SDK gets into it.
 - **Capabilities instead of names**: a module has `accounts` (with limits) or not, and a terminal has `records`,
-  `findShown`, `teller` or not. What the window has to know without the module is in the description: `profile`, `modeSetting`,
+  `findShown`, `teller` or not. What the window has to know without the module is in the description: `profile`, `takesDuringWork`,
   `keeps` (rename, archive, remove), `sideCommands`, `resumesInTerminal`, `takesNumber`. The tests of the contract compare both. Models,
   efforts, modes and their names come from the running agent, and what it cannot do it refuses in words. Without a capability there is no button. Outside of its own folder nobody asks for the
   name of an agent.

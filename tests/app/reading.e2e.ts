@@ -53,9 +53,10 @@ it("shows the accounts without a scroll bar at the bottom, also in a narrow wind
   await stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(660, 700));
   await stage.call("addAccount", { provider: "claude", env: host.env, name: "second" });
   await button("Settings").click();
-  await page.getByRole("button", { name: /^Accounts/ }).click();
+  await page.getByRole("button", { name: "Agents and accounts", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.locator(".account").waitFor();
+  await dialog.locator(".agents__account").first().click();
+  await dialog.locator(".agents__sign").waitFor();
   await stage.shot("accounts-narrow");
   const wider = await dialog.evaluate((element) =>
     [element, ...element.querySelectorAll("*")]

@@ -252,8 +252,26 @@ describe("Chats", () => {
     ready();
     await sent;
     expect(started()[0].options).toMatchObject({ permissionMode: "default" });
-    expect(agent.send.mock.calls).toMatchObject([[{ text: TEXT.text }]]);
+    expect(agent.send.mock.calls).toMatchObject([[{ text: TEXT.text }, false]]);
     expect(await items()).toMatchObject([{ text: TEXT.text, queued: false }]);
+  });
+
+  it("lets a message go into the answer only if the user wants it so", async () => {
+    await chats.open("t");
+    await chats.send("t", TEXT);
+    store.state.settings.duringWork = "answer";
+    await chats.send("t", { ...TEXT, text: "more" });
+    expect(agent.send.mock.calls.map(([, joins]) => joins)).toEqual([false, true]);
+  });
+
+  it("keeps what an agent tells of its choices, for the settings", async () => {
+    await chats.open("t");
+    await chats.send("t", TEXT);
+    const models = [{ id: "m", name: "M", efforts: ["low"] }];
+    started()[1].info({ status: "idle" });
+    expect(store.state.agentChoices).toEqual({});
+    started()[1].info({ models, efforts: ["low"] });
+    expect(store.state.agentChoices).toMatchObject({ [tab.provider]: { models, efforts: ["low"] } });
   });
 
   it("leaves a message to the window if no agent can be started", async () => {

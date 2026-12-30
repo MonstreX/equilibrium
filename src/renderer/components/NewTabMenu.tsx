@@ -4,12 +4,16 @@ import { isHost, usualShell } from "@shared/env";
 import { t } from "@shared/texts";
 import type { AppState, Project, ShellInfo } from "@shared/types";
 import { useEffect, useState } from "react";
+import { needsSign } from "../choices";
 import { Icon, type IconName } from "../icons/Icon";
 import { type RecentItem, recentOf } from "../recent";
 import { openNew } from "../sessions";
 import { bridge, send, showError, useView } from "../state";
+import { AccountSign } from "./AccountSign";
 import { Menu, MenuGroup, MenuItem, SubMenu } from "./Menu";
 import { ProviderIcon } from "./ProviderIcon";
+
+type SessionItem = Extract<RecentItem, { kind: "session" }>;
 
 export function NewTabMenu({ project }: { project: Project }) {
   return (
@@ -27,6 +31,24 @@ const SHELL_ICONS: Record<string, IconName | undefined> = {
 };
 
 const shellIcon = (shell: string): IconName => SHELL_ICONS[shell] ?? "linux";
+
+function SessionEntry({ project, worker, view }: { project: Project } & Pick<SessionItem, "worker" | "view">) {
+  const { provider, account } = worker;
+  const words = [aboutAgent(provider).longName, account?.name].filter(Boolean).join(", ");
+  const way = t().session.views[view].toLowerCase();
+  const isSigned = useView(({ app }) => app && account && needsSign(app, account));
+  return (
+    <MenuItem
+      icon={<ProviderIcon provider={provider} />}
+      label={`${words}, ${way}`}
+      note={way}
+      onSelect={() => void openNew(project, { ...worker, view }).catch(showError)}
+    >
+      {isSigned && account && <AccountSign account={account} />}
+      {words}
+    </MenuItem>
+  );
+}
 
 /** The same thing as before with one click. */
 function RecentEntry({ project, item }: { project: Project; item: RecentItem }) {
@@ -47,19 +69,7 @@ function RecentEntry({ project, item }: { project: Project; item: RecentItem }) 
       </MenuItem>
     );
   }
-  const { worker, view } = item;
-  const words = [aboutAgent(worker.provider).longName, worker.account?.name].filter(Boolean).join(", ");
-  const way = t().session.views[view].toLowerCase();
-  return (
-    <MenuItem
-      icon={<ProviderIcon provider={worker.provider} />}
-      label={`${words}, ${way}`}
-      note={way}
-      onSelect={() => void openNew(project, { ...worker, view }).catch(showError)}
-    >
-      {words}
-    </MenuItem>
-  );
+  return <SessionEntry project={project} worker={item.worker} view={item.view} />;
 }
 
 const keyOf = (item: RecentItem): string => {

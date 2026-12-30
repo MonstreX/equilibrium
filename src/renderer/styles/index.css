@@ -13,6 +13,7 @@
 @import "./session.css" layer(blocks);
 @import "./terminal.css" layer(blocks);
 @import "./chat.css" layer(blocks);
+@import "./composer.css" layer(blocks);
 @import "./chooser.css" layer(blocks);
 @import "./info.css" layer(blocks);
 @import "./tasks.css" layer(blocks);
@@ -24,4 +25,5 @@
 @import "./browser.css" layer(blocks);
 @import "./status.css" layer(blocks);
 @import "./settings.css" layer(blocks);
+@import "./agents.css" layer(blocks);
 @import "./about.css" layer(blocks);

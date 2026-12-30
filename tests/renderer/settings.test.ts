@@ -52,6 +52,16 @@ it("finds a setting by the values it may have", () => {
   expect(found("marimba")).toEqual([["notifications", "soundAsk", "soundDone"]]);
 });
 
+it("finds the page of the agents by what stands on it, and has the settings of the chat in groups", () => {
+  for (const query of ["claude code", "effort", "profile folder", "gemini"])
+    expect(found(query)[0] ?? []).toEqual(query === "gemini" ? [] : ["agents", "agents"]);
+  const parts = ["letters", "color", "protocol", "plan", "read only", "take off", "refresh", "log in again"];
+  for (const query of parts) expect(found(query), query).toContainEqual(["agents", "agents"]);
+  const groups = PAGES.find(({ id }) => id === "chat")?.items.map(({ group }) => group) ?? [];
+  expect([...new Set(groups)]).toEqual(["writing", "answers", "past"]);
+  expect(groups).toEqual(groups.toSorted((a, b) => groups.indexOf(a) - groups.indexOf(b)));
+});
+
 it("searches in the language of the window", () => {
   setLanguage("ru");
   expect(found("размышления")).toEqual([["chat", "showThoughts"]]);

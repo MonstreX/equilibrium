@@ -104,7 +104,7 @@ beforeEach(async () => {
       ...{ accounts: {}, commands: [], allowedSites: [] },
     },
   ];
-  store.state.settings.codexMode = "plan";
+  store.state.settings.newChats = { codex: { permissionMode: "readOnly", model: "small", effort: "high" } };
   tab = { id: "t", projectId: "p", kind: "chat", title: "Claude chat", provider: "claude" };
   store.state.tabs = [tab];
   chats = newChats();
@@ -120,7 +120,8 @@ afterEach(async () => {
 it("lets another agent go on, which learns with the next message what was said", async () => {
   expect(await talk("fix the cart", "The cart is fixed.")).toBe("fix the cart");
   await to("codex", "Work");
-  expect(tab).toMatchObject({ provider: "codex", permissionMode: "plan", due: "unused" });
+  expect(tab).toMatchObject({ provider: "codex", permissionMode: "readOnly", due: "unused" });
+  expect(tab).toMatchObject({ model: "small", effort: "high" });
   expect(await words()).toEqual(["fix the cart", "The cart is fixed.", "--- codex"]);
   const got = await talk("and the shop?", "The shop, too.");
   expect(got.startsWith("and the shop?\n")).toBe(true);

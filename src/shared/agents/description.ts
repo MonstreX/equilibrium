@@ -23,8 +23,10 @@ export interface AgentDescription {
   modes: readonly string[];
   /** Whether that usual mode stands for the settings of the agent, whatever they say. */
   followsSettings: boolean;
-  /** Setting of the app with the mode of new chats. */
-  modeSetting?: "claudeMode" | "codexMode";
+  /** The setting that had the permissions of its new chats until 30.12.2026. */
+  formerMode?: string;
+  /** A message can go into the answer that is under way. Otherwise it waits for its end. */
+  takesDuringWork: boolean;
   /** Commands in a chat that ask beside the conversation. Without one the agent cannot be asked beside its work. */
   sideCommands: readonly string[];
   /** Without it the app knows no accounts and no limits of the agent. */

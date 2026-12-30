@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
@@ -52,6 +53,17 @@ export async function isThere(env: EnvId, program: string, onHost: () => unknown
   if (looked.code === 0) return true;
   if (looked.code === AWAY) return false;
   throw new Error(looked.stderr.trim().slice(0, 300));
+}
+
+/** The version a program tells when it is asked for nothing else. */
+export async function versionOf(
+  env: EnvId,
+  { command, args }: ProgramStart,
+  vars: Record<string, string | null> = {},
+): Promise<string | undefined> {
+  const cwd = isHost(env) ? tmpdir() : "/";
+  const { stdout } = await runAgent({ env, command, args: [...args, "--version"], cwd, vars }, "", LOOK_MS);
+  return stdout.match(/\d+(?:\.\d+)+[\w.-]*/)?.[0];
 }
 
 export interface AgentProgram {

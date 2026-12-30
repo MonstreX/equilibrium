@@ -27,13 +27,14 @@ import {
   accountNote,
   failNote,
   follow,
+  freshOptions,
   isSaid,
   keepAnswer,
+  keepChoices,
   keepTasks,
   saveDraft,
   taken,
   takenNow,
-  usualMode,
   withoutNeeds,
   withTasks,
 } from "./kept";
@@ -141,7 +142,7 @@ export class Chats {
     const shown = chat.items.find((one) => one.id === id);
     // It may have waited for another agent before, which was to get the history with it.
     if (shown?.type === "user" && shown.handed !== handed) this.shown.setItem(tabId, chat, { ...shown, handed, mark });
-    chat.agent?.send(own);
+    chat.agent?.send(own, this.store.state.settings.duringWork === "answer");
   }
 
   private isClosed(tabId: string): boolean {
@@ -348,7 +349,7 @@ export class Chats {
     const chat = await this.chat(tabId);
     const tab = this.tab(tabId);
     const provider = this.provider(to.provider);
-    const fresh = { permissionMode: usualMode(this.store, to.provider) };
+    const fresh = freshOptions(this.store, to.provider);
     // One that cannot be shown is a conversation all the same.
     const isEmpty = !tab.before && !chat.saved && !chat.items.some(isSaid);
     this.store.update(() => {
@@ -441,6 +442,7 @@ export class Chats {
         if (patch.status === "idle") rested(chat);
         told = { ...told, ...patch };
         this.shown.setInfo(tabId, chat, patch);
+        if (patch.models || patch.efforts || patch.modeNames) keepChoices(this.store, tab.provider, chat.info);
       },
       taken: (itemId) => {
         // It is meant for the next agent, see `exchange`.

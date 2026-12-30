@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { shellEnv } from "@shared/accounts";
+import { NO_PROJECT, shellEnv } from "@shared/accounts";
 import { isHost, isWindows } from "@shared/env";
 import { isReport } from "@shared/reports";
 import { t } from "@shared/texts";
@@ -8,6 +8,7 @@ import { spawn } from "node-pty";
 import type { TabProcesses } from "../env/host";
 import { stopTab } from "../env/stop";
 import type { Store } from "../store";
+import { homeFor } from "./home";
 import { agentRuns, leadingText, type ShownConversation, typedText } from "./output";
 import { onEnd, onShellExit, releaseReader, shellStarted } from "./pty";
 import { isAsking, newSession, type Session, type Size, type TerminalFolders, variablesOf } from "./session";
@@ -239,7 +240,7 @@ export class Terminals {
     if (this.closing) throw new Error(t().common.appCloses);
     const tab = this.store.tab(tabId);
     if (tab.kind !== "terminal") throw new Error(t().common.notTerminal);
-    if (this.store.project(tab.projectId).inactive) {
+    if (tab.projectId !== NO_PROJECT && this.store.project(tab.projectId).inactive) {
       // What the user has asked for must not run by itself when the project comes back.
       this.runAtStart.delete(tabId);
       throw new Error(t().common.projectInactive);
@@ -257,12 +258,12 @@ export class Terminals {
   }
 
   private async start(session: Session, tab: TerminalTab): Promise<void> {
-    const { id: tabId, projectId, agent, login, commandId } = tab;
+    const { id: tabId, agent, login, commandId } = tab;
     // The variables of the user's own login shell are for them as well.
     const needsProfile = (agent ?? login ?? commandId) !== undefined;
     const asked = this.runAtStart.delete(tabId);
     const command = await this.events.firstCommand(tab, asked);
-    const place = await startPlace(tab, this.store.project(projectId));
+    const place = await startPlace(tab, await homeFor(this.store, tab));
     const launch = await launchShell(session.shell, place, this.folders.scripts, needsProfile);
     await access(launch.cwd).catch(() => {
       throw new Error(t().common.folderNotFound(launch.cwd));

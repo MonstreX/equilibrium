@@ -113,8 +113,13 @@ if (args.length > 1 && args[0] === "--settings") {
 }
 const all = args.join(" ");
 if (all === "auth status") status();
+else if (all === "--version") console.log("9.8.7 (Claude Code)");
 else if (all === "auth login") {
   mkdirSync(profile, { recursive: true });
+  if (existsSync(join(profile, "ask"))) {
+    console.log("Press Enter to log in");
+    spawnSync("sh", ["-c", "read -r _"], { stdio: "inherit" });
+  }
   writeFileSync(login, "{}");
   console.log("logged in");
 } else if (all.startsWith("-p ")) usage();

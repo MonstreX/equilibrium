@@ -29,6 +29,7 @@ import { Idle } from "./link/idle";
 import { buildOf } from "./link/place";
 import { Server } from "./link/server";
 import { Store } from "./store";
+import { homeFor } from "./terminal/home";
 import { startPlace } from "./terminal/shells";
 import { Terminals } from "./terminal/terminals";
 
@@ -92,7 +93,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     interrupted: (tabId) => agents.interrupted(tabId),
     firstCommand: async (tab, asked) => {
       const command = await firstCommand(store, tab, tell, asked);
-      const { env, path } = await startPlace(tab, store.project(tab.projectId));
+      const { env, path } = await startPlace(tab, await homeFor(store, tab));
       await folders.prepare(tab, env === shellEnv(tab.shell) ? path : undefined);
       browser.prepareTerminal(tab.id, tab.shell);
       return command;

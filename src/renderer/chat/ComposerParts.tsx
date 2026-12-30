@@ -1,8 +1,9 @@
+import { aboutAgent } from "@shared/agents";
 import { t } from "@shared/texts";
-import type { ChatImage } from "@shared/types";
+import type { ChatImage, ProviderId } from "@shared/types";
 import { useEffect, useRef } from "react";
 import { IconButton } from "../components/IconButton";
-import { send } from "../state";
+import { send, useSettings } from "../state";
 import { withKeys } from "./pictures";
 import { setDraft } from "./store";
 
@@ -69,18 +70,32 @@ export function Pictures({ tabId, images }: { tabId: string; images: ChatImage[]
 
 interface SendProps {
   tabId: string;
+  provider: ProviderId;
   working: boolean;
+  /** Another agent or account goes on after this answer, and gets what is sent until then. */
+  isLeaving: boolean;
   empty: boolean;
   onSend(): void;
 }
 
-export function SendButtons({ tabId, working, empty, onSend }: SendProps) {
+/** Whether a message goes into the running answer, and if not although the user wants it so, why. */
+export function wayDuringWork(provider: ProviderId, wantsAnswer: boolean, isLeaving: boolean) {
+  const { onlyQueue, forNext } = t().chat;
+  const joins = wantsAnswer && !isLeaving && aboutAgent(provider).takesDuringWork;
+  return { joins, reason: wantsAnswer && !joins ? (isLeaving ? forNext : onlyQueue) : undefined };
+}
+
+export function SendButtons({ tabId, provider, working, isLeaving, empty, onSend }: SendProps) {
+  const { joins, reason } = wayDuringWork(provider, useSettings().duringWork === "answer", isLeaving);
+  const { send: usual, toAnswer, toQueue } = t().chat;
+  const during = joins ? toAnswer : toQueue;
   return (
     <>
       {working && <IconButton icon="stop" label={t().words.stop} onClick={() => send("chatInterrupt", tabId)} />}
       <IconButton
-        icon={working ? "queue" : "up"}
-        label={working ? t().chat.toQueue : t().chat.send}
+        icon={working && !joins ? "queue" : "up"}
+        label={working ? during : usual}
+        title={working && reason ? `${during}. ${reason}` : undefined}
         className="icon-button--main composer__send"
         disabled={empty}
         onClick={onSend}

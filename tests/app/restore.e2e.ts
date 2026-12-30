@@ -187,7 +187,10 @@ it.runIf(!isLinux)(
 
 it("goes on with a conversation from the tab of a login, and does not ask for the login again", async () => {
   const [account] = (await stage.call("getState")).accounts;
-  const login = await stage.call("loginAccount", account.id, project.id);
+  const who = { provider: account.provider, accountId: account.id, view: "terminal" } as const;
+  const login = await stage.call("loginFor", project.id, who);
+  // The user wants only the login and no session after it.
+  await stage.call("forgetNext", login.id);
   await until("the login", async () => (await text(login)).includes("logged in"));
   await stage.showTab(login);
   await stage.type("claude");

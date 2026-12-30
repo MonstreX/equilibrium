@@ -1,11 +1,10 @@
-import type { OwnAgent, ProviderId } from "./agents";
-import type { SoundChoice } from "./alerts";
-import type { Arrangement } from "./arrangement";
+import type { ProviderId } from "./agents";
 import type { ProjectGroup } from "./groups";
 import type { AfterLogin, Chain, ChatPart, PastUse, Recent, SessionWorker } from "./session-choice";
-import type { UpdatePeriod } from "./updates";
+import type { Settings } from "./settings";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
+export type { Language, NewChat, Settings, Theme, ThemeColors } from "./settings";
 
 /** What it means is asked in `env.ts`. */
 export type EnvId = "win" | "linux" | `wsl:${string}`;
@@ -65,6 +64,9 @@ export interface Account {
   dir: string | null;
   /** The user has given the name. */
   renamed?: boolean;
+  /** The sign the user has given it; without one it comes from the name and the place on the list. */
+  letters?: string;
+  color?: string;
 }
 
 export interface AccountStatus {
@@ -121,6 +123,7 @@ export interface TerminalTab extends WorkTab {
     provider: ProviderId;
     sessionId?: string;
     draft?: string;
+    shelf?: string;
     options?: Pick<ChatTab, "model" | "effort" | "permissionMode">;
   };
   /** The agent of the tab has ended and its shell goes on. A new shell starts the agent again. */
@@ -167,6 +170,8 @@ export interface ChatTab extends WorkTab, ChatPart {
   switchTo?: SessionWorker;
   /** Text the user has typed but not sent yet. */
   draft?: string;
+  /** Another one that the user has put aside. */
+  shelf?: string;
   /** Messages the agent has not taken yet. They are not in its files, so its end would lose them. */
   waiting?: { id: string; text: string }[];
   /** The list of the agent as it is now. */
@@ -196,112 +201,6 @@ export interface DiffTab extends TabBase {
 
 export type Tab = TerminalTab | ChatTab | BrowserTab | FileTab | DiffTab;
 
-export interface ThemeColors {
-  background: string;
-  surface: string;
-  text: string;
-  accent: string;
-  selection: string;
-  cursor: string;
-  /** black…white, then bright black…bright white */
-  ansi: string[];
-}
-
-export interface Theme {
-  id: string;
-  name: string;
-  dark: boolean;
-  colors: ThemeColors;
-  /** Shiki theme used for code and diffs. */
-  syntax: string;
-  /** Set on edited copies of built-in themes. */
-  basedOn?: string;
-}
-
-export type Language = "en" | "ru";
-
-export interface Settings {
-  language: Language;
-  /** Theme id, or `system`. */
-  theme: string;
-  customThemes: Theme[];
-  uiFont: string;
-  uiFontSize: number;
-  monoFont: string;
-  monoFontSize: number;
-  lineHeight: number;
-  /** An empty font is that of the interface, in terminals that of the code, see `sections.ts`. */
-  chatFont: string;
-  chatFontSize: number;
-  terminalFont: string;
-  terminalFontSize: number;
-  arrangement: Arrangement;
-  /** A change side by side or one under the other. */
-  diffColumns: 1 | 2;
-  leftWidth: number;
-  rightWidth: number;
-  leftHidden: boolean;
-  rightHidden: boolean;
-  /** The line under the central area. */
-  statusBar: boolean;
-  /** Where the bars of limits and context are shown. */
-  usageInProjects: boolean;
-  usageInTabs: boolean;
-  usageInChat: boolean;
-  hiddenDistros: string[];
-  /** Agents the app does not offer. */
-  agentsOff: string[];
-  ownAgents: OwnAgent[];
-  /** Shells that can take their commands from a field of the app, as in Warp. */
-  commandField: boolean;
-  /** Ask before a chat or a terminal is closed; `busy`: only while an agent or a command works in it. */
-  confirmClose: "always" | "busy" | "never";
-  copyOnSelect: boolean;
-  sendWith: "enter" | "ctrlEnter";
-  /** Scroll to the newest lines of an answer while the user is at its end. */
-  followAnswer: boolean;
-  foldActions: boolean;
-  /** Edits and thoughts of the agent are open without a click. */
-  openEdits: boolean;
-  showThoughts: boolean;
-  /** Ask before several lines go into a shell that would run them at once. */
-  pasteWarning: boolean;
-  /** Permission modes of new chats; empty: what the settings of the agent say. */
-  claudeMode: string;
-  codexMode: string;
-  /** Agents in terminals go on by themselves after a restart. */
-  resumeSessions: boolean;
-  /** Agents in chats get the tools for a list of tasks: new versions do not offer them by themselves. */
-  agentTasks: boolean;
-  /** Icons in the lists of files; `mono` is the set of JetBrains without colours. */
-  fileIcons: "jetbrains" | "material" | "mono" | "none";
-  wrapLines: boolean;
-  /** Markdown files open as their plain text. */
-  markdownSource: boolean;
-  /** Agents get the tools of the built-in browser. */
-  agentBrowser: boolean;
-  /** Links to the user's own computer open in the built-in browser. */
-  localLinks: boolean;
-  /** The list of conversations is also searched by what was said in them. */
-  searchTexts: boolean;
-  /** Program for files outside of the app; empty: the app finds one. */
-  editor: string;
-  /** Notifications of Windows while the window has no focus. */
-  notifyAttention: boolean;
-  notifyDone: boolean;
-  /** Sounds for a tab that is not in front of the user. */
-  soundAsk: SoundChoice;
-  soundDone: SoundChoice;
-  /** In percent. */
-  soundVolume: number;
-  /** A sign with a number on the icon in the taskbar. */
-  taskbarBadge: boolean;
-  /** The button in the taskbar flashes when an agent asks. */
-  taskbarFlash: boolean;
-  /** How often the app asks by itself whether there is a newer version. */
-  updateCheck: UpdatePeriod;
-}
-
 export interface AppState {
   /** The app is at work. Still set at the next start if it has ended by a failure. */
   open: boolean;
@@ -327,6 +226,8 @@ export interface AppState {
   pastUses: PastUse[];
   /** Of chats with several agents. */
   chains: Chain[];
+  /** What the agents have told last of their choices, so that there is a choice also while none of them runs. */
+  agentChoices: Partial<Record<ProviderId, AgentChoices>>;
 }
 
 export interface ShellInfo {
@@ -442,6 +343,8 @@ export interface ChatInfo {
   /** Something was said before the messages that are shown. */
   hasEarlier?: boolean;
 }
+
+export type AgentChoices = Pick<ChatInfo, "models" | "efforts" | "modes" | "modeNames">;
 
 export interface ReportLimit extends LimitWindow {
   kind: "fiveHours" | "week" | "extra";

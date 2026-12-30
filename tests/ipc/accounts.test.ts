@@ -174,6 +174,33 @@ describe("AccountDesk", () => {
     expect(await checkLogin(id)).toHaveProperty("isOver", true);
   });
 
+  it("logs in without a project, one login at a time", async () => {
+    store.state.projects = [];
+    const { openLogin, checkLogin } = desk.handlers();
+    const who = { provider: "claude", accountId: idOf("acc2") } as const;
+    const tab = await openLogin("win", who);
+    expect(tab).toMatchObject({ projectId: "", kind: "terminal", login: true, accountId: who.accountId });
+    expect(await openLogin("win", { provider: "claude" })).toBe(tab);
+    expect(store.state.tabs).toEqual([tab]);
+    expect(await checkLogin(tab.id)).toMatchObject({ accountId: who.accountId });
+    // The account is in use as long as its login is open.
+    await expect(desk.handlers().removeAccount(who.accountId)).rejects.toThrow(tab.title);
+    store.state.tabs = [];
+    expect(() => openLogin("win", { provider: "codex", accountId: who.accountId })).toThrow();
+    expect(() => openLogin("wsl:Asleep", who)).toThrow();
+    expect(store.state.tabs).toEqual([]);
+  });
+
+  it("changes the name and the sign of an account apart from each other", async () => {
+    const { updateAccount } = desk.handlers();
+    const id = idOf("acc2");
+    await updateAccount(id, { letters: "W", color: "#5b8def" });
+    expect(store.account(id)).toMatchObject({ name: "acc2", letters: "W", color: "#5b8def" });
+    expect(store.account(id)).not.toHaveProperty("renamed");
+    await updateAccount(id, { name: "Work", letters: "" });
+    expect(store.account(id)).toMatchObject({ name: "Work", renamed: true, letters: undefined, color: "#5b8def" });
+  });
+
   it("starts no system of WSL to read limits unless the user asks", async () => {
     store.state.accounts.push({ id: "far", provider: "claude", env: "wsl:Asleep", name: "far", dir: null });
     refresh.mockClear();
@@ -235,7 +262,7 @@ describe("AccountDesk", () => {
 
   it("forces the reading of the limits only for the login itself", async () => {
     const id = idOf("acc2");
-    const tab = await desk.handlers().loginAccount(id, project.id);
+    const tab = await desk.handlers().openLogin("win", { provider: "claude", accountId: id });
     const command = () => {
       desk.tabState(tab.id, "working");
       desk.tabState(tab.id, "idle");

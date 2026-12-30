@@ -29,7 +29,7 @@ export function isOwnFolder(shell: string, folder: string): boolean {
   return isWindows(shellEnv(shell)) ? /^([a-z]:\\|\\\\)/i.test(folder) : folder.startsWith("/");
 }
 
-type Home = Place & Partial<Pick<Project, "commands">>;
+export type Home = Place & Partial<Pick<Project, "commands">>;
 
 const WINDOWS_PATH = /^([a-z]:[\\/]|\\\\)/i;
 

@@ -4,6 +4,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -19,6 +20,8 @@ import { Permissions } from "./ChatOptions";
 import { Chooser } from "./Chooser";
 import { type Choice, Choices, Pictures, SendButtons } from "./ComposerParts";
 import { OpenPanel, usePanel } from "./OpenPanel";
+import { exchangeShelf, Shelf, ShelfButton } from "./Shelf";
+import { useSent } from "./sent";
 import { type Draft, draftOf, returnToDraft, saveDrafts, setDraft, showConversations, useDraft } from "./store";
 import {
   complete,
@@ -148,11 +151,74 @@ function sendMessage(tab: ChatTab, message: Draft): void {
 }
 
 /** Without a question the command stays in the field, and the panel tells how to go on. */
-function askBeside(tabId: string, question: string, put: (text: string, caret: number) => void): void {
+function askBeside(tabId: string, question: string, put: Put): void {
   if (question && draftOf(tabId).images.length > 0) showError(new Error(t().aside.noPictures));
   else if (!askAside(tabId, question)) showError(new Error(t().aside.busy));
   else if (question) setDraft(tabId, { text: "" });
   else put("/btw ", "/btw ".length);
+}
+
+type Put = (text: string, caret: number) => void;
+
+/** Files that are dropped on the field or pasted into it. */
+function useFiles(tabId: string, field: RefObject<HTMLTextAreaElement | null>, put: Put) {
+  const insert = (words: string) => {
+    // The user may have gone on typing since the last drawing.
+    const { text } = draftOf(tabId);
+    const caret = field.current?.selectionStart ?? text.length;
+    put(text.slice(0, caret) + words + text.slice(caret), caret + words.length);
+  };
+  const add = async (files: File[]) => {
+    const { pictures, mentions } = await readFiles(tabId, files);
+    if (pictures.length > 0) setDraft(tabId, { images: [...draftOf(tabId).images, ...pictures] });
+    if (mentions) insert(mentions);
+  };
+  const onPaste = (event: ClipboardEvent) => {
+    const files = [...event.clipboardData.files];
+    if (files.length === 0) return;
+    event.preventDefault();
+    add(files).catch(showError);
+  };
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+    const inside = draggedFiles(event.dataTransfer);
+    if (inside.length > 0) insert(inside.map((path) => `${mention(path)} `).join(""));
+    else add([...event.dataTransfer.files]).catch(showError);
+  };
+  return { onPaste, onDrop };
+}
+
+/** Pressed alone they do nothing to the text yet. */
+const MODIFIERS = ["Alt", "Control", "Meta", "Shift"];
+
+function heldWith({ altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent): "nothing" | "ctrl" | "other" {
+  if (altKey || metaKey || shiftKey) return "other";
+  return ctrlKey ? "ctrl" : "nothing";
+}
+
+/** Keys for texts that are not in the field: what was sent before, and the one put aside. */
+function useOtherTexts(tabId: string, put: Put) {
+  const sent = useSent(tabId, put);
+  const onKey = (event: KeyboardEvent, isListOpen: boolean): boolean => {
+    const { key, code } = event;
+    const held = heldWith(event);
+    if (held === "ctrl" && code === "KeyS") {
+      event.preventDefault();
+      // A key that is held down puts the text aside once.
+      if (!event.repeat) exchangeShelf(tabId).catch(showError);
+      return true;
+    }
+    if (held !== "nothing") {
+      // It may move the caret, and from then on the arrows move it, too.
+      if (!MODIFIERS.includes(key)) sent.stop();
+      return false;
+    }
+    const { text, images } = draftOf(tabId);
+    if (isListOpen || images.length > 0 || !sent.step(key, text)) return false;
+    event.preventDefault();
+    return true;
+  };
+  return { onKey, stop: sent.stop };
 }
 
 interface Props {
@@ -168,6 +234,8 @@ export function Composer({ info, tab, searching }: Props) {
   const { field, token, setToken, follow, leave, put } = useField(tabId, text);
   const [wanted, setMarked] = useState(0);
   const panel = usePanel(tabId, field);
+  const others = useOtherTexts(tabId, put);
+  const { onPaste, onDrop } = useFiles(tabId, field, put);
   const { choices, old } = useChoices(token, tab, commands);
   // The list may have become shorter.
   const marked = Math.min(wanted, choices.length - 1);
@@ -190,19 +258,8 @@ export function Composer({ info, tab, searching }: Props) {
     if (working && resumeQuery(text) !== null) return showError(new Error(t().agents.stillAnswers));
     sendMessage(tab, { text, images });
   };
-  const insert = (words: string) => {
-    // The user may have gone on typing since the last drawing.
-    const { text } = draftOf(tabId);
-    const caret = field.current?.selectionStart ?? text.length;
-    put(text.slice(0, caret) + words + text.slice(caret), caret + words.length);
-  };
-  const addFiles = async (files: File[]) => {
-    const { pictures, mentions } = await readFiles(tabId, files);
-    if (pictures.length > 0) setDraft(tabId, { images: [...draftOf(tabId).images, ...pictures] });
-    if (mentions) insert(mentions);
-  };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || others.onKey(event, choices.length > 0)) return;
     const { sendWith } = settingsNow();
     const sends = event.key === "Enter" && sendsMessage(event, sendWith);
     // Enter alone belongs to the open list first.
@@ -230,23 +287,11 @@ export function Composer({ info, tab, searching }: Props) {
     event.preventDefault();
     return true;
   };
-  const onPaste = (event: ClipboardEvent) => {
-    const files = [...event.clipboardData.files];
-    if (files.length === 0) return;
-    event.preventDefault();
-    addFiles(files).catch(showError);
-  };
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault();
-    const inside = draggedFiles(event.dataTransfer);
-    if (inside.length > 0) insert(inside.map((path) => `${mention(path)} `).join(""));
-    else addFiles([...event.dataTransfer.files]).catch(showError);
-  };
-
   return (
     <section className="composer" aria-label={t().chat.composer} onDrop={onDrop}>
       <OpenPanel {...{ tab, info, panel, searching }} />
       {choices.length > 0 && <Choices choices={choices} marked={marked} onChoose={choose} />}
+      <Shelf tabId={tabId} shelf={tab.shelf} />
       <Pictures tabId={tabId} images={images} />
       <textarea
         ref={field}
@@ -260,7 +305,10 @@ export function Composer({ info, tab, searching }: Props) {
           setMarked(0);
         }}
         onKeyDown={onKeyDown}
-        onClick={follow}
+        onClick={() => {
+          others.stop();
+          follow();
+        }}
         onBlur={leave}
         onPaste={onPaste}
       />
@@ -270,7 +318,14 @@ export function Composer({ info, tab, searching }: Props) {
           <Permissions info={info} provider={tab.provider} />
         </div>
         <TabUsage tab={tab} look="line" />
-        <SendButtons {...{ tabId, working }} empty={isEmpty} onSend={submit} />
+        <ShelfButton tabId={tabId} isEmpty={!text.trim()} shelf={tab.shelf} />
+        <SendButtons
+          {...{ tabId, working }}
+          provider={tab.provider}
+          isLeaving={tab.switchTo !== undefined}
+          empty={isEmpty}
+          onSend={submit}
+        />
       </div>
     </section>
   );

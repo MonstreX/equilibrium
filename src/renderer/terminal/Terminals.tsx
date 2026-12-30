@@ -1,3 +1,4 @@
+import { NO_PROJECT } from "@shared/accounts";
 import { activePane, barTabId, type Divider, dividers, layoutOf, panePlaces } from "@shared/panes";
 import type { TerminalTab } from "@shared/types";
 import { type CSSProperties, type PointerEvent, useEffect, useRef } from "react";
@@ -16,7 +17,11 @@ export function Terminals() {
   const tabs = app?.tabs ?? [];
   const activeId = app?.activeProjectId ? app.activeTabs[app.activeProjectId] : undefined;
   const shown = tabs.filter(
-    (tab): tab is TerminalTab => tab.kind === "terminal" && (barTabId(tab) === activeId || tab.id in tabStates),
+    (tab): tab is TerminalTab =>
+      tab.kind === "terminal" &&
+      // That of a login has a window of its own.
+      tab.projectId !== NO_PROJECT &&
+      (barTabId(tab) === activeId || tab.id in tabStates),
   );
   const root = shown.find(({ id }) => id === activeId);
   usePaneKeys(activeId);
@@ -48,7 +53,7 @@ function usePaneKeys(activeId: string | undefined): void {
       const action = paneAction(event);
       const tabs = useView.getState().app?.tabs ?? [];
       const root = tabs.find(({ id }) => id === activeId);
-      const inTerminal = event.target instanceof Element && event.target.closest(".terminal-view");
+      const inTerminal = event.target instanceof Element && event.target.closest(".workspace .terminal-view");
       if (!action || !inTerminal || root?.kind !== "terminal") return;
       event.preventDefault();
       event.stopPropagation();

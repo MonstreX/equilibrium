@@ -208,6 +208,12 @@
   block-size: calc(1.4 * var(--rem));
 }
 
+/* In front of words that are one line of text. */
+.menu__text > .account-sign {
+  margin-inline-end: var(--space-1);
+  vertical-align: middle;
+}
+
 .account-sign__letters {
   fill: #fff;
   font-size: 11px;

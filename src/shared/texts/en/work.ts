@@ -31,6 +31,15 @@ export const work = {
     message: "Message",
     placeholder: "Message the agent. / for commands, @ for files",
     toQueue: "Queue",
+    toAnswer: "Send into the answer",
+    onlyQueue: "This agent takes messages only after its answer",
+    forNext: "It is for the one that goes on after this answer",
+    quote: "Quote",
+    shelf: "Put aside",
+    putAside: "Put the text aside",
+    takeBack: "Take back",
+    exchange: "Exchange with the text put aside",
+    dropShelf: "Delete the text put aside",
     send: "Send",
     copy: "Copy",
     copied: "Copied",
@@ -52,6 +61,8 @@ export const work = {
     allowAllTitle: "Allow everything without asking?",
     allowAllText:
       "The agent will be able to change any files and run any commands without asking. This applies only to this chat.",
+    allowAllNew:
+      "In its new chats the agent will be able to change any files and run any commands without asking. Open chats stay as they are.",
     allowAll: "Allow everything",
   },
   /** What an agent does beside its answer. */

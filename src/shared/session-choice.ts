@@ -90,6 +90,9 @@ export interface AgentCheck {
   /** `asleep`: its system of WSL does not run, and it is not started only to look. `failed`: the agent did not say. */
   state: "ready" | "loggedOut" | "missing" | "asleep" | "failed";
   reason?: string;
+  /** Of the account, as far as the agent tells. */
+  email?: string;
+  plan?: string;
 }
 
 /** Of sessions, and of the rest. More than are shown: some of them may be gone, as an account or a command. */

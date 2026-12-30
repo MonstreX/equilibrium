@@ -136,6 +136,8 @@ export function showConversations({ id, projectId, provider, accountId }: ChatTa
 /** Whether nothing has been said in the chat yet and nothing has been prepared for it. */
 export function isUnused(tabId: string): boolean {
   const { text, images } = draftOf(tabId);
+  const tab = useView.getState().app?.tabs.find(({ id }) => id === tabId);
+  if (tab?.kind === "chat" && tab.shelf) return false;
   return useChats.getState().chats[tabId]?.items.length === 0 && !text.trim() && images.length === 0;
 }
 

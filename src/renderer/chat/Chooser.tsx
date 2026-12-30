@@ -231,7 +231,7 @@ function Body(props: BodyProps) {
   if (adding) {
     return (
       <div ref={body} className="chooser__add">
-        <NewAccount env={project.env} canLogin onAdded={added}>
+        <NewAccount env={project.env} onAdded={added}>
           <button type="button" className="button" onClick={() => setAdding(false)}>
             {t().session.back}
           </button>

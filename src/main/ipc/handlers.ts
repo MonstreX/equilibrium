@@ -19,7 +19,7 @@ import type { Store } from "../store";
 import { listShells, pathForShell } from "../terminal/shells";
 import type { Terminals } from "../terminal/terminals";
 import type { AccountDesk } from "./accounts";
-import { checkAgent } from "./agent-checks";
+import { agentVersion, checkAgent } from "./agent-checks";
 import type { AgentWatch } from "./agent-watch";
 import type { BrowserDesk } from "./browser";
 import type { ChatSwitch } from "./chat-switch";
@@ -279,6 +279,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     listEnvs: async () => [host.env, ...(await listDistros()).map((name): EnvId => `wsl:${name}`)],
     listEnvDirs,
     checkAgent: (env, provider, accountId) => checkAgent(store, env, provider, accountId),
+    agentVersion,
 
     addProject: async (input) => shown(await addProject(store, input)),
     createProject: async (input) => {

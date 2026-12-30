@@ -3,6 +3,7 @@
 // way. `--slow`: it takes its time to open a conversation and to change something. `--always`: it asks only for good.
 // `--forgetful`: it goes on with a conversation, but cannot tell it. `--login`: it opens nothing and does not end by
 // itself. `--refuse`: it changes nothing. `--dies`: it ends instead. `--unusable`: it cannot open what it has. `--odd`: it also sends messages without content.
+// `--late`: it takes ten seconds to list its conversations.
 // `--sdk`: it puts the reason of an error beside the message, as the library of the protocol does.
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,7 +20,17 @@ const PAGE = 2;
 const print = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const fileOf = (id) => join(folder, `${id}.json`);
-const read = (id) => JSON.parse(readFileSync(fileOf(id), "utf8"));
+/** Another process of this agent may be writing the file right now: then it is empty or torn for a moment. */
+const read = (id) => {
+  for (let tries = 0; ; tries++) {
+    try {
+      return JSON.parse(readFileSync(fileOf(id), "utf8"));
+    } catch (error) {
+      if (!(error instanceof SyntaxError) || tries === 20) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+};
 const save = (one) => {
   mkdirSync(folder, { recursive: true });
   writeFileSync(fileOf(one.sessionId), JSON.stringify(one));
@@ -177,7 +188,8 @@ const methods = {
     }
     return { configOptions: configOptions() };
   },
-  "session/list": ({ cwd, cursor = "0" }) => {
+  "session/list": async ({ cwd, cursor = "0" }) => {
+    if (has("--late")) await wait(10_000);
     const found = all()
       .filter((one) => !cwd || one.cwd === cwd)
       .sort((one, two) => two.updatedAt.localeCompare(one.updatedAt));

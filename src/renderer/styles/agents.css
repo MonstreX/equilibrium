@@ -1,0 +1,185 @@
+/* The page of the settings with all agents and accounts: the list at the left, the chosen one beside it. */
+.agents {
+  display: grid;
+  grid-template-columns: calc(15 * var(--rem)) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.agents__side,
+.agents__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+}
+
+.agents__entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  align-items: center;
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &[aria-current] {
+    background: var(--color-active);
+  }
+
+  /* Below the name: the words may be long. */
+  & > .worker__state {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+  }
+}
+
+.agents__account {
+  padding-inline-start: calc(1.6 * var(--rem));
+}
+
+.agents__name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.agents__env {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.agents__look {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: var(--space-2);
+  padding: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.agents__one {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.agents__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.agents__part {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-block-size: calc(1.9 * var(--rem));
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.agents__system,
+.agents__state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  min-block-size: calc(1.9 * var(--rem));
+}
+
+.agents__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agents__sign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.agents__letters {
+  inline-size: calc(4 * var(--rem));
+  text-align: center;
+}
+
+.agents__color {
+  position: relative;
+  cursor: pointer;
+
+  & > input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  & > span {
+    display: grid;
+    place-content: center;
+    inline-size: calc(1.5 * var(--rem));
+    block-size: calc(1.5 * var(--rem));
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    color: #fff;
+    font-size: var(--text-small);
+  }
+
+  & > :checked + span {
+    outline: 2px solid var(--color-text);
+  }
+
+  & > :focus-visible + span {
+    outline: 2px solid var(--color-accent);
+  }
+}
+
+.agents__facts {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > dd {
+    margin: 0 0 var(--space-1);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+}
+
+/* A terminal in a window of its own. */
+.login-window {
+  position: relative;
+  block-size: min(calc(24 * var(--rem)), 50vh);
+  margin-block-start: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+}
+
+@media (width < 46rem) {
+  .agents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

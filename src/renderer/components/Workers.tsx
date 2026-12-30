@@ -133,7 +133,7 @@ export function AddFirst({ project, view, back, onClose, onBack }: AddProps) {
   return (
     <div ref={form} className="form">
       <p className="remark">{t().session.newAccount}</p>
-      <NewAccount env={project.env} canLogin onAdded={login}>
+      <NewAccount env={project.env} onAdded={login}>
         <button type="button" className="button" onClick={onBack}>
           {t().session.back}
         </button>

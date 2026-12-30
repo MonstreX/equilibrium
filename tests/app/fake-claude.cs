@@ -117,7 +117,8 @@ static class FakeClaude {
     }
     string all = string.Join(" ", args);
     if (all == "auth status") Status();
-    else if (all == "auth login") { Directory.CreateDirectory(Profile); File.WriteAllText(Login, "{}"); Console.WriteLine("logged in"); }
+    else if (all == "--version") Console.WriteLine("9.8.7 (Claude Code)");
+    else if (all == "auth login") { Directory.CreateDirectory(Profile); if (File.Exists(Path.Combine(Profile, "ask"))) { Console.WriteLine("Press Enter to log in"); Console.ReadLine(); } File.WriteAllText(Login, "{}"); Console.WriteLine("logged in"); }
     else if (all.StartsWith("-p ")) Usage();
     else if (all.Contains("--input-format")) Chat(args);
     else if (args.Length == 2 && (args[0] == "--session-id" || args[0] == "--resume")) Talk(args[1]);

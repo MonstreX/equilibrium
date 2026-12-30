@@ -36,9 +36,8 @@ describe.each(PROVIDERS)("the agent %s", (id) => {
   it("is described as its module works", () => {
     expect([chat.name, chat.modes]).toEqual([about.name, about.modes]);
     expect(accounts !== undefined).toBe(about.profile !== undefined);
-    // A setting for a mode is only there if the app knows the modes, and it says nothing at first.
-    expect(about.modeSetting !== undefined).toBe(about.modes.length > 0);
-    if (about.modeSetting) expect(DEFAULT_SETTINGS[about.modeSetting]).toBe("");
+    // Nothing is chosen for its new chats at first.
+    expect(DEFAULT_SETTINGS.newChats).not.toHaveProperty(id);
     expect(saidTo(id)(Buffer.from("{}"))).toBeUndefined();
     expect(namesOfModes(id)).toEqual(expect.objectContaining({}));
     expect(Object.keys(namesOfModes(id))).toEqual(about.modes);

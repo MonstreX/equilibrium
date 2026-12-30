@@ -3,9 +3,10 @@ import { aboutAgent } from "@shared/agents";
 import { isQueued } from "@shared/chat";
 import { allTasks, SAVED_TASKS, savedTasks } from "@shared/tasks";
 import { isChatName } from "@shared/texts/names";
-import type { Account, ChatInfo, ChatItem, ChatTab, ProviderId } from "@shared/types";
+import type { Account, AgentChoices, ChatInfo, ChatItem, ChatTab, ProviderId } from "@shared/types";
 import { isNotInstalled } from "../env/find";
 import type { Store } from "../store";
+import type { ChatOptions } from "./agent";
 import { isReplaced } from "./choice";
 import type { Chat } from "./opened";
 
@@ -98,15 +99,32 @@ function chatTab(store: Store, tabId: string): ChatTab | undefined {
   return tab?.kind === "chat" ? tab : undefined;
 }
 
-/** The permissions a new conversation of an agent begins with. */
-export function usualMode({ state }: Pick<Store, "state">, provider: ProviderId): string | undefined {
-  const { modeSetting } = aboutAgent(provider);
-  return (modeSetting && state.settings[modeSetting]) || undefined;
+/** What a new conversation of an agent begins with. Permissions that the agent does not have are no choice. */
+export function freshOptions({ state }: Pick<Store, "state">, provider: ProviderId): ChatOptions {
+  const { model, effort, permissionMode = "" } = state.settings.newChats[provider] ?? {};
+  const { modes } = aboutAgent(provider);
+  const isKnown = modes.length === 0 || modes.includes(permissionMode);
+  return { model, effort, permissionMode: (isKnown && permissionMode) || undefined };
+}
+
+/** The settings offer them also while no agent runs. */
+export function keepChoices(store: Store, provider: ProviderId, info: ChatInfo): void {
+  const { models, efforts, modes, modeNames } = info;
+  if (models.length === 0 && modes.length === 0) return;
+  const now: AgentChoices = { models, efforts, modes, modeNames };
+  if (JSON.stringify(now) === JSON.stringify(store.state.agentChoices[provider])) return;
+  store.update((state) => (state.agentChoices[provider] = now));
 }
 
 export function saveDraft(store: Store, tabId: string, text: string): void {
   const tab = chatTab(store, tabId);
   if (tab && (tab.draft ?? "") !== text) store.update(() => (tab.draft = text || undefined));
+}
+
+/** Not the draft itself: the user goes on with something else first. */
+export function keepShelf(store: Store, tabId: string, text: string): void {
+  const tab = chatTab(store, tabId);
+  if (tab) store.update(() => (tab.shelf = text || undefined));
 }
 
 export function closeTasks(store: Store, tabId: string): void {

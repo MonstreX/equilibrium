@@ -6,7 +6,8 @@ export const claude: AgentDescription = {
   installPage: "https://code.claude.com/docs/en/setup",
   modes: ["default", "acceptEdits", "plan", "auto", "bypassPermissions"],
   followsSettings: false,
-  modeSetting: "claudeMode",
+  formerMode: "claudeMode",
+  takesDuringWork: true,
   sideCommands: ["btw"],
   profile: {
     folder: ".claude",

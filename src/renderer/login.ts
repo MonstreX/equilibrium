@@ -1,11 +1,13 @@
-import { accountFor } from "@shared/accounts";
+import { accountFor, NO_PROJECT, shellEnv } from "@shared/accounts";
 import { isInBar } from "@shared/panes";
 import type { AgentCheck, LoginResult, SessionView } from "@shared/session-choice";
+import { t } from "@shared/texts";
 import type { Account, Project, Tab, TabState, TerminalTab } from "@shared/types";
 import { switchAccount, switchChat } from "./accounts";
+import { renewNow } from "./agent-checks";
 import type { Worker } from "./choices";
 import { openNew } from "./sessions";
-import { bridge, useView } from "./state";
+import { bridge, showNotice, useView } from "./state";
 
 /**
  * Opens the login of an agent in a tab. As soon as the agent is logged in, a session opens in its place, or the tab
@@ -32,9 +34,14 @@ function isShown({ id, projectId }: TerminalTab): boolean {
   return app?.activeProjectId === projectId && app.activeTabs[projectId] === id;
 }
 
-/** Whether a tab waits for this login. It has one already, but maybe one that nobody accepts any more. */
-function isForTab(tabId: string): boolean {
-  const asked = loginIn(tabId)?.next?.tabId;
+/**
+ * Whether there may be a login already, but maybe one that nobody accepts any more: a tab waits for the new one, or the
+ * user has asked for it in the settings.
+ */
+function isAnew(tabId: string): boolean {
+  const login = loginIn(tabId);
+  if (login?.projectId === NO_PROJECT) return true;
+  const asked = login?.next?.tabId;
   return asked !== undefined && useView.getState().app?.tabs.some(({ id }) => id === asked) === true;
 }
 
@@ -57,9 +64,18 @@ async function goOnIn(project: Project, asked: Tab, account: Account | undefined
   await bridge.invoke(login.panes ? "forgetNext" : "closeTab", login.id);
 }
 
+/** Nothing comes after a login from the settings: its window goes, and they show what the agent says now. */
+async function endAlone({ id, shell, next }: TerminalTab, accountId: string | undefined): Promise<void> {
+  await bridge.invoke("closeTab", id);
+  showNotice(t().profiles.loggedIn);
+  const account = useView.getState().app?.accounts.find((one) => one.id === accountId);
+  if (next) renewNow([{ env: shellEnv(shell), worker: { provider: next.provider, account } }]);
+}
+
 async function openNext(tabId: string, { accountId }: LoginResult): Promise<void> {
   const { app } = useView.getState();
   const tab = loginIn(tabId);
+  if (tab?.projectId === NO_PROJECT) return endAlone(tab, accountId);
   const project = app?.projects.find(({ id }) => id === tab?.projectId);
   if (!app || !tab?.next || !project) return;
   // The user may cancel, or go to another tab: then the session opens when they come back.
@@ -103,7 +119,7 @@ async function askAgent(tabId: string, question: Omit<Question, "answer">): Prom
       question.isOnceMore = false;
       result = await bridge.invoke("checkLogin", tabId);
       // The agent may still tell of the old one before the command has ended.
-      isDone = result.state === "ready" && (result.isOver || question.isSaid || !isForTab(tabId));
+      isDone = result.state === "ready" && (result.isOver || question.isSaid || !isAnew(tabId));
     } while (!isDone && question.isOnceMore && loginIn(tabId));
     if (isDone) await openNext(tabId, result);
     return result;

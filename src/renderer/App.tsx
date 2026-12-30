@@ -10,6 +10,7 @@ import { Dialogs } from "./components/Dialogs";
 import { EmptyProject } from "./components/EmptyProject";
 import { FindFile } from "./components/FindFile";
 import { LoginNext } from "./components/LoginNext";
+import { LoginWindow } from "./components/LoginWindow";
 import { SessionDialog } from "./components/SessionDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar } from "./components/TabBar";
@@ -35,6 +36,7 @@ export function App() {
       {loaded && <TitleBar />}
       {loaded && <Workspace />}
       <SettingsDialog />
+      <LoginWindow />
       <AboutDialog />
       <SessionDialog />
       <FindFile />

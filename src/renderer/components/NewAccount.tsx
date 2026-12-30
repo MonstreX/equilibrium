@@ -30,14 +30,13 @@ function EnvSelect({ value, onChange }: { value: EnvId; onChange(env: EnvId): vo
 interface Props {
   /** The system the account is for; without it the user chooses. */
   env?: EnvId;
-  canLogin: boolean;
   onAdded(account: Account): void;
   /** What stands before the button. */
   children?: ReactNode;
 }
 
 /** An account begins with its agent and a name; its login comes right after. */
-export function NewAccount({ env: given, canLogin, onAdded, children }: Props) {
+export function NewAccount({ env: given, onAdded, children }: Props) {
   const [chosen, setEnv] = useState<EnvId>(bridge.host);
   const env = given ?? chosen;
   const [provider, setProvider] = useState<ProviderId>(agentsOn(settingsNow()).find(hasAccounts) ?? FIRST_AGENT);
@@ -76,15 +75,11 @@ export function NewAccount({ env: given, canLogin, onAdded, children }: Props) {
       </div>
       <div className="form__line">
         {children}
-        <button
-          type="submit"
-          className="button button--main"
-          disabled={!canLogin || !isAnyOn || adding || !name.trim()}
-        >
+        <button type="submit" className="button button--main" disabled={!isAnyOn || adding || !name.trim()}>
           {t().profiles.addAndLogin}
         </button>
         <span className="account__status" aria-live="polite">
-          {canLogin ? note : t().profiles.needTerminal}
+          {note}
         </span>
       </div>
     </form>

@@ -124,17 +124,21 @@ A thin line below the work area; it can be hidden in the settings.
   `Ctrl` + `,` and with the gear, which is always in the lower left corner of the window, as in VS Code: in the last line of the
   panel at the left, whichever it is, and without one at the beginning of the status bar.
 - **N2.** A change works at once and is remembered. A changed setting is marked with a coloured line and has a "Reset" button.
-- **N3.** Categories: general, appearance, chat, terminal, agents, accounts, browser, files and git, notifications, keyboard shortcuts (a
+- **N3.** Categories: general, appearance, chat, terminal, agents and accounts, browser, files and git, notifications, keyboard shortcuts (a
   list that cannot be changed).
 - **N4. Behaviour that can be changed:**
   - General: the question before a chat or terminal is closed (always, only when it is busy, never), copying a selection at once, the
-    panels and their sides, where limits and context are shown (list of projects, tabs, chat), the language, how often to look for new versions (every day, every week, every month, never).
-  - Chat: sending with `Enter` or `Ctrl+Enter`, following the answer, folding actions, edits and thinking opened at once, the search
-    through the texts of past conversations.
+    panels and their sides, the language, how often to look for new versions (every day, every week, every month, never).
+  - Chat, in groups with headings. Writing: sending with `Enter` or `Ctrl+Enter`, where a message goes that is sent during the work (C8).
+    Answers: following the answer, folding actions, edits and thinking opened at once. Past conversations: the search through their texts.
   - Terminal: the input field, the question before several lines are pasted, the systems of WSL in the "+" menu.
-  - Agents: which are in the menus (one that is switched off disappears from menus and lists, its tabs and accounts stay); other agents,
-    added by a name and a command; permissions of new chats, separately for Claude and Codex ("everything without questions" only
-    after a confirmation); continuing sessions in terminals after a restart; the list of tasks.
+  - Agents and accounts: at the left every agent with its accounts and their states, at the right the chosen one.
+    - An agent: where it is installed and in which version, "How to install" where it is missing; whether it is in the menus (one that is
+      switched off disappears from menus and lists, its tabs and accounts stay); permissions, model and effort of its new chats ("everything
+      without questions" only after a confirmation). Open chats keep theirs. Models are known after the first chat with the agent.
+    - An account: state, limits, e-mail and plan, its name, the letters and the colour of its sign, "Log in", "Take off the list".
+    - "Add…": an account with its login, a search for existing profiles, other agents by a name and a command.
+    - Below: continuing sessions in terminals after a restart, the list of tasks, where limits and context are shown (list of projects, tabs, chat).
   - Browser: access of the agents, the built-in browser for links to `localhost`.
   - Files: the set of icons, diffs in one or two columns, wrapping of long lines, the view of Markdown files, the program for "Open in
     the editor".
@@ -225,8 +229,15 @@ process that was killed.
   an answer the action is not done.
 - **C5.** Questions of the agent are shown with their choices.
 - **C6. Input:** pictures from the clipboard, dropped files, `@` to choose a file, `/` for commands and skills.
-- **C7.** Model, effort and permission mode are chosen below the input field. Levels have the names the agent gives them, untranslated.
-- **C8.** The answer can be stopped. A message sent during the work waits in a queue.
+  - `↑` in an empty field brings back the messages sent in this chat, one after another, `↓` goes back to the empty field. In a text of the user the arrows only move.
+    The keys reach the part of the conversation that is loaded (C10a).
+  - A part of an answer that is selected gets the button "Quote": it stands in the field as a quote, and the user writes on below it.
+  - `Ctrl` + `S` or the button puts the text of the field aside, one for every chat, and takes it back. If the field has a text, too, the two are
+    exchanged. It is there after a restart.
+- **C7.** Model, effort and permission mode are chosen below the input field. Levels have the names the agent gives them, untranslated. What a new chat begins with
+  is said in the settings of the agent (N4).
+- **C8.** The answer can be stopped. A message sent during the work waits in a queue until the answer has ended. A setting sends it into the running
+  answer instead: Claude Code and Codex take it at their next step. For an agent that cannot do so it waits, and the button for sending says so.
 - **C9.** Every text in a chat can be selected and copied, also code and output.
 - **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Continue" of the window "Session" (C22). For
   one project it opens from a project without tabs, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
@@ -331,8 +342,10 @@ process that was killed.
 
 ## 7. Accounts
 
-- **A1.** Accounts are added to one list: provider, name, environment. Their number is not limited.
-- **A2.** The agent itself does the login in its usual way in a terminal tab. The app does not read, copy or store passwords or tokens.
+- **A1.** Accounts are added to one list: provider, name, environment. Their number is not limited. Each has a sign of letters and a colour, which the user can
+  change. It is the same everywhere; tabs show it if the agent has several accounts in this system.
+- **A2.** The agent itself does the login in its usual way in a terminal: in a tab on the way to a session, in a window of its own from the settings, where no
+  project is needed and nothing is left of it afterwards. The app does not read, copy or store passwords or tokens.
 - **A3.** Existing profiles (`~/.claude`, `~/.claude-*`, `~/.codex`, also inside WSL) are connected without a new login.
 - **A4.** A login in Windows and one in a system of WSL are different profiles. The same account may be connected in both.
 - **A5.** The account is chosen for a session: in the window "Session" (C22) when it begins or goes on, and for an open one as in "Changing the

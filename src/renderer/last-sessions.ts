@@ -3,7 +3,7 @@ import type { AppState, Project, ProviderId } from "@shared/types";
 import { useEffect, useState } from "react";
 import { folded } from "./chains";
 import { providersOf } from "./listing";
-import { bridge, useView } from "./state";
+import { bridge, isClosing, useView } from "./state";
 
 const MOST_SHOWN = 5;
 
@@ -24,7 +24,7 @@ export function useLastSessions(app: AppState, { id, env }: Project): SavedSessi
       setFound(all.sort((a, b) => b.updatedAt - a.updatedAt));
     };
     // These are only an offer, so a failure needs no message: the window "Session" tells what is wrong.
-    const failed = (error: Error) => console.error(error.message);
+    const failed = (error: Error) => isClosing() || console.error(error.message);
     const kept = bridge.invoke("keptSessions").then((all) => {
       for (const { provider, sessions } of all.filter((one) => one.env === env)) {
         if (!providers.includes(provider) || lists.has(provider)) continue;

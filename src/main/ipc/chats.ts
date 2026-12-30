@@ -8,7 +8,7 @@ import { t } from "@shared/texts";
 import type { ChatTab, Project, ProviderId, Tab, TerminalTab } from "@shared/types";
 import { Asides } from "../chat/asides";
 import type { Chats } from "../chat/chats";
-import { closeTasks, usualMode } from "../chat/kept";
+import { closeTasks, freshOptions, keepShelf } from "../chat/kept";
 import { chainOf, rememberChains } from "../chat/reading";
 import type { Store } from "../store";
 import type { Terminals } from "../terminal/terminals";
@@ -73,6 +73,7 @@ export class ChatDesk {
       chatEarlier: (tabId) => chats.earlier(tabId),
       chatSend: (tabId, message) => chats.send(tabId, message),
       chatDraft: (tabId, text) => chats.saveDraft(tabId, text),
+      chatShelf: (tabId, text) => keepShelf(store, tabId, text),
       chatCloseTasks: (tabId) => closeTasks(store, tabId),
       chatInterrupt: (tabId) => chats.interrupt(tabId),
       chatStopWork: (tabId, workId) => chats.stopWork(tabId, workId),
@@ -107,6 +108,7 @@ export class ChatDesk {
     const old = siblings.find((tab) => tab.id === options.insteadOf && tab.kind === "chat");
     if (old && this.isBusy(old)) throw new Error(t().agents.stillAnswers);
     const { name } = this.chats.provider(provider);
+    const { permissionMode, ...others } = freshOptions(store, provider);
     const tab: ChatTab = {
       id: randomUUID(),
       projectId,
@@ -115,8 +117,10 @@ export class ChatDesk {
       provider,
       sessionId,
       accountId,
-      draft: old?.kind === "chat" ? old.draft : draft,
-      permissionMode: usualMode(store, provider),
+      ...(old?.kind === "chat" ? { draft: old.draft, shelf: old.shelf } : { draft }),
+      permissionMode,
+      // A saved conversation has a model of its own.
+      ...(sessionId ? {} : others),
       ...chainOf(store, sessionId),
     };
     if (!old) return addTab(store, tab);
@@ -166,6 +170,7 @@ export class ChatDesk {
       agent: {
         ...{ provider, sessionId: chat.sessionId ?? (aboutAgent(provider).takesNumber ? randomUUID() : undefined) },
         draft: chat.draft,
+        shelf: chat.shelf,
         options: { model, effort, permissionMode },
       },
       ...{ renamed, titled, accountId, context },
@@ -192,12 +197,12 @@ export class ChatDesk {
       throw new Error(t().agents.otherFolder(terminal.running.cwd));
     }
     const { projectId, title, renamed, titled, agent, accountId, context } = terminal;
-    const { provider, sessionId, draft, options } = agent;
+    const { provider, sessionId, draft, shelf, options } = agent;
     const other = sessionId ? tabWith(store, sessionId, tabId) : undefined;
     if (other) throw new Error(t().agents.openElsewhere(other.title));
     await this.terminals.close(tabId);
     const chat: ChatTab = {
-      ...{ id: randomUUID(), projectId, kind: "chat", title, provider, sessionId, draft },
+      ...{ id: randomUUID(), projectId, kind: "chat", title, provider, sessionId, draft, shelf },
       ...{ ...options, renamed, titled, accountId, context, ...chainOf(store, sessionId) },
     };
     const shown = store.state.activeTabs[projectId] === barTabId(store.tab(tabId));

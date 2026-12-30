@@ -51,6 +51,22 @@ describe("the state after a restart", () => {
     expect(open().state.settings).toEqual({ ...DEFAULT_SETTINGS, arrangement: "files-main-projects" });
   });
 
+  it("takes over the permissions of new chats from an earlier version", () => {
+    const settings = { claudeMode: "plan", codexMode: "" };
+    writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));
+    expect(open().state.settings).toEqual({ ...DEFAULT_SETTINGS, newChats: { claude: { permissionMode: "plan" } } });
+  });
+
+  it("does not come back with a login that belongs to no project", () => {
+    const tab = { id: "t", kind: "terminal", title: "Login", shell: "powershell" };
+    const tabs = [
+      { ...tab, projectId: "" },
+      { ...tab, id: "u", projectId: "p" },
+    ];
+    writeFileSync(file(), JSON.stringify({ projects: [], tabs }));
+    expect(open().state.tabs.map(({ id }) => id)).toEqual(["u"]);
+  });
+
   it.each([
     [true, "always"],
     [false, "never"],

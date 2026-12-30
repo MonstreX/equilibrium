@@ -38,9 +38,11 @@ function Select({ label, value, options, onChange }: SelectProps) {
   );
 }
 
-/** An agent that asks nothing any more may do anything to the computer. */
-export const agreesToEverything = (): Promise<boolean> =>
-  ask({ title: t().chat.allowAllTitle, text: t().chat.allowAllText, action: t().chat.allowAll });
+/** An agent that asks nothing any more may do anything to the computer. `forNew`: in all of its new chats. */
+export function agreesToEverything(forNew = false): Promise<boolean> {
+  const { allowAllTitle, allowAllText, allowAllNew, allowAll } = t().chat;
+  return ask({ title: allowAllTitle, text: forNew ? allowAllNew : allowAllText, action: allowAll });
+}
 
 /** The name of a mode; "as in the settings" with what they come to. */
 export function modeName(provider: ProviderId, { usualMode, modeNames }: ChatInfo, mode: string): string {

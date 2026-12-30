@@ -60,6 +60,8 @@ export interface AccountsPart {
 export interface AgentModule {
   /** Looks only for the program and does not start it. */
   isInstalled(env: EnvId): Promise<boolean>;
+  /** Asks the program for its version; without an answer, nothing. */
+  version?(env: EnvId): Promise<string | undefined>;
   terminal: TerminalPart;
   chat: ChatProvider;
   /** Missing if the app knows no accounts of the agent, and then no limits either. */

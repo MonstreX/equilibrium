@@ -4,6 +4,7 @@ import { t } from "@shared/texts";
 import type { Project, Tab } from "@shared/types";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { isUnused } from "../chat/store";
+import { signedAccount } from "../choices";
 import { isUnsaved, useEdits } from "../files/edits";
 import { StatusText } from "../files/FileTree";
 import { statusClass, statusOf, withStatus } from "../files/status";
@@ -11,6 +12,7 @@ import { loadStatus, useFiles } from "../files/store";
 import { ask, send, showError, useView } from "../state";
 import { focusTerminal } from "../terminal/focus";
 import { asksToClose, isBusy, stateOfTab } from "../terminal/pane-actions";
+import { AccountSign } from "./AccountSign";
 import { MenuGroup, MenuItem, MenuList } from "./Menu";
 import { TabIcon, tabText } from "./TabIcon";
 import { TabUsage } from "./UsageView";
@@ -42,6 +44,7 @@ export function TabLabel({ project, tab, active }: Props) {
   const state = useView(({ app, tabStates }) => stateOfTab(app?.tabs ?? [], tabStates, tab, shown));
   const unsaved = useEdits((view) => isUnsaved(view, tab));
   const status = useTabStatus(project, tab);
+  const account = useView(({ app }) => (app ? signedAccount(app, shown) : undefined));
   const [renaming, setRenaming] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -77,7 +80,7 @@ export function TabLabel({ project, tab, active }: Props) {
         type="button"
         className="tab-label"
         aria-current={active}
-        title={`${tab.title}: ${withStatus(tabText(shown, state), status)}`}
+        title={`${[tab.title, account?.name].filter(Boolean).join(" · ")}: ${withStatus(tabText(shown, state), status)}`}
         onClick={() => send("setActiveTab", tab.projectId, tab.id)}
         onDoubleClick={rename}
         onKeyDown={onKeyDown}
@@ -88,6 +91,7 @@ export function TabLabel({ project, tab, active }: Props) {
       >
         <span className="tab-label__name">
           <TabIcon tab={shown} state={state} />
+          {account && <AccountSign account={account} />}
           <span className={`tab-label__title${statusClass(status)}`}>{tab.title}</span>
           <StatusText status={status} />
           {unsaved && (

@@ -1,4 +1,4 @@
-import { accountFor, accountsOf, isOpenIn } from "@shared/accounts";
+import { accountFor, accountOfTab, accountsOf, agentOf, isOpenIn } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
 import { type AgentCheck, isSession, type SessionView } from "@shared/session-choice";
@@ -125,13 +125,30 @@ export function tellCheck(check: AgentCheck | undefined, limits: Limits | undefi
   return { text: check ? states.ready : states.checking, isWarning: false };
 }
 
-const COLORS = ["#5b8def", "#d9776b", "#5fae7b", "#c79a4b", "#a07bd6", "#4fa9b5", "#cf6f9f", "#7f8a9b"];
+export const ACCOUNT_COLORS = ["#5b8def", "#d9776b", "#5fae7b", "#c79a4b", "#a07bd6", "#4fa9b5", "#cf6f9f", "#7f8a9b"];
 
-/** A picture for an account: the beginning of its name, longer if another account of the agent begins with it, too. */
+/**
+ * A picture for an account: what the user has chosen, or the beginning of its name, longer if another account of the agent
+ * begins with it, too.
+ */
 export function signOf(account: Account, accounts: Account[]): { letters: string; color: string } {
   const start = (name: string, length: number) => [...name].slice(0, length).join("").toUpperCase();
   const others = accounts.filter(({ id, provider }) => id !== account.id && provider === account.provider);
   const isShort = others.every(({ name }) => start(name, 1) !== start(account.name, 1));
   const place = accounts.findIndex(({ id }) => id === account.id);
-  return { letters: start(account.name, isShort ? 1 : 2), color: COLORS[Math.max(0, place) % COLORS.length] };
+  return {
+    letters: account.letters ?? start(account.name, isShort ? 1 : 2),
+    color: account.color ?? ACCOUNT_COLORS[Math.max(0, place) % ACCOUNT_COLORS.length],
+  };
+}
+
+/** Whether the agent has several accounts in a system: a single one needs no sign to be told apart. */
+export const needsSign = (app: AppState, { provider, env }: Account): boolean =>
+  accountsOf(app, { env }, provider).length > 1;
+
+/** The account an agent works under in a tab, if it has to be told apart from others. */
+export function signedAccount(app: AppState, tab: Tab): Account | undefined {
+  if ((tab.kind !== "chat" && tab.kind !== "terminal") || !agentOf(tab)) return undefined;
+  const account = accountOfTab(app, tab);
+  return account && needsSign(app, account) ? account : undefined;
 }

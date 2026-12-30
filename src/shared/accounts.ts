@@ -4,6 +4,9 @@ import type { Account, AppState, ChatTab, EnvId, Project, ProviderId, ShellInfo,
 
 type Known = Pick<AppState, "accounts" | "projects">;
 
+/** Stands in a tab with a login that was opened in the settings. It is in no list of tabs and ends with the app. */
+export const NO_PROJECT = "";
+
 /** The shells of WSL are named like their environment, and so is the usual one of Linux. Any other name is of Windows. */
 export function shellEnv(shell: string): EnvId {
   if (shell.startsWith("wsl:")) return shell as EnvId;

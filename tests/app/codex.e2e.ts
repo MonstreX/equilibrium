@@ -176,6 +176,20 @@ it("stops an answer and goes on with the message in the queue", async () => {
   await idle(chat);
 });
 
+it("takes a message into the answer that is under way, if the user wants it so", async () => {
+  await stage.call("updateSettings", { duringWork: "answer" });
+  await say("run New-Item joined.txt");
+  await button("Deny").waitFor({ timeout: 25_000 });
+  await field().fill("also this");
+  await button("Send into the answer").click();
+  await stage.page.getByText("queued").waitFor();
+  await button("Allow").click();
+  await until("the answer to it", async () => (await log()).includes("echo: also this"), 25_000);
+  await idle(chat);
+  assert.equal(await stage.page.getByText("queued").count(), 0);
+  await stage.call("updateSettings", { duringWork: "queue" });
+});
+
 it("goes on with the conversation after a failure", async () => {
   const { sessionId } = await saved(chat);
   await stage.page.waitForTimeout(800);

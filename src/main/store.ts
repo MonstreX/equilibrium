@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { setOwnAgents } from "@shared/agents";
+import { NO_PROJECT } from "@shared/accounts";
+import { aboutAgent, PROVIDERS, setOwnAgents } from "@shared/agents";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
 import { withoutZoom } from "@shared/sections";
 import { knownLanguage, setLanguage, t } from "@shared/texts";
@@ -24,6 +25,7 @@ const EMPTY: AppState = {
   newPlaces: {},
   pastUses: [],
   chains: [],
+  agentChoices: {},
 };
 
 /** The state in a file, `null` if there is no file, or `"broken"`. */
@@ -39,20 +41,42 @@ function speak(state: AppState): void {
   translateNames(state);
 }
 
+/** What the settings of earlier versions had. */
+interface Earlier {
+  sidebarsSwapped?: boolean;
+}
+
+/** Until 30.12.2026 new chats had only a choice of their permissions, in a setting for each agent. It goes out of `settings`. */
+function takeModes(settings: Record<string, unknown>): Settings["newChats"] {
+  const newChats: Settings["newChats"] = {};
+  for (const provider of PROVIDERS) {
+    const { formerMode } = aboutAgent(provider);
+    if (!formerMode) continue;
+    const permissionMode = settings[formerMode];
+    delete settings[formerMode];
+    if (typeof permissionMode === "string" && permissionMode) newChats[provider] = { permissionMode };
+  }
+  return newChats;
+}
+
 function parseState(text: string): AppState | "broken" {
   try {
     const saved = JSON.parse(text) as Partial<AppState>;
     if (!Array.isArray(saved.projects) || !Array.isArray(saved.tabs)) return "broken";
     const language = knownLanguage(saved.settings?.language);
     // Until 27.12.2026 the panels could only change their sides.
-    const { sidebarsSwapped, ...rest }: Partial<Settings> & { sidebarsSwapped?: boolean } = saved.settings ?? {};
+    const { sidebarsSwapped, ...rest }: Partial<Settings> & Earlier = saved.settings ?? {};
+    const newChats = takeModes(rest);
     const settings = withoutZoom(rest);
+    settings.newChats ??= newChats;
     // Until 28.12.2026 it was only on or off.
     if (typeof settings.confirmClose === "boolean") settings.confirmClose = settings.confirmClose ? "always" : "never";
     const { arrangement = sidebarsSwapped ? "files-main-projects" : DEFAULT_SETTINGS.arrangement } = settings;
     return {
       ...structuredClone(EMPTY),
       ...saved,
+      // The login has ended with the app.
+      tabs: saved.tabs.filter(({ projectId }) => projectId !== NO_PROJECT),
       settings: { ...DEFAULT_SETTINGS, ...settings, language, arrangement },
     };
   } catch {

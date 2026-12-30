@@ -7,7 +7,7 @@ import { goOnAfterLogin } from "../login";
 import { send, showError, useView } from "../state";
 
 /** Asks the agent when the command of the login has ended, when the user comes back to the tab, and on request. */
-function useLoginCheck(tabId: string) {
+export function useLoginCheck(tabId: string) {
   const isWorking = useView((view) => view.tabStates[tabId] === "working");
   const [check, setCheck] = useState<AgentCheck>();
   /** Before the login has even begun, nobody has to hear that it is missing. */
@@ -28,16 +28,16 @@ function useLoginCheck(tabId: string) {
     setAsking(true);
     void look(true).finally(() => setAsking(false));
   };
-  return { check: isTold ? check : undefined, isAsking, ask };
+  const { states } = t().session;
+  const problem = isTold && check && check.state !== "ready" ? (check.reason ?? states[check.state]) : undefined;
+  return { isAsking, ask, state: isAsking ? states.checking : problem };
 }
 
 function Line({ tab, next }: { tab: TerminalTab; next: SessionChoice }) {
   const account = useView((view) => view.app?.accounts.find(({ id }) => id === next.accountId)?.name);
-  const { check, isAsking, ask } = useLoginCheck(tab.id);
-  const { states, views, afterLogin, loggedIn } = t().session;
+  const { state, isAsking, ask } = useLoginCheck(tab.id);
+  const { views, afterLogin, loggedIn } = t().session;
   const words = [aboutAgent(next.provider).name, account, views[next.view].toLowerCase()].filter(Boolean);
-  const problem = check && check.state !== "ready" ? (check.reason ?? states[check.state]) : undefined;
-  const state = isAsking ? states.checking : problem;
   return (
     <section className="login-next" aria-label={t().session.login}>
       <p className="login-next__text" aria-live="polite">

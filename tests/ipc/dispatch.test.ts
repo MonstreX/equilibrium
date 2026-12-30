@@ -10,6 +10,9 @@ import type { Store } from "../../src/main/store";
 const handler = vi.fn();
 const handlers = new Proxy({} as Handlers, { get: () => handler });
 
+/** The modes of an agent that tells them only while it runs cannot be checked beforehand. */
+const CHOSEN = { claude: { permissionMode: "plan", model: "opus" }, opencode: { permissionMode: "build" } };
+
 describe("dispatch", () => {
   it("passes checked arguments and returns the value", async () => {
     handler.mockReturnValueOnce("done");
@@ -38,7 +41,11 @@ describe("dispatch", () => {
     ["an editor that is a script", "updateSettings", [{ editor: "C:\\x\\code.cmd" }]],
     ["an editor without its folder", "updateSettings", [{ editor: "notepad.exe" }]],
     ["an editor on another computer", "updateSettings", [{ editor: "\\\\server\\x\\notepad.exe" }]],
-    ["permissions of the other agent", "updateSettings", [{ codexMode: "plan" }]],
+    ["permissions of the other agent", "updateSettings", [{ newChats: { codex: { permissionMode: "plan" } } }]],
+    ["a choice for an unknown agent", "updateSettings", [{ newChats: { nobody: { model: "x" } } }]],
+    ["an unknown choice for new chats", "updateSettings", [{ newChats: { claude: { folder: "C:\\" } } }]],
+    ["three letters for a sign", "updateAccount", ["a", { letters: "ABC" }]],
+    ["a word for a colour", "updateAccount", ["a", { color: "red" }]],
     ["a place for a file", "saveFile", ["t", "text", null, "C:\\x"]],
     ["a file without its version", "saveFile", ["t", "text", "latest"]],
   ])("refuses %s and runs nothing", async (_, method, args) => {
@@ -47,7 +54,7 @@ describe("dispatch", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it.each([{ editor: "" }, { editor: "C:\\Program Files\\x\\Code.EXE" }, { claudeMode: "plan" }])(
+  it.each([{ editor: "" }, { editor: "C:\\Program Files\\x\\Code.EXE" }, { newChats: CHOSEN }])(
     "takes the setting %j",
     async (settings) => {
       expect(await dispatch(handlers, "updateSettings", [settings])).toMatchObject({ ok: true });
@@ -71,6 +78,13 @@ describe("dispatch", () => {
     expect(await dispatch(handlers, "closeTab", ["x"])).toEqual({ ok: false, error: "Tab not found." });
   });
 });
+
+it.each([{ name: "Work" }, { letters: "\u{1f600}W", color: "#5b8def" }, { letters: "", color: "" }])(
+  "takes the change of an account %j",
+  async (patch) => {
+    expect(await dispatch(handlers, "updateAccount", ["a", patch])).toMatchObject({ ok: true });
+  },
+);
 
 describe("createHandlers", () => {
   it("refuses an account for a shell of another system", async () => {

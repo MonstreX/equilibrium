@@ -25,6 +25,8 @@ const groupsOf = ({ sendWith }: Pick<Settings, "sendWith">): Group[] => [
       ["Ctrl+F  F3  Shift+F3", "findText"],
       ["/", "commands"],
       ["@", "mention"],
+      ["↑  ↓", "sentBefore"],
+      ["Ctrl+S", "shelf"],
     ],
   },
   {

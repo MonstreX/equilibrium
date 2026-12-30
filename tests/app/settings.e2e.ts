@@ -24,6 +24,15 @@ const saved = (name: keyof Settings, value: unknown) =>
     const now = (await settings())[name];
     return (Array.isArray(now) ? now.join() : now) === value;
   });
+const agents = () => dialog().getByRole("region", { name: "Agents and accounts" });
+const accountRow = (name: string) => agents().locator(".agents__account", { hasText: name });
+/** Shows an agent beside the list. */
+async function showAgent(name: string): Promise<Locator> {
+  await agents().locator(".agents__entry", { hasText: name }).first().click();
+  const details = agents().getByRole("region", { name, exact: true });
+  await details.waitFor();
+  return details;
+}
 const height = (element: Locator) => element.evaluate((one) => one.getBoundingClientRect().height);
 
 it("opens with Ctrl+comma, is used with the keyboard and gives the focus back", async () => {
@@ -45,10 +54,10 @@ it("opens with Ctrl+comma, is used with the keyboard and gives the focus back", 
   await stage.shot("settings-search");
   // The accounts are not asked for their logins with every letter: the search only leads to their page.
   await dialog().getByRole("searchbox").fill("accounts");
-  await dialog().getByRole("button", { name: "Open “Accounts”" }).waitFor();
+  await dialog().getByRole("button", { name: "Open “Agents and accounts”" }).waitFor();
   expect(await dialog().getByRole("button", { name: "Log in" }).count()).toBe(0);
-  await dialog().getByRole("button", { name: "Open “Accounts”" }).click();
-  await dialog().getByRole("region", { name: "Accounts" }).getByTitle("Main profile").first().waitFor();
+  await dialog().getByRole("button", { name: "Open “Agents and accounts”" }).click();
+  await accountRow("Main").waitFor();
   await dialog().getByRole("searchbox").fill("nothing like this");
   await dialog().getByText("No settings found").waitFor();
   await press("Escape");
@@ -65,8 +74,7 @@ it("shows every page", async () => {
     "Appearance",
     "Chat",
     "Terminal",
-    "Agents",
-    "Accounts",
+    "Agents and accounts",
     "Browser",
     "Files and git",
     "Keyboard shortcuts",
@@ -108,7 +116,7 @@ it("marks what has been changed, keeps it over a restart and resets it", async (
 it("shows the index of the messages, and deletes it to be built anew", async () => {
   const file = join(stage.dataDir, "texts.db");
   const anew = () => dialog().getByRole("button", { name: /Index of the messages|Build anew/ });
-  await page("Agents");
+  await page("Agents and accounts");
   await stage.call("readTexts", { env: host.env }, "claude");
   expect(existsSync(file)).toBe(true);
   await page("Chat");
@@ -124,32 +132,66 @@ it("shows the index of the messages, and deletes it to be built anew", async () 
 });
 
 it("allows everything to new chats only after a question", async () => {
-  await page("Agents");
-  const field = dialog().getByLabel("Permissions of new Claude chats");
+  await page("Agents and accounts");
+  const field = (await showAgent("Claude Code")).getByLabel("Permissions");
   const everything = await field.locator("option").last().innerText();
   const question = stage.page.getByRole("dialog", { name: "Allow everything without asking?" });
   await field.selectOption(everything);
   await question.waitFor();
   await question.getByRole("button", { name: "Cancel" }).click();
   await question.waitFor({ state: "detached" });
-  expect((await settings()).claudeMode).toBe("");
+  expect((await settings()).newChats).toEqual({});
   expect(await field.locator("option:checked").innerText()).not.toBe(everything);
   await field.selectOption(everything);
   await question.getByRole("button", { name: "Allow everything" }).click();
-  await saved("claudeMode", "bypassPermissions");
-  await change({ claudeMode: "" });
+  const chosen = async () => (await settings()).newChats.claude;
+  await until("the choice", async () => (await chosen())?.permissionMode === "bypassPermissions");
+  await button("Reset: New chats").click();
+  await until("no choice", async () => (await chosen()) === undefined);
+  expect(await field.locator("option:checked").innerText()).not.toBe(everything);
+});
+
+it("shows where an agent is installed, and tells its account by the sign the user gives it", async () => {
+  const claude = await showAgent("Claude Code");
+  await claude.locator(".agents__system", { hasText: /installed · version 9\.8\.7/ }).waitFor();
+  await stage.shot("settings-agent");
+  await accountRow("Main").getByText("ready").waitFor();
+  await accountRow("Main").click();
+  const account = () => agents().getByRole("region", { name: /^(Main|Home)$/ });
+  await account().getByText(".claude@test").waitFor();
+  await account().getByRole("textbox", { name: "Letters of the sign" }).fill("HQ");
+  await account().getByRole("radio", { name: "Color 3" }).check();
+  const mine = async () => (await stage.call("getState")).accounts[0];
+  await until("the sign", async () => (await mine()).letters === "HQ" && (await mine()).color !== undefined);
+  const sign = accountRow("Main").locator(".account-sign");
+  await until("the sign in the list", async () => (await sign.textContent()) === "HQ");
+  expect(await sign.locator("circle").getAttribute("fill")).toBe((await mine()).color);
+  await account().getByRole("textbox", { name: "Name" }).fill("Home");
+  await press("Tab");
+  await accountRow("Home").waitFor();
+  await stage.shot("settings-account");
+  await account().getByRole("textbox", { name: "Letters of the sign" }).fill("");
+  await account().getByRole("radio", { name: "Color by itself" }).check();
+  await until("the usual sign", async () => (await sign.count()) === 0 || (await mine()).letters === undefined);
+  await account().getByRole("textbox", { name: "Name" }).fill("Main");
+  await press("Tab");
+  await accountRow("Main").waitFor();
 });
 
 it("offers no agent that is switched off, and has all of it back later", async () => {
-  await page("Agents");
-  const agent = dialog().getByRole("checkbox", { name: "Claude Code" });
+  await page("Agents and accounts");
+  await accountRow("Main").waitFor();
+  const agent = (await showAgent("Claude Code")).getByRole("checkbox", { name: "Offer in menus and lists" });
   await agent.uncheck();
   await saved("agentsOff", "claude");
   await stage.shot("settings-agents-off");
-  await page("Accounts");
-  await dialog().getByRole("region", { name: "Accounts" }).waitFor();
-  expect(await dialog().locator(".account").count()).toBe(0);
+  await agents().locator(".agents__entry", { hasText: "Claude Code" }).getByText("switched off").waitFor();
+  expect(await agents().locator(".agents__account").count()).toBe(0);
   await press("Escape");
+  // The page has asked every agent already. In a new window nothing is known of them.
+  await stage.page.reload();
+  await stage.record();
+  await button("Settings").waitFor();
   // A field that is switched off with the focus in it swallows Esc, so it must not keep the focus for a moment.
   await stage.page.evaluate(() => {
     new MutationObserver((changes) => {
@@ -167,11 +209,11 @@ it("offers no agent that is switched off, and has all of it back later", async (
   await press("Escape");
   await window.waitFor({ state: "detached" });
   await button("Settings").click();
-  await page("Agents");
+  await page("Agents and accounts");
+  await showAgent("Claude Code");
   await agent.check();
   await saved("agentsOff", "");
-  await page("Accounts");
-  await dialog().getByTitle("Main profile").first().waitFor();
+  await accountRow("Main").waitFor();
 });
 
 it("takes a program for files", async () => {

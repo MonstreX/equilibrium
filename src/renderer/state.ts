@@ -178,7 +178,14 @@ function followLanguage({ app }: View): void {
 /** Draws a part of the window again after a change of the language, if nothing else would. */
 export const useLanguage = () => useView((view) => view.app?.settings.language);
 
+let closing = false;
+/** The app is being closed: a question without an answer is no failure any more. */
+export const isClosing = (): boolean => closing;
+
 export function connectState(): void {
+  bridge.on("closing", () => {
+    closing = true;
+  });
   useView.subscribe(followLanguage);
   bridge.on("state", (news) => {
     told = news;

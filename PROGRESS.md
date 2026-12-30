@@ -8,8 +8,8 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1501 unit tests, none failed; 487 tests of the built app on Windows, one of which read a menu too early (the test was corrected and repeated); 340 on
-Debian (before the updates), none failed.
+Last whole runs: 1537 unit tests, none failed; 498 tests of the built app on Windows, none failed; 340 on Debian (before the updates),
+none failed.
 
 ## Known defects
 
@@ -33,7 +33,6 @@ Debian (before the updates), none failed.
 
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
-- How the real Claude Code gives back messages from its queue (`cancel_async_message`) when another account is to go on: only a stand-in has answered.
 - How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
 - Updates: the real GitHub, which has no release yet, and the question for the password on a desktop of Linux.
@@ -44,12 +43,15 @@ Debian (before the updates), none failed.
 twice in a whole run of `npm run test:app`. The cause is not known. A busy computer makes tests miss their time: look at the load first. The unit tests `install`,
 `link` and `acp` start new processes of PowerShell; if the first question to WMI takes seconds, the system is at fault, not the test.
 
+`groups` failed once (2026-12-30) while other programs took the whole processor: a folded group that should have been folded again stayed open. Six runs of it
+after that passed; the cause is not proved.
+
+Once (`language`, 2026-12-30) the folder of a test could not be removed (`EBUSY`): a PowerShell that the app had ended a few seconds after its start had its exit code, but its last
+thread hung inside of Windows, also after its console was gone. Nothing but a restart of Windows removes such a process.
+
 ## Planned
 
-- **Next: the first release.** It waited for the updates, which are done (ADR-0013).
-- Opening sessions, the choice of agent and account, and the settings of both are being made anew in steps. Done: creating a project (P1a), the choice where
-  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i), the choice of account and model below the input field of a chat (C23, C24), several agents in
-  one chat (C25). Next: the settings of agents and accounts.
+- **Next: the first release.** It waited for the updates (ADR-0013) and for the new way to open sessions and to choose agents and accounts; both are done.
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 
@@ -58,6 +60,10 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 - `cpSync` of Node 22 on Windows spoils letters outside of ASCII in the paths and says nothing: the files get into another folder. The `tar.exe` of Windows cannot open such a path: it gets the
   archive as its input and the folder as the current one.
 
+- Claude Code takes a message without `priority` (or with `next`) into the running answer at its next step; only `later` waits for the end. `cancelAsyncMessage` gives back
+  one that waits and refuses one that has begun. Tried with the real program and a pretended API.
+- Codex answers `turn/steer` at once, but the message is safe only when it comes back as a `userMessage` with our `clientId`: after an interrupt before that it is lost, so
+  the app keeps it in its queue until then.
 - Limits of Claude come from `/usage` on a schedule; an agent in a terminal tells them also through `statusLine`.
 - The state of an agent in a terminal is read from the title of the window that it sets itself, without hooks: `✳` waits, running dots of Braille work.
 - Closing a tab ends all that was started from it, also programs with windows (ADR-0002).

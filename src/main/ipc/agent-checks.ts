@@ -22,7 +22,14 @@ export async function checkAgent(
   if (!accounts) return { state: "ready" };
   // Without an account on the list the agent may still work, as with a key of the API: then it says so itself.
   const usual: Account = { id: "", provider, env, name: aboutAgent(provider).name, dir: null };
-  const { loggedIn, error } = await accounts.status(account ?? usual);
+  const { loggedIn, error, email, plan } = await accounts.status(account ?? usual);
   if (error) return { state: "failed", reason: error };
-  return { state: loggedIn ? "ready" : "loggedOut" };
+  return { state: loggedIn ? "ready" : "loggedOut", email, plan };
+}
+
+/** Only of a program that is there, and in a system that runs. */
+export async function agentVersion(env: EnvId, provider: ProviderId): Promise<string | null> {
+  const { isInstalled, version } = moduleOf(provider);
+  if (!version || !(await isAwake(env)) || !(await isInstalled(env))) return null;
+  return (await version(env)) ?? null;
 }

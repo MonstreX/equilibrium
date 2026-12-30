@@ -136,7 +136,8 @@ function limitWindow(window: { utilization?: number; resetsAt?: number } | undef
   return { usedPercent: window.utilization * 100, resetsAt: window.resetsAt ? window.resetsAt * 1000 : null };
 }
 
-function toMessage({ id, text, images }: ChatMessage): SDKUserMessage {
+/** `next`: Claude Code takes it between two actions of the answer; `later`: after the answer. */
+function toMessage({ id, text, images }: ChatMessage, priority: "next" | "later"): SDKUserMessage {
   const pictures = images.map(({ mediaType, base64 }) => ({
     type: "image" as const,
     source: { type: "base64" as const, media_type: mediaType, data: base64 },
@@ -145,6 +146,7 @@ function toMessage({ id, text, images }: ChatMessage): SDKUserMessage {
     type: "user",
     uuid: id as SDKUserMessage["uuid"],
     parent_tool_use_id: null,
+    priority,
     message: { role: "user", content: [...pictures, ...(text ? [{ type: "text" as const, text }] : [])] },
   };
 }
@@ -236,11 +238,11 @@ class ClaudeAgent implements ChatAgent {
     );
   }
 
-  send(message: ChatMessage): void {
+  send(message: ChatMessage, joins = false): void {
     // A turn that has been stopped may still be ending.
     if (this.turn === "idle") this.interrupted = false;
     this.turn = "working";
-    this.inbox.push(toMessage(message));
+    this.inbox.push(toMessage(message, joins ? "next" : "later"));
   }
 
   /** What it has begun with stays there, and in older programs everything does. */

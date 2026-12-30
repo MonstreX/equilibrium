@@ -74,8 +74,12 @@ it("shows limits and context only where the user wants them", async () => {
     { name: "In tabs", bars: page.locator(".tab-bar__tab--active .usage__part--context") },
     { name: "Below the input field of a chat", bars: page.locator(".composer .usage__part--context") },
   ];
-  const turn = async (name: string) => {
+  const open = async () => {
     await button("Settings").click();
+    await button("Agents and accounts").click();
+  };
+  const turn = async (name: string) => {
+    await open();
     await page.getByRole("dialog").getByRole("checkbox", { name }).click();
     await page.keyboard.press("Escape");
   };
@@ -91,7 +95,7 @@ it("shows limits and context only where the user wants them", async () => {
     await turn(name);
     await until("the bars are back", async () => (await shown()).every((count) => count === 1));
   }
-  await button("Settings").click();
+  await open();
   await stage.shot("settings-usage");
   await page.keyboard.press("Escape");
 });

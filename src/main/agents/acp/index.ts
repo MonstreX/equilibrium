@@ -2,7 +2,7 @@ import { aboutAgent, type OwnAgent } from "@shared/agents";
 import { isWindows } from "@shared/env";
 import { powershellQuote } from "@shared/quote";
 import type { EnvId } from "@shared/types";
-import { isThere, programStart } from "../../env/find";
+import { isThere, programStart, versionOf } from "../../env/find";
 import { host, type ProgramStart } from "../../env/host";
 import type { AgentModule, TerminalPart } from "../module";
 import { AcpAgent } from "./chat";
@@ -30,7 +30,7 @@ const OPENCODE = aboutAgent("opencode").name;
 const findOpencode = () =>
   host.findProgram("opencode", ["@opencode/cli/bin/opencode.exe", "opencode-ai/bin/opencode.exe"]);
 
-export const opencode = acpModule(
+const opencodeModule = acpModule(
   {
     ...{ id: "opencode", name: OPENCODE },
     command: (env) => programStart(env, OPENCODE, ["opencode", "acp"], findOpencode),
@@ -44,6 +44,11 @@ export const opencode = acpModule(
     has: async () => true,
   },
 );
+
+export const opencode: AgentModule = {
+  ...opencodeModule,
+  version: async (env) => versionOf(env, programStart(env, OPENCODE, ["opencode"], findOpencode)),
+};
 
 /** Quotes may also begin inside of a word, as in `--config="C:/my dir/a.json"`. */
 const WORD = /(?:[^\s"]|"[^"]*(?:"|$))+/g;

@@ -80,8 +80,13 @@ function SettingsWindow({ page }: { page: PageId }) {
           {shown.map(({ id, items }) => (
             <section key={id} className="settings__group" aria-label={t().settings.pages[id]}>
               <h3 className="settings__title">{t().settings.pages[id]}</h3>
-              {items.map((item) => (
-                <Setting key={item.id} item={item} page={id} onOpen={searches ? () => open(id) : undefined} />
+              {items.map((item, place) => (
+                <Fragment key={item.id}>
+                  {item.group && item.group !== items[place - 1]?.group && (
+                    <h4 className="settings__part">{t().settings.groups[item.group]}</h4>
+                  )}
+                  <Setting item={item} page={id} onOpen={searches ? () => open(id) : undefined} />
+                </Fragment>
               ))}
             </section>
           ))}
@@ -104,7 +109,7 @@ interface SettingProps {
   onOpen?(): void;
 }
 
-function Setting({ item: { id, names, draw, wide, asks }, page, onOpen }: SettingProps) {
+function Setting({ item: { id, names, hasParts, draw, wide, asks }, page, onOpen }: SettingProps) {
   const settings = useSettings();
   const field = useId();
   // Fields keep what is being typed; after a reset they begin anew.
@@ -115,7 +120,7 @@ function Setting({ item: { id, names, draw, wide, asks }, page, onOpen }: Settin
     if (resets > 0) control.current?.querySelector<HTMLElement>("input, select, button")?.focus();
   }, [resets]);
   const [label, hint] = [nameOf(id), hintOf(id)];
-  const changed = names.some(isChanged(settings));
+  const changed = !hasParts && names.some(isChanged(settings));
   const reset = () => {
     changeSettings(Object.fromEntries(names.map((name) => [name, DEFAULT_SETTINGS[name]])));
     setResets((count) => count + 1);

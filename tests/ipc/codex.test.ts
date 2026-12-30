@@ -214,7 +214,7 @@ describe("accounts of two agents", () => {
   it("make a new profile with the user's rules", async () => {
     const { dir } = await desk.handlers().addAccount({ provider: "codex", env: "win", name: "New" });
     expect(readFileSync(join(dir ?? "", "AGENTS.md"), "utf8")).toBe("rules");
-    const tab = await desk.handlers().loginAccount(idOf("New"), "p");
+    const tab = await desk.handlers().openLogin("win", { provider: "codex", accountId: idOf("New") });
     expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login");
   });
 

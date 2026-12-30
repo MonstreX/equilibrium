@@ -6,7 +6,8 @@ export const codex: AgentDescription = {
   installPage: "https://developers.openai.com/codex/cli",
   modes: ["default", "readOnly", "workspaceWrite", "bypassPermissions"],
   followsSettings: true,
-  modeSetting: "codexMode",
+  formerMode: "codexMode",
+  takesDuringWork: true,
   sideCommands: ["btw", "side"],
   profile: {
     folder: ".codex",

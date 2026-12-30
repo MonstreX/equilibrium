@@ -207,18 +207,35 @@ it("asks before it merges two sets of conversations and keeps a copy", async () 
 
 it("creates a profile, logs in and shows its limits", async () => {
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("button", { name: "Accounts", exact: true }).click();
+  await page.getByRole("button", { name: "Agents and accounts", exact: true }).click();
+  const rows = page.locator(".agents__account");
+  await rows.filter({ hasText: "acc2" }).click();
   await page.getByText(".claude-acc2@test · pro").waitFor();
   // Both work already, so nothing asks for a login.
-  await until("both logins", async () => (await page.getByRole("button", { name: "Log in again" }).count()) === 2);
-  assert.equal(await page.getByRole("button", { name: "Log in", exact: true }).count(), 0);
+  for (const name of ["Main", "acc2"]) {
+    await rows.filter({ hasText: name }).click();
+    const details = page.getByRole("region", { name, exact: true });
+    await details.getByRole("button", { name: "Log in again" }).waitFor();
+    assert.equal(await details.getByRole("button", { name: "Log in", exact: true }).count(), 0);
+  }
+  await page.getByRole("button", { name: "Add…" }).click();
   await page.getByRole("button", { name: "Find existing" }).click();
   await page.getByText("No new profiles").waitFor();
   await stage.shot("accounts-dialog");
   await page.getByRole("textbox", { name: "Name of the new account" }).fill("Work 3");
+  const before = (await stage.call("getState")).tabs.map(({ id }) => id);
   await page.getByRole("button", { name: "Add and log in" }).click();
   const profile = join(home, ".claude-work-3");
+  // The login has a window of its own, which goes when it is done, and nothing is left of it.
+  await page.getByRole("dialog", { name: /Work 3/ }).waitFor();
   await until("the login", async () => existsSync(join(profile, ".credentials.json")));
+  await page.getByRole("dialog", { name: /Work 3/ }).waitFor({ state: "detached" });
+  assert.deepEqual(
+    (await stage.call("getState")).tabs.map(({ id }) => id),
+    before,
+  );
+  await page.getByRole("region", { name: "Work 3" }).getByText(".claude-work-3@test · pro").waitFor();
+  await stage.shot("accounts-added");
   assert.equal(readFileSync(join(profile, "CLAUDE.md"), "utf8"), "@~/.claude/CLAUDE.md\n");
   assert.equal(readFileSync(join(profile, "skills", "one", "SKILL.md"), "utf8"), "skill");
   const { accounts } = await stage.call("getState");
