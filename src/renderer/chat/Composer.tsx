@@ -15,7 +15,8 @@ import { draggedFiles } from "../files/drag";
 import { sendsMessage } from "../keys";
 import { bridge, send, settingsNow, showError } from "../state";
 import { askAside } from "./aside";
-import { ChatOptions } from "./ChatOptions";
+import { Permissions } from "./ChatOptions";
+import { Chooser } from "./Chooser";
 import { type Choice, Choices, Pictures, SendButtons } from "./ComposerParts";
 import { OpenPanel, usePanel } from "./OpenPanel";
 import { type Draft, draftOf, returnToDraft, saveDrafts, setDraft, showConversations, useDraft } from "./store";
@@ -264,7 +265,10 @@ export function Composer({ info, tab, searching }: Props) {
         onPaste={onPaste}
       />
       <div className="composer__bar">
-        <ChatOptions info={info} provider={tab.provider} />
+        <div className="composer__options">
+          <Chooser info={info} tab={tab} />
+          <Permissions info={info} provider={tab.provider} />
+        </div>
         <TabUsage tab={tab} look="line" />
         <SendButtons {...{ tabId, working }} empty={isEmpty} onSend={submit} />
       </div>

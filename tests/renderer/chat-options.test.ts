@@ -6,12 +6,18 @@ import { setLanguage } from "../../src/shared/texts";
 import type { ChatInfo } from "../../src/shared/types";
 
 vi.stubGlobal("window", { ade: { invoke: vi.fn() } });
-const { ChatOptions } = await import("../../src/renderer/chat/ChatOptions");
+const { Permissions } = await import("../../src/renderer/chat/ChatOptions");
+const { Models } = await import("../../src/renderer/chat/Chooser");
 
 const START: ChatInfo = { tabId: "t", status: "idle", models: [], permissionMode: "", modes: [], commands: [] };
 const labels = (info: Partial<ChatInfo>) => {
   setLanguage("en");
-  const html = renderToStaticMarkup(createElement(ChatOptions, { info: { ...START, ...info }, provider: "opencode" }));
+  const shown = { ...START, ...info };
+  const parts = [
+    createElement(Models, { info: shown }),
+    createElement(Permissions, { info: shown, provider: "opencode" }),
+  ];
+  const html = parts.map((part) => renderToStaticMarkup(part)).join("");
   return [...html.matchAll(/aria-label="([^"]+)"/g)].map(([, label]) => label);
 };
 

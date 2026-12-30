@@ -190,7 +190,11 @@ export class ClaudeReader {
       return [{ id: `${id}:${index}`, type: block.type === "thinking" ? "thinking" : "text", text }];
     });
     if (message.error === "rate_limit") items.push(this.limitItem(message.uuid));
-    return items;
+    if (message.error !== "authentication_failed") return items;
+    // The words come from the program and not from the model.
+    return items.map((item) =>
+      item.type === "text" ? { id: item.id, type: "notice", level: "error", text: item.text, needs: "login" } : item,
+    );
   }
 
   private startTool(block: Block, parentId: string | undefined): ChatItem {

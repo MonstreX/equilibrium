@@ -84,6 +84,11 @@ export class Terminals {
     return Object.fromEntries([...this.sessions].map(([id, session]) => [id, session.state]));
   }
 
+  /** Whether the last command has ended with an error, as far as the shell tells it. */
+  hasFailed(tabId: string): boolean {
+    return (this.sessions.get(tabId)?.marks.exitCode ?? 0) !== 0;
+  }
+
   /** The agent of the tab waits for the user to start it, so whatever runs there is something else. */
   onlyOffers(tabId: string): boolean {
     return this.sessions.get(tabId)?.offered ?? false;

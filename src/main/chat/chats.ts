@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isQueued, mergeItem, timed } from "@shared/chat";
-import { isTaskTool } from "@shared/tasks";
+import { isQueued } from "@shared/chat";
 import { t } from "@shared/texts";
 import type {
   Account,
@@ -14,27 +13,38 @@ import type {
   SideAnswer,
   TabState,
 } from "@shared/types";
+import { isNotInstalled } from "../env/find";
 import { TAB_VARIABLE, type TabProcesses } from "../env/host";
-import type { AgentProcess } from "../env/run";
 import { stopTab } from "../env/stop";
 import type { Store } from "../store";
 import type { AgentEvents, BrowserAccess, ChatAgent, ChatMessage, ChatOptions, ChatProvider } from "./agent";
-import { isReplaced, namedModel } from "./choice";
-import { accountNote, joinTexts, keepAnswer, keepTasks, nameTab, taken, takenNow, withTasks } from "./kept";
-import type { Chat, ChatEvents } from "./opened";
+import { heldIn, hold, letGo, queueOf } from "./held";
+import {
+  accountNote,
+  failNote,
+  follow,
+  joinTexts,
+  keepAnswer,
+  keepTasks,
+  nameTab,
+  saveDraft,
+  taken,
+  takenNow,
+  withoutNeeds,
+  withTasks,
+} from "./kept";
+import { type Chat, type ChatEvents, endOf, firstInfo } from "./opened";
 import { type Loaded, lostNote, Past, withProblem } from "./past";
 import { SavedAsks, type SavedConversation, type Tell } from "./saved";
-import { tabStateOf } from "./tab-state";
+import { Shown } from "./shown";
 
-/** Text grows by a few letters at a time; the window gets it in larger pieces. */
-const BATCH_MS = 40;
 /** Time for an agent to save the conversation and end by itself. */
 const END_MS = 3000;
 
 /** The chats that have been opened since the start of the app, each with an agent process of its own. */
 export class Chats {
   private readonly chats = new Map<string, Promise<Chat>>();
-  private readonly status = new Map<string, TabState>();
+  private readonly shown: Shown;
   /** The last step in the life of an agent; the next one waits for it, see `inTurn`. */
   private readonly steps = new Map<string, Promise<unknown>>();
   private readonly restarts = new Map<string, Promise<void>>();
@@ -54,10 +64,11 @@ export class Chats {
     private readonly browserFor: (tabId: string) => BrowserAccess | undefined = () => undefined,
   ) {
     this.saved = new SavedAsks(jobs);
+    this.shown = new Shown(store, events, (tabId) => this.chats.has(tabId));
   }
 
   states(): Record<string, TabState> {
-    return Object.fromEntries(this.status);
+    return this.shown.states();
   }
 
   provider(id: ProviderId): ChatProvider {
@@ -98,6 +109,7 @@ export class Chats {
     return this.inTurn(tabId, async () => {
       // The chat has moved to a terminal or the app ends; its end gives the text back as a draft.
       if (this.isClosed(tabId)) return;
+      if (this.tab(tabId).switchTo || chat.holding) return hold(chat, [own.id]);
       await this.wake(tabId, chat).catch((error) => {
         // The window puts a message that was refused back into the text field.
         this.drop(tabId, chat, own.id);
@@ -111,31 +123,28 @@ export class Chats {
   private keep(tabId: string, chat: Chat, { id, text, images }: ChatMessage): void {
     const tab = this.tab(tabId);
     chat.unsent.add(id);
-    this.setItem(tabId, chat, { id, type: "user", text, ...(images.length > 0 ? { images } : {}), queued: true });
+    this.shown.setItem(tabId, chat, { id, type: "user", text, ...(images.length > 0 ? { images } : {}), queued: true });
     this.store.update(() => (tab.waiting = [...(tab.waiting ?? []), { id, text }]));
     nameTab(this.store, tab, chat.provider.name, text);
   }
 
   private pass(tabId: string, chat: Chat, message: ChatMessage): void {
     const { id } = message;
-    chat.unsent.delete(id);
+    letGo(chat, [id]);
     // Between two turns the agent rests for a moment, though it has not come to the messages in its queue.
     const others = this.tab(tabId).waiting?.some((other) => other.id !== id && !chat.unsent.has(other.id));
     const resting = chat.info.status === "idle";
     const item = chat.items.find((one) => one.id === id);
-    if (resting && !others && item && isQueued(item)) this.setItem(tabId, chat, takenNow(item));
-    if (resting) this.setInfo(tabId, chat, { status: "working" });
+    if (resting && !others && item && isQueued(item)) this.shown.setItem(tabId, chat, takenNow(item));
+    if (resting) this.shown.setInfo(tabId, chat, { status: "working" });
     chat.agent?.send(message);
   }
 
   private drop(tabId: string, chat: Chat, id: string): void {
     chat.unsent.delete(id);
     taken(this.store, this.tab(tabId), (other) => other === id);
-    this.setItems(
-      tabId,
-      chat,
-      chat.items.filter((item) => item.id !== id),
-    );
+    const rest = chat.items.filter((item) => item.id !== id);
+    this.shown.setItems(tabId, chat, rest);
   }
 
   private isClosed(tabId: string): boolean {
@@ -155,9 +164,7 @@ export class Chats {
 
   /** The tab may have been closed a moment ago. */
   saveDraft(tabId: string, text: string): void {
-    const tab = this.store.state.tabs.find(({ id }) => id === tabId);
-    if (tab?.kind !== "chat" || (tab.draft ?? "") === text) return;
-    this.store.update(() => (tab.draft = text || undefined));
+    saveDraft(this.store, tabId, text);
   }
 
   async interrupt(tabId: string): Promise<void> {
@@ -174,7 +181,7 @@ export class Chats {
     const chat = await this.chat(tabId);
     const item = chat.agent?.answer(itemId, answer);
     if (!item) throw new Error(t().agents.notWaiting);
-    this.setItem(tabId, chat, item);
+    this.shown.setItem(tabId, chat, item);
   }
 
   async configure(tabId: string, options: ChatOptions): Promise<void> {
@@ -186,7 +193,7 @@ export class Chats {
     const inForce = chat.agent ? await chat.agent.configure(options) : options;
     const tab = this.tab(tabId);
     this.store.update(() => Object.assign(tab, inForce));
-    this.setInfo(tabId, chat, inForce);
+    this.shown.setInfo(tabId, chat, inForce);
   }
 
   async report(tabId: string): Promise<ChatReport | null> {
@@ -210,12 +217,62 @@ export class Chats {
       const chat = await this.chat(tabId);
       await this.inTurn(tabId, async () => {
         await this.end(tabId, chat);
-        if (!this.isClosed(tabId)) await this.wake(tabId, chat);
+        await this.goOn(tabId, chat);
       });
     };
     const done = restart().finally(() => this.restarts.delete(tabId));
     this.restarts.set(tabId, done);
     return done;
+  }
+
+  /** Until another one goes on, the agent begins with nothing new. What it has not begun with waits here. */
+  async hold(tabId: string): Promise<void> {
+    const chat = await this.chat(tabId);
+    const { agent } = chat;
+    const ids = queueOf(chat);
+    if (!agent?.takeBack || ids.length === 0) return;
+    chat.holding = true;
+    const back = await agent.takeBack(ids).finally(() => (chat.holding = false));
+    // Whoever has ended it meanwhile has seen to its queue.
+    if (chat.agent === agent) hold(chat, back);
+    await this.release(tabId);
+  }
+
+  /** The agent goes on itself after all, also with what has waited for another one. */
+  async release(tabId: string): Promise<void> {
+    const chat = await this.chats.get(tabId)?.catch(() => undefined);
+    const isFree = () => !this.isClosed(tabId) && !this.tab(tabId).switchTo;
+    if (chat?.held.size && !chat.holding) await this.inTurn(tabId, async () => isFree() && this.goOn(tabId, chat));
+  }
+
+  /** Lets another one go on after `change`. What waits in the queue of the agent is given to that one. */
+  async exchange(tabId: string, change: () => Promise<void>): Promise<void> {
+    const chat = await this.chat(tabId);
+    await this.inTurn(tabId, async () => {
+      if (this.isClosed(tabId)) return;
+      hold(chat, queueOf(chat));
+      await this.end(tabId, chat);
+      try {
+        await change();
+      } finally {
+        await this.goOn(tabId, chat);
+      }
+    });
+  }
+
+  /** The agent works, and gets what has been held. */
+  private async goOn(tabId: string, chat: Chat): Promise<void> {
+    if (this.isClosed(tabId)) return;
+    try {
+      await this.wake(tabId, chat);
+    } catch (error) {
+      letGo(chat, [...chat.held]);
+      this.giveBack(tabId, chat);
+      throw error;
+    }
+    // Somebody else has been chosen meanwhile.
+    if (this.tab(tabId).switchTo) return;
+    for (const { id, text, images = [] } of heldIn(chat)) this.pass(tabId, chat, { id, text, images });
   }
 
   /** Ends the agent with everything it has started. The chat cannot be opened again under this number. */
@@ -225,9 +282,9 @@ export class Chats {
     const finish = async () => {
       const chat = await this.chats.get(tabId)?.catch(() => undefined);
       this.chats.delete(tabId);
-      this.status.delete(tabId);
+      this.shown.forget(tabId);
       if (chat) await this.inTurn(tabId, () => this.end(tabId, chat));
-      this.status.delete(tabId);
+      this.shown.forget(tabId);
     };
     const done = finish();
     this.closed.set(tabId, done);
@@ -270,18 +327,13 @@ export class Chats {
   private async create(tab: ChatTab): Promise<Chat> {
     const provider = this.provider(tab.provider);
     const { env, path } = this.store.project(tab.projectId);
-    const { sessionId, model, effort, permissionMode = "" } = tab;
+    const { sessionId } = tab;
     const saved = sessionId ? withProblem(await provider.load(env, path, sessionId)) : null;
     const past = new Past();
-    const items = saved ? past.begin({ ...saved, items: withTasks(saved.items, tab) }) : [];
-    const { modes } = provider;
-    const info: ChatInfo = {
-      ...{ tabId: tab.id, status: "starting", sessionId, model: namedModel(model), models: [], effort },
-      ...{ permissionMode, modes, commands: [], hasEarlier: past.isLeft },
-    };
+    const items = saved ? past.begin({ ...saved, items: withTasks(withoutNeeds(saved.items), tab) }) : [];
     const chat: Chat = {
-      ...{ provider, items, past, info, saved: saved !== null },
-      ...{ changed: new Set<string>(), unsent: new Set<string>() },
+      ...{ provider, items, past, info: firstInfo(tab, provider, past.isLeft), saved: saved !== null },
+      ...{ changed: new Set<string>(), unsent: new Set<string>(), held: new Set<string>() },
     };
     keepTasks(this.store, tab.id, chat.items);
     // From now on the conversation goes on without it.
@@ -291,21 +343,23 @@ export class Chats {
     // The last run of the app has ended before the agent has taken them.
     this.giveBack(tab.id, chat);
     // The history can be read without the agent, so a failed start is shown in the chat itself.
-    this.inTurn(tab.id, () => this.wake(tab.id, chat)).catch((error: Error) => this.fail(tab.id, chat, error.message));
+    this.inTurn(tab.id, () => this.wake(tab.id, chat)).catch((error: Error) => this.fail(tab.id, chat, error));
     return chat;
   }
 
-  private fail(tabId: string, chat: Chat, text: string): void {
-    this.setItem(tabId, chat, { id: randomUUID(), type: "notice", level: "error", text });
-    this.setInfo(tabId, chat, { status: "error" });
+  private fail(tabId: string, chat: Chat, error: Error): void {
+    const note = failNote(chat.items, error);
+    if (note) this.shown.setItem(tabId, chat, note);
+    this.shown.setInfo(tabId, chat, { status: "error" });
   }
 
   /** Starts the agent if it is not running. */
   private async wake(tabId: string, chat: Chat): Promise<void> {
     if (chat.agent) return;
-    if (chat.info.status !== "starting") this.setInfo(tabId, chat, { status: "starting" });
+    if (chat.info.status !== "starting") this.shown.setInfo(tabId, chat, { status: "starting" });
     await this.start(tabId, chat).catch((error) => {
-      this.setInfo(tabId, chat, { status: "error" });
+      if (isNotInstalled(error)) this.fail(tabId, chat, error);
+      else this.shown.setInfo(tabId, chat, { status: "error" });
       throw error;
     });
   }
@@ -313,11 +367,11 @@ export class Chats {
   private showFound(tabId: string, chat: Chat, found: Loaded | null): void {
     chat.saved = found !== null;
     // An agent that gives the numbers itself has had this conversation.
-    if (!found && chat.provider.givesNumber) this.setItem(tabId, chat, lostNote());
+    if (!found && chat.provider.givesNumber) this.shown.setItem(tabId, chat, lostNote());
     // Before there was nothing to show but the messages for this agent.
     if (!found?.items.length || !chat.items.every(isQueued)) return;
-    this.setItems(tabId, chat, [...chat.past.begin(found), ...chat.items]);
-    this.setInfo(tabId, chat, { hasEarlier: chat.past.isLeft });
+    this.shown.setItems(tabId, chat, [...chat.past.begin(found), ...chat.items]);
+    this.shown.setInfo(tabId, chat, { hasEarlier: chat.past.isLeft });
   }
 
   private async start(tabId: string, chat: Chat): Promise<void> {
@@ -334,7 +388,7 @@ export class Chats {
     let agent: ChatAgent | undefined;
     const account = this.accountOf(tab);
     const note = accountNote(chat.items, chat.account, account);
-    if (note) this.setItem(tabId, chat, note);
+    if (note) this.shown.setItem(tabId, chat, note);
     chat.account = account;
     chat.agent = agent = chat.provider.start(
       {
@@ -342,47 +396,47 @@ export class Chats {
         profile: account?.dir ?? null,
         options: { model, effort, permissionMode },
         vars: { [TAB_VARIABLE]: tabId },
-        started: (process) => this.watch(tabId, chat, process),
+        started: (process) => {
+          if (process.pid) this.jobs.add(tabId, process.pid);
+          chat.ended = endOf(process);
+        },
         browser: this.browserFor(tabId),
         tasks: this.store.state.settings.agentTasks,
       },
       this.agentEvents(tab, chat, account, () => chat.agent === agent),
     );
+    for (const item of chat.items)
+      if (item.type === "notice" && item.needs) this.shown.setItem(tabId, chat, { ...item, needs: undefined });
     // Without a choice the agent decides by its settings and tells it with the first answer.
-    this.setInfo(tabId, chat, { status: "idle", permissionMode: permissionMode ?? "" });
-  }
-
-  private watch(tabId: string, chat: Chat, process: AgentProcess): void {
-    if (process.pid) this.jobs.add(tabId, process.pid);
-    chat.ended = new Promise((resolve) => {
-      process.once("exit", () => resolve());
-      process.once("error", () => resolve());
-    });
+    this.shown.setInfo(tabId, chat, { status: "idle", permissionMode: permissionMode ?? "" });
   }
 
   private agentEvents(tab: ChatTab, chat: Chat, account: Account | undefined, current: () => boolean): AgentEvents {
     const { id: tabId } = tab;
     let told: Partial<ChatInfo> = {};
     return {
-      item: (item, isOld) => chat.past.takes(item) || this.setItem(tabId, chat, item, isOld),
+      item: (item, isOld) =>
+        chat.past.takes(item) || this.shown.setItem(tabId, chat, isOld ? withoutNeeds([item])[0] : item, isOld),
       info: ({ sessionId, ...patch }) => {
         // An agent that is being ended still says a few words; the state belongs to the next one.
         if (!current()) return;
         if (sessionId) this.setSession(tab, chat, sessionId);
-        this.follow(tab, chat, patch, told);
+        follow(this.store, tab, chat, patch, told);
         told = { ...told, ...patch };
-        this.setInfo(tabId, chat, patch);
+        this.shown.setInfo(tabId, chat, patch);
       },
       taken: (itemId) => {
+        // It is meant for the next agent, see `exchange`.
+        if (chat.unsent.has(itemId)) return;
         const item = chat.items.find(({ id }) => id === itemId);
-        if (item && isQueued(item)) this.setItem(tabId, chat, takenNow(item));
+        if (item && isQueued(item)) this.shown.setItem(tabId, chat, takenNow(item));
         taken(this.store, tab, (id) => id === itemId);
       },
       reset: () => {
         // What waits in the queue belongs to the conversation that begins now.
         chat.past.clear();
-        this.setItems(tabId, chat, chat.items.filter(isQueued));
-        this.setInfo(tabId, chat, { hasEarlier: false });
+        this.shown.setItems(tabId, chat, chat.items.filter(isQueued));
+        this.shown.setInfo(tabId, chat, { hasEarlier: false });
       },
       // The tab may already work under another account.
       limits: (limits) => account && this.events.limits(account, limits),
@@ -390,23 +444,10 @@ export class Chats {
         if (!current()) return;
         chat.agent = undefined;
         this.giveBack(tabId, chat);
-        if (problem) this.fail(tabId, chat, problem);
-        else this.setInfo(tabId, chat, { status: "closed" });
+        if (problem) this.fail(tabId, chat, problem instanceof Error ? problem : new Error(problem));
+        else this.shown.setInfo(tabId, chat, { status: "closed" });
       },
     };
-  }
-
-  /** Keeps in the tab what the agent tells about itself. `told` is what it has told before. */
-  private follow(tab: ChatTab, chat: Chat, patch: Partial<ChatInfo>, told: Partial<ChatInfo>): void {
-    const { permissionMode, status, contextPercent: context, model } = patch;
-    if (isReplaced(tab.model, told.model, model)) this.store.update(() => (tab.model = model));
-    // Without a choice the mode comes from the user's settings; a change of it belongs to this conversation.
-    const before = tab.permissionMode ?? told.permissionMode;
-    if (permissionMode && before && permissionMode !== before)
-      this.store.update(() => (tab.permissionMode = permissionMode));
-    if (context !== undefined && context !== tab.context) this.store.update(() => (tab.context = context));
-    // The answer is complete, so the agent had the message that has started it.
-    if (status === "idle") taken(this.store, tab, (id) => !chat.items.some((item) => item.id === id && isQueued(item)));
   }
 
   private async end(tabId: string, chat: Chat): Promise<void> {
@@ -417,7 +458,7 @@ export class Chats {
     await stopTab(this.jobs, tabId);
     this.giveBack(tabId, chat);
     // It has not finished: the app has ended it.
-    this.setInfo(tabId, chat, { status: "closed" }, true);
+    this.shown.setInfo(tabId, chat, { status: "closed" }, true);
   }
 
   /** What the agent has not taken goes back to the text field, so nothing the user has written is lost. */
@@ -429,15 +470,15 @@ export class Chats {
     const kept = tab.waiting?.filter(isKept) ?? [];
     const waiting = tab.waiting?.filter((message) => !isKept(message)) ?? [];
     if (waiting.length === 0) return;
-    const text = waiting.flatMap((message) => message.text || []).join("\n\n");
+    const text = joinTexts(...waiting.map((message) => message.text));
     const isWaiting = ({ id }: ChatItem) => waiting.some((message) => message.id === id);
     const images = chat.items.flatMap((item) => (item.type === "user" && isWaiting(item) && item.images) || []);
     this.store.update(() => (tab.waiting = kept.length > 0 ? kept : undefined));
-    if (chat.items.some(isWaiting)) {
-      const rest = chat.items.filter((item) => !isWaiting(item));
-      this.setItems(tabId, chat, rest);
-      this.takeBack(tabId, { text, images });
-    } else this.store.update(() => (tab.draft = joinTexts(text, tab.draft)));
+    const rest = chat.items.filter((item) => !isWaiting(item));
+    const isShown = rest.length < chat.items.length;
+    if (isShown) this.shown.setItems(tabId, chat, rest);
+    if (isShown) this.takeBack(tabId, { text, images });
+    else this.store.update(() => (tab.draft = joinTexts(text, tab.draft)));
   }
 
   /** The message goes back to the text field. Until the new state comes, the window knows only its own draft. */
@@ -447,13 +488,6 @@ export class Chats {
     this.store.update(() => (tab.draft = joinTexts(message.text, tab.draft)));
   }
 
-  private setItems(tabId: string, chat: Chat, items: ChatItem[]): void {
-    chat.items = items;
-    keepTasks(this.store, tabId, items);
-    chat.changed.clear();
-    this.events.reset(tabId, items, chat.past.isLeft);
-  }
-
   private setSession(tab: ChatTab, chat: Chat, sessionId: string): void {
     if (chat.info.sessionId !== sessionId && chat.info.sessionId) chat.saved = false;
     chat.info.sessionId = sessionId;
@@ -461,37 +495,5 @@ export class Chats {
     this.store.update(() => {
       tab.sessionId = sessionId;
     });
-  }
-
-  private setItem(tabId: string, chat: Chat, item: ChatItem, isOld = false): void {
-    chat.items = mergeItem(chat.items, timed(chat.items, item, isOld ? undefined : Date.now()));
-    if (isTaskTool(item)) keepTasks(this.store, tabId, chat.items);
-    chat.changed.add(item.id);
-    chat.timer ??= setTimeout(() => this.flush(tabId, chat), BATCH_MS);
-  }
-
-  private flush(tabId: string, chat: Chat): void {
-    clearTimeout(chat.timer);
-    chat.timer = undefined;
-    if (chat.changed.size === 0) return;
-    // In the order they have here: the window puts a new item behind those it has got before.
-    for (const item of chat.items) if (chat.changed.has(item.id)) this.events.item(tabId, item);
-    chat.changed.clear();
-  }
-
-  private setInfo(tabId: string, chat: Chat, patch: Partial<ChatInfo>, isCutOff = false): void {
-    // What an agent has started ends with it.
-    Object.assign(chat.info, patch, chat.agent ? {} : { background: undefined });
-    this.flush(tabId, chat);
-    if (!this.chats.has(tabId)) return;
-    this.events.info({ ...chat.info });
-    const state = tabStateOf(chat.info);
-    const before = this.status.get(tabId);
-    if (before === state) return;
-    this.status.set(tabId, state);
-    const worked = before === "working" || before === "attention";
-    // With messages in its queue the agent only takes a breath between two turns.
-    const goesOn = isCutOff || (chat.info.status === "idle" && chat.items.some(isQueued));
-    this.events.state(tabId, state, state === "attention" || (worked && !goesOn));
   }
 }

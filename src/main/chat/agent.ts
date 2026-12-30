@@ -66,13 +66,15 @@ export interface AgentEvents {
   /** The conversation has started anew. */
   reset(): void;
   limits(limits: Pick<Limits, "fiveHour" | "weekly">): void;
-  /** The process has ended; `problem` is set when nobody asked it to. */
-  ended(problem?: string): void;
+  /** The process has ended; `problem` is set when nobody asked it to. An error says more than its words, see `NotInstalled`. */
+  ended(problem?: string | Error): void;
 }
 
 /** One running conversation. The rest of the app does not know which agent is behind it. */
 export interface ChatAgent {
   send(message: ChatMessage): void;
+  /** Gives back those of the messages it has not begun with, and returns their numbers. It will not answer them. */
+  takeBack?(ids: string[]): Promise<string[]>;
   interrupt(): Promise<void>;
   /** Ends one piece of the work in the background; it may be over already. */
   stopWork(id: string): Promise<void>;

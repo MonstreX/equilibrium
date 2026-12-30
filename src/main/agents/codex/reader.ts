@@ -210,6 +210,7 @@ export class CodexReader {
         type: "notice",
         level: "error",
         text: error?.message || t().conversation.interrupted,
+        ...(error?.codexErrorInfo === "unauthorized" ? { needs: "login" } : {}),
       });
     return stopped;
   }

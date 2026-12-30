@@ -22,6 +22,7 @@ describe("CodexReader", () => {
       },
       { id: "t2", status: "failed", items: [user("u2", "more")], error: { message: "The network is gone" } },
       { id: "t3", status: "failed", items: [], error: { message: "", codexErrorInfo: "usageLimitExceeded" } },
+      { id: "t4", status: "failed", items: [], error: { message: "401", codexErrorInfo: "unauthorized" } },
     ]);
     expect(items).toEqual([
       { id: "mine", type: "user", text: "hello" },
@@ -34,6 +35,7 @@ describe("CodexReader", () => {
       { id: "u2", type: "user", text: "more" },
       { id: "t2:end", type: "notice", level: "error", text: "The network is gone" },
       { id: "t3:end", type: "limit", resetsAt: null },
+      { id: "t4:end", type: "notice", level: "error", text: "401", needs: "login" },
     ]);
   });
 

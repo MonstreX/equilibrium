@@ -6,6 +6,7 @@ import { Conversations } from "./Conversations";
 import { Modal } from "./Dialogs";
 import { HandOver } from "./HandOver";
 import { NewSession } from "./NewSession";
+import { isAgentTab, TabSession } from "./TabSession";
 
 const PAGES: SessionPage[] = ["new", "continue"];
 
@@ -27,8 +28,14 @@ function Pages({ session }: { session: SessionWindow }) {
   );
 }
 
+function titleOf({ handOver, tabId }: SessionWindow): string {
+  if (handOver) return t().handOver.title;
+  return tabId ? t().session.ofTab : t().session.title;
+}
+
 function Session({ app, session }: { app: AppState; session: SessionWindow }) {
-  const { page, handOver, ...wanted } = session;
+  const { page, handOver, tabId, ...wanted } = session;
+  const tab = app.tabs.find(({ id }) => id === tabId);
   const content = useRef<HTMLDivElement>(null);
   const isList = handOver === undefined;
   // Every page begins with its first field, also when the user comes back; that of handing over does it itself.
@@ -38,14 +45,15 @@ function Session({ app, session }: { app: AppState; session: SessionWindow }) {
     if (shown) content.current?.querySelector<HTMLElement>(`[data-page="${shown}"] [data-first-focus]`)?.focus();
   }, [shown]);
   return (
-    <Modal title={handOver ? t().handOver.title : t().session.title} look="list" onClose={closeSession}>
+    <Modal title={titleOf(session)} look="list" onClose={closeSession}>
       {/* A chat that wants another conversation has no use for a new one. */}
-      {!handOver && !session.from && <Pages session={session} />}
+      {!handOver && !session.from && !tabId && <Pages session={session} />}
       {/* The list waits as it is while one of its conversations is handed over. */}
       <div ref={content} hidden={!isList}>
         <div data-page={page}>
-          {page === "new" && <NewSession app={app} projectId={session.projectId} onClose={closeSession} />}
-          {page === "continue" && <Conversations app={app} {...wanted} />}
+          {tabId && (isAgentTab(tab) ? <TabSession {...{ app, tab }} onClose={closeSession} /> : t().session.tabGone)}
+          {!tabId && page === "new" && <NewSession app={app} projectId={session.projectId} onClose={closeSession} />}
+          {!tabId && page === "continue" && <Conversations app={app} {...wanted} />}
         </div>
       </div>
       {handOver && (

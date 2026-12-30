@@ -31,7 +31,8 @@ async function askCopy(
   signal: AbortSignal,
 ): Promise<SideAnswer> {
   const { broken, fail } = breaker();
-  const ended = (problem?: string) => fail(new Error(problem || t().agents.ended(provider.name)));
+  const ended = (problem?: string | Error) =>
+    fail(problem instanceof Error ? problem : new Error(problem || t().agents.ended(provider.name)));
   const ignore = () => undefined;
   const agent = provider.start(
     { ...start, resume: true, copy: true, options: {} },

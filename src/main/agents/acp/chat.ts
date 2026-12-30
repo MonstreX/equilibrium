@@ -3,6 +3,7 @@ import { t } from "@shared/texts";
 import type { ChatInfo, ChatItem, ChatReport, ModelUse, PermissionAnswer, SideAnswer } from "@shared/types";
 import { SERVER_NAME } from "../../browser/tools";
 import type { AgentEvents, AgentStart, ChatAgent, ChatMessage, ChatOptions } from "../../chat/agent";
+import { NotInstalled } from "../../env/find";
 import type { Params } from "../rpc";
 import { AcpOptions, type ConfigOption, type Told } from "./options";
 import { AcpReader, type AcpTool, type AcpUpdate, describeAcpTool, resultOf } from "./reader";
@@ -94,7 +95,7 @@ export class AcpAgent implements ChatAgent {
     this.opened.catch((error: Error) => {
       const { server } = this;
       // The process may stay although nobody asks it anything more, and the user has to know now.
-      this.ended(error.message);
+      this.ended(error instanceof NotInstalled ? error : error.message);
       server?.close();
     });
   }
@@ -389,7 +390,7 @@ export class AcpAgent implements ChatAgent {
     this.events.info({ status: this.waiting.size > 0 ? "attention" : turn });
   }
 
-  private ended(errors: string): void {
+  private ended(errors: string | Error): void {
     if (this.isOver) return;
     this.isOver = true;
     this.server = undefined;

@@ -2,6 +2,7 @@ const ESC = "\u001b";
 const MARK = `${ESC}]133;`;
 /** The mark is one of the app; the user may have others in the prompt. */
 const OWN = new RegExp(`;input(?:\\u0007|${ESC}\\\\)$`);
+const EXIT_CODE = /133;D;(-?\d+)/;
 /** Switches of the terminal's modes: alternate screen, mouse, bracketed paste, cursor and others. */
 const MODES = new RegExp(`${ESC}\\[\\?([0-9;]+)([hl])`, "g");
 const LONGEST_MARK = 1000;
@@ -89,6 +90,8 @@ export class MarkScanner {
    * that: another shell may run then.
    */
   takesLines = false;
+  /** Of the last command, once it has ended. cmd does not tell it. */
+  exitCode: number | undefined;
   private rest = "";
   /** The last title was one of an agent that does something. */
   private active = false;
@@ -131,6 +134,10 @@ export class MarkScanner {
     const counts = own || !this.takesLines || letter === "K";
     if (letter === "D" && own) this.takesLines = true;
     if (letter === "C" && counts) this.takesLines = false;
+    if ("CD".includes(letter) && counts) {
+      const [, code] = mark.match(EXIT_CODE) ?? [];
+      this.exitCode = code === undefined ? undefined : Number(code);
+    }
     return counts;
   }
 

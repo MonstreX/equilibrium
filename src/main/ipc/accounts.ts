@@ -34,6 +34,8 @@ export class AccountDesk {
   private readonly working = new Set<string>();
   /** Tabs where the login has not ended yet; later they are ordinary terminals. */
   private readonly logins = new Set<string>();
+  /** Tabs whose login has ended without an error. What the user types there later says nothing about it. */
+  private readonly loggedIn = new Set<string>();
   /** Places for a copy the user has been asked about, by account and project. */
   private readonly backups = new Map<string, string>();
   /** Accounts and projects with a switch under way: two merges of one profile would spoil each other. */
@@ -83,10 +85,12 @@ export class AccountDesk {
     if (state === "working") this.working.add(tabId);
     const tab = this.store.state.tabs.find(({ id }) => id === tabId);
     if (!worked || state !== "idle" || !tab) return;
+    const isLogin = this.logins.delete(tabId);
+    if (isLogin && !this.terminals.hasFailed(tabId)) this.loggedIn.add(tabId);
     this.findLogin(tab).catch((error: Error) => console.error(error.message));
     if (tab.kind !== "terminal") return;
     const account = tab.login || tab.agent ? accountOfTab(this.store.state, tab) : undefined;
-    if (account) this.refresh([account.id], this.logins.delete(tabId));
+    if (account) this.refresh([account.id], isLogin);
   }
 
   /** An agent has answered under an account that is not on the list: the user may have logged in just now. */
@@ -159,13 +163,27 @@ export class AccountDesk {
       switchAccount: async (projectId, accountId, options) => {
         return this.alone(projectId, accountId, () => this.switch(projectId, accountId, options ?? {}));
       },
-      shareAccount: async (projectId, accountId, options) => {
-        const [project, account] = [store.project(projectId), store.account(accountId)];
-        const shared = await this.alone(projectId, accountId, () => this.share(project, account, options?.merge));
-        if (shared.status === "ok") this.refresh([accountId]);
-        return shared;
-      },
+      shareAccount: (projectId, accountId, options) => this.shareWith(projectId, accountId, options?.merge),
     } satisfies Partial<Handlers>;
+  }
+
+  async shareWith(projectId: string, accountId: string, merge?: boolean): Promise<SwitchResult> {
+    const [project, account] = [this.store.project(projectId), this.store.account(accountId)];
+    const shared = await this.alone(projectId, accountId, () => this.share(project, account, merge));
+    if (shared.status === "ok") this.refresh([accountId]);
+    return shared;
+  }
+
+  /** Does `work` after the change that is under way in this project or for this account, and as the only one. */
+  async whenFree(projectId: string, accountId: string, work: () => Promise<void>): Promise<void> {
+    const underWay = () => this.switching.get(accountId) ?? this.switching.get(projectId);
+    while (underWay()) await underWay()?.catch(() => undefined);
+    await this.alone(projectId, accountId, work);
+  }
+
+  /** Changes the account of one tab. Only within `whenFree`. */
+  switchTab(tabId: string, accountId: string): Promise<SwitchResult> {
+    return this.switch(this.store.tab(tabId).projectId, accountId, { tabId });
   }
 
   /** Without an account the agent logs in to its usual profile, which becomes one by that. */
@@ -184,12 +202,13 @@ export class AccountDesk {
     const next = tab.kind === "terminal" ? tab.next : undefined;
     if (!next) throw new Error(t().common.notTerminal);
     const { provider } = next;
+    const over = this.loggedIn.has(tabId) ? { isOver: true } : {};
     const project = store.project(tab.projectId);
     if (!next.accountId) await discoverOnce(store, project.env, [provider]);
     const { state } = store;
     const found = accountOf(state, project, provider) ?? accountsOf(state, project, provider)[0];
     const accountId = next.accountId ?? found?.id;
-    return { ...(await checkAgent(store, project.env, provider, accountId)), accountId };
+    return { ...(await checkAgent(store, project.env, provider, accountId)), accountId, ...over };
   }
 
   private async search(): Promise<{ found: number; skipped: EnvId[] }> {
@@ -211,7 +230,7 @@ export class AccountDesk {
   }
 
   /** One change of accounts at a time for an account and for a project. */
-  private alone(projectId: string, accountId: string, change: () => Promise<SwitchResult>): Promise<SwitchResult> {
+  private alone<T>(projectId: string, accountId: string, change: () => Promise<T>): Promise<T> {
     if (this.switching.has(accountId)) throw new Error(t().accounts.connecting);
     if (this.switching.has(projectId)) throw new Error(t().accounts.switching);
     const changed = change();
@@ -261,7 +280,7 @@ export class AccountDesk {
     }
     const works = (tab: Tab) => {
       if (tab.kind !== "terminal" && tab.kind !== "chat") return false;
-      if (ownAccounts(tab).includes(id)) return true;
+      if (ownAccounts(tab).includes(id) || (tab.kind === "chat" && tab.switchTo?.accountId === id)) return true;
       if (agentOf(tab) === provider && accountFor(store.state, tab, provider)?.id === id) return true;
       // An agent the user has typed goes on under its account also after a switch.
       return this.agentIn(tab.id)?.accountId === id;
@@ -355,7 +374,11 @@ export class AccountDesk {
     const own = this.ownAccount(project, accountId);
     store.update(() => {
       if (!tabId) project.accounts[provider] = accountId;
-      else for (const tab of tabs) this.setOwn(tab, provider, own);
+      for (const tab of tabId ? tabs : []) {
+        this.setOwn(tab, provider, own);
+        // What the chat has waited for is an older choice.
+        if (tab.kind === "chat") delete tab.switchTo;
+      }
     });
     // A tab that fails must not leave the others half switched.
     const prepared = await this.prepare(tabs, project.env);

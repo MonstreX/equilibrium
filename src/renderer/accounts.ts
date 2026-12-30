@@ -1,6 +1,6 @@
 import { accountOf, accountsOf } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
-import type { SwitchResult } from "@shared/api";
+import type { SwitchHow, SwitchResult } from "@shared/api";
 import { distroOf, isWindows } from "@shared/env";
 import { t } from "@shared/texts";
 import type { Account, AppState, EnvId, Project, ProviderId } from "@shared/types";
@@ -57,6 +57,14 @@ async function changeAccount(account: Account, change: (agreed: Agreed) => Promi
 export async function switchAccount(project: Project, account: Account, tabId: string): Promise<void> {
   await changeAccount(account, (agreed) =>
     attempt(project.id, () => bridge.invoke("switchAccount", project.id, account.id, { ...agreed, tabId })),
+  );
+}
+
+/** Lets another account go on with a chat. Without `how` the user is asked if the agent is at work. */
+export async function switchChat(project: Project, tabId: string, account: Account, how?: SwitchHow): Promise<void> {
+  const to = { provider: account.provider, accountId: account.id };
+  await changeAccount(account, (agreed) =>
+    attempt(project.id, () => bridge.invoke("chatSwitch", tabId, to, { ...how, ...agreed })),
   );
 }
 

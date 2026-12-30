@@ -87,7 +87,7 @@ class CodexAgent implements ChatAgent {
   private own: { model?: string; effort?: string } = {};
   private resetsAt: number | null = null;
   private closing = false;
-  private problem: string | undefined;
+  private problem: Error | undefined;
 
   constructor(
     private readonly start: AgentStart,
@@ -99,10 +99,16 @@ class CodexAgent implements ChatAgent {
     this.side = new CodexAside(request);
     this.opened = new Promise((resolve) => (this.settleOpening = resolve));
     this.open().catch((error: Error) => {
-      this.problem = error.message;
+      this.problem = error;
       if (this.server) this.server.close();
       else this.ended("");
     });
+  }
+
+  async takeBack(ids: string[]): Promise<string[]> {
+    const back = this.queue.filter(({ id }) => ids.includes(id));
+    this.queue.splice(0, this.queue.length, ...this.queue.filter((message) => !back.includes(message)));
+    return back.map(({ id }) => id);
   }
 
   send(message: ChatMessage): void {

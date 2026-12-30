@@ -35,6 +35,8 @@ export const core: typeof en = {
     switchingTo: "На этот аккаунт сейчас переключается проект. Дождитесь конца.",
     usedIn: (projects) => `Аккаунт используется в проектах: ${projects}.`,
     closeTabsFirst: (tabs) => `Сначала закройте табы, где открыт этот аккаунт: ${tabs}.`,
+    notSwitched: (tab: string, account: string) =>
+      `Чат «${tab}» продолжается как раньше: переключить его на «${account}» не удалось. Выберите аккаунт ещё раз.`,
     notPrepared: (reason) => `Аккаунты не подготовлены. ${reason}`,
   },
   app: {
@@ -91,7 +93,7 @@ export const core: typeof en = {
   },
   agents: {
     chatWith: (agent) => `Чат ${agent}`,
-    notFound: (name) => `${name} не найден. Установите его и перезапустите приложение.`,
+    notFound: (name) => `${name} не найден. Установите его и попробуйте снова.`,
     ended: (name) => `${name} завершил работу.`,
     codexNotRunning: "Codex не запущен.",
     notStopped: "Codex не смог остановить команду.",

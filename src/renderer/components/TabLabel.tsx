@@ -11,7 +11,6 @@ import { loadStatus, useFiles } from "../files/store";
 import { ask, send, showError, useView } from "../state";
 import { focusTerminal } from "../terminal/focus";
 import { asksToClose, isBusy, stateOfTab } from "../terminal/pane-actions";
-import { AccountItems } from "./AccountItems";
 import { MenuGroup, MenuItem, MenuList } from "./Menu";
 import { TabIcon, tabText } from "./TabIcon";
 import { TabUsage } from "./UsageView";
@@ -105,7 +104,6 @@ export function TabLabel({ project, tab, active }: Props) {
             {t().tabs.rename}
           </MenuItem>
         </MenuGroup>
-        <AccountItems project={project} tab={shown} />
         <MenuGroup>
           <MenuItem icon="close" onSelect={() => closeTab(tab).catch(showError)}>
             {t().words.close}

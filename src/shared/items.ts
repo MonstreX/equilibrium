@@ -47,4 +47,10 @@ export type ChatItem =
   | (Item & { type: "limit"; resetsAt: number | null })
   /** The conversation has gone on under another account. */
   | (Item & { type: "account"; from: string; to: string; at: number })
-  | (Item & { type: "notice"; level: "info" | "error"; text: string });
+  | (Item & {
+      type: "notice";
+      level: "info" | "error";
+      text: string;
+      /** What is missing. Without it no message gets an answer. */
+      needs?: "login" | "install";
+    });

@@ -49,7 +49,7 @@ it("takes an agent by its command and talks to it in a chat", async () => {
 });
 
 it("offers what the agent tells, and nothing it cannot do", async () => {
-  await stage.page.getByRole("combobox", { name: "Model" }).selectOption({ label: "Large" });
+  await stage.choose("Model", "Large");
   await stage.page.getByRole("combobox", { name: "Permissions" }).selectOption({ label: "Plan" });
   await until("the mode", async () => (await active()).permissionMode === "plan");
   await say("again");

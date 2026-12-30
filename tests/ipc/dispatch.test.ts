@@ -79,6 +79,7 @@ describe("createHandlers", () => {
       accounts: { handlers: () => ({}), ownAccount: () => undefined },
       files: { handlers: () => ({}) },
       edits: { handlers: () => ({}) },
+      switches: { handlers: () => ({}) },
       browser: { handlers: () => ({}) },
     } as unknown as Parts;
     const { openTerminal } = createHandlers(parts);
@@ -95,6 +96,7 @@ describe("closing a tab or a pane", () => {
       accounts: { handlers: () => ({}) },
       files: { handlers: () => ({}) },
       edits: { handlers: () => ({}) },
+      switches: { handlers: () => ({}) },
       browser: { handlers: () => ({}) },
     } as unknown as Parts;
     await expect(createHandlers(parts).closeTab("gone")).resolves.toBeUndefined();

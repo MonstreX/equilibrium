@@ -35,6 +35,8 @@ export const core = {
     switchingTo: "A project is being switched to this account. Please wait.",
     usedIn: (projects: string) => `The account is used in projects: ${projects}.`,
     closeTabsFirst: (tabs: string) => `First close the tabs that use this account: ${tabs}.`,
+    notSwitched: (tab: string, account: string) =>
+      `The chat “${tab}” goes on as before: it could not be switched to “${account}”. Choose the account again.`,
     notPrepared: (reason: string) => `The accounts could not be prepared. ${reason}`,
   },
   app: {
@@ -93,7 +95,7 @@ export const core = {
   },
   agents: {
     chatWith: (agent: string) => `${agent} chat`,
-    notFound: (name: string) => `${name} not found. Install it and restart the app.`,
+    notFound: (name: string) => `${name} not found. Install it and try again.`,
     ended: (name: string) => `${name} has ended.`,
     codexNotRunning: "Codex is not running.",
     notStopped: "Codex could not stop the command.",

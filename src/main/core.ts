@@ -18,6 +18,7 @@ import { AccountDesk } from "./ipc/accounts";
 import { firstCommand } from "./ipc/agent-commands";
 import { AgentWatch } from "./ipc/agent-watch";
 import { BrowserDesk } from "./ipc/browser";
+import { ChatSwitch } from "./ipc/chat-switch";
 import { restCommands } from "./ipc/commands";
 import { dispatch } from "./ipc/dispatch";
 import { EditDesk } from "./ipc/edits";
@@ -75,6 +76,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     // The agent works, but it can go on only after the answer of the user.
     send("tabState", { tabId, state: browser.isWaiting(tabId) ? "attention" : state, acted });
     accounts.tabState(tabId, state);
+    switches.tabState(tabId, state);
   };
   const terminals = new Terminals(store, { scripts, run: runDir }, jobs, {
     data: (tabId, data, start) => send("termData", { tabId, data, start }),
@@ -117,6 +119,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
   });
   const agentIn = (tabId: string) => agents.running(tabId);
   const accounts: AccountDesk = new AccountDesk(store, terminals, chats, limits, folders, agentIn, tell);
+  const switches = new ChatSwitch(store, chats, accounts, tell);
   const watcher = new GitWatcher(store, (projectId) => send("gitChanged", { projectId }));
   const files = new FileDesk(store, watcher);
   const edits = new EditDesk(store, new Drafts(join(dataDir, "drafts")));
@@ -130,6 +133,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     listed,
     texts,
     accounts,
+    switches,
     agents,
     folders,
     files,

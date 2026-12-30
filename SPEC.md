@@ -58,9 +58,9 @@ A thin line below the work area; it can be hidden in the settings.
 - **R1.** At the left what belongs to the project: the branch with the number of commits to push and to pull (a click opens git) and
   the number of changed files (a click opens the diff).
 - **R2.** At the right what belongs to the open tab. Chat and terminal: the time of the present or the last work, the folder of the
-  terminal, the account. File: line and column, encoding, line endings, language. The environment stands last: that of the terminal,
+  terminal. File: line and column, encoding, line endings, language. The environment stands last: that of the terminal,
   otherwise that of the project.
-- **R3.** Limits, context and model are not here: they are below the input field, in the tab and in the card of the project.
+- **R3.** Account, limits, context and model are not here: they are below the input field, beside the tabs, in the tab and in the card of the project.
 
 ### Language of the interface
 
@@ -308,6 +308,13 @@ process that was killed.
     this tab; if the user is in another tab then, it opens when they come back. "Cancel" leaves only the login, and so does the end of the
     app. Where the end of the login is not seen, "I have logged in" asks the agent again.
   - A session opens as a chat or in a terminal. The window begins with the last choice in this project, so `Enter` repeats it.
+- **C23. The choice below the input field** shows at the left the accounts of the agent with their limits or what is missing, at the right models and efforts.
+  - Another account takes over with one click while the agent rests. While it works, the user chooses between "After this answer" and "Stop and switch".
+    What waits is named above the input field and can be cancelled. It waits for work in the background, too. The agent begins with nothing
+    new meanwhile: messages in the queue, and those the user writes while it waits, go to the next account, or to this one after "Cancel".
+  - "Log in", "Add an account…" and "Refresh limits" are there; after the login this chat goes on under that account.
+- **C24.** If the agent of a chat is not installed, or its account has lost its login, a card below the conversation says so and offers "How to install" or "Log in". After
+  the login the chat goes on; if the command of the login fails, its tab stays open. An agent without accounts (OpenCode, own ones) says in its own words what it needs.
 - **C15.** After every continuation the number of the conversation is taken from the answer of the agent, not from the app's memory: the agent may
   make a copy with a new number.
 
@@ -317,19 +324,23 @@ process that was killed.
 - **A2.** The agent itself does the login in its usual way in a terminal tab. The app does not read, copy or store passwords or tokens.
 - **A3.** Existing profiles (`~/.claude`, `~/.claude-*`, `~/.codex`, also inside WSL) are connected without a new login.
 - **A4.** A login in Windows and one in a system of WSL are different profiles. The same account may be connected in both.
-- **A5.** The account is chosen for a tab: when it is opened, or later in its menu. Without a choice the tab works under the usual account of the
-  project: the main profile of its environment, or the first one in the list.
-- **A6.** `claude` and `codex` typed by hand in a terminal of the app also run under the account of their tab. Both may work in one project at once.
+- **A5.** The account is chosen for a session: in the window "Session" (C22) when it begins or goes on, and for an open one as in "Changing the
+  account". Without a choice it works under the usual account of the project: the main profile of its environment, or the first one in the list.
+- **A6.** An ordinary terminal has no choice of an account. `claude` and `codex` typed by hand there run under the usual account of the project. Both may
+  work in one project at once.
 - **A7.** Existing profiles go on working outside of the app.
 
 ### Changing the account
 
-1. The menu of the tab lists the accounts with their limits.
-2. If the agent works, the app offers to wait for the end of the answer or to stop now.
+1. In a chat one button below the input field names agent, account, model and effort and opens the choice of them (C23). In a terminal with an agent
+   the button beside the tabs names agent and account; it opens the window "Session" for this terminal, where another agent can get the
+   work by a file, too. The menu of the tab and the status bar have no accounts.
+2. If the agent works, the app offers to wait for the end of the answer (only in a chat) or to stop now.
 3. The processes of the agent of this tab end. Servers and ordinary terminals go on.
 4. The same conversation opens under the new account and goes on from the same place.
 
-When a limit is used up, the chat shows a card "Limit used up until 17:00" with buttons for the other accounts. One click does steps 3 and 4.
+When a limit is used up, the chat shows a card "Limit used up until 17:00" with buttons for the other accounts and what is left of their limits. One click
+does steps 3 and 4.
 
 ### Common conversations
 

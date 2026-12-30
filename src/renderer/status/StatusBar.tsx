@@ -1,4 +1,4 @@
-import { accountOfTab, agentOf, shellEnv } from "@shared/accounts";
+import { shellEnv } from "@shared/accounts";
 import { activePane } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { FileTab, Project, Tab } from "@shared/types";
@@ -53,7 +53,6 @@ function TimePart({ tabId }: { tabId: string }) {
 }
 
 function WorkParts({ tab }: { tab: Extract<Tab, { kind: "chat" | "terminal" }> }) {
-  const account = useView(({ app }) => (app && agentOf(tab) ? accountOfTab(app, tab)?.name : undefined));
   const folder = tab.kind === "terminal" ? tab.cwd : undefined;
   const [start, end] = splitPath(folder ?? "");
   return (
@@ -66,11 +65,6 @@ function WorkParts({ tab }: { tab: Extract<Tab, { kind: "chat" | "terminal" }> }
             <span className="status-bar__name">{start}</span>
             <span>{end}</span>
           </span>
-        </Part>
-      )}
-      {account && (
-        <Part hint={t().usage.account(account)}>
-          <span className="status-bar__name">{account}</span>
         </Part>
       )}
     </>

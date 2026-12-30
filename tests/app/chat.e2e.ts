@@ -249,10 +249,12 @@ it("offers files and commands and takes a picture", async () => {
 });
 
 it("changes the model and the permissions", async () => {
-  await page.getByRole("combobox", { name: "Effort" }).selectOption("high");
-  await page.getByRole("combobox", { name: "Model" }).selectOption("Small fake");
-  // This model has no levels.
-  await page.getByRole("combobox", { name: "Effort" }).waitFor({ state: "detached" });
+  await stage.choose("Effort", "high");
+  const list = await stage.chooser();
+  await list.getByRole("group", { name: "Model" }).getByRole("button", { name: "Small fake" }).click();
+  // This model has no levels, and the list stays open for a choice of them.
+  await list.getByRole("group", { name: "Effort" }).waitFor({ state: "detached" });
+  await page.keyboard.press("Escape");
   await page.getByRole("combobox", { name: "Permissions" }).selectOption("Plan");
   await until("the choice is saved", async () => {
     const tab = await chatTab();
@@ -266,7 +268,8 @@ it("goes on under another account after the limit", async () => {
   await page.locator(".project .usage__percent--full", { hasText: "100%" }).waitFor();
   await idle();
   await stage.shot("chat-limit");
-  await button("Continue as “acc2”").click();
+  // The button also tells what is left of the limits.
+  await page.getByRole("button", { name: /^Continue as “acc2”.*12%/ }).click();
   await page.locator('.project .usage[title^="Account: acc2"]').waitFor();
   const note = page.getByRole("log").locator(".remark--account");
   await note.getByText(/^Account switched from “.+” to “acc2”, \d.*\. The session is the same\.$/).waitFor();
@@ -387,29 +390,30 @@ it("opens a past conversation with /resume in the place of an unused chat", asyn
   await page.locator(".info__line", { hasText: /^Model\s*Fake 7.1$/ }).waitFor();
   await page.locator(".info__line", { hasText: /^Effort\s*medium$/ }).waitFor();
   await page.locator(".info__line", { hasText: /^Permissions\s*Ask permissions$/ }).waitFor();
-  const chosen = (name: string) =>
-    page
-      .getByRole("combobox", { name, exact: true })
-      .evaluate((list) => (list as HTMLSelectElement).selectedOptions[0].text);
+  const permissions = page.getByRole("combobox", { name: "Permissions", exact: true });
+  const mode = await permissions.evaluate((list) => (list as HTMLSelectElement).selectedOptions[0].text);
+  assert.equal(mode, "Ask permissions");
+  // The button names all that is in force without a click.
+  await button("Agent, account and model: Claude, Main, Fake 7.1, medium").waitFor();
+  const list = await stage.chooser();
+  const chosen = (name: string) => list.getByRole("group", { name, exact: true }).locator("[aria-current]").innerText();
   // The star marks what the agent takes without a choice.
-  await until("the marks", async () => (await chosen("Effort")) === "medium★");
-  assert.equal(await chosen("Model"), "Fake 7.1★");
-  assert.equal(await page.locator("option", { hasText: "★" }).count(), 2);
-  assert.equal(await chosen("Permissions"), "Ask permissions");
-  // The closed list shows the star too: yellow, and well apart from the word.
-  const effort = page.getByRole("combobox", { name: "Effort", exact: true });
-  const [word, star] = [effort.locator("button .composer__chosen"), effort.locator("button .composer__default")];
-  const [left, right] = [await word.boundingBox(), await star.boundingBox()];
-  assert(left && right);
-  expect(right.x - left.x - left.width).toBeGreaterThan(5);
-  const colour = (part: typeof star) => part.evaluate((element) => getComputedStyle(element).color);
-  assert.notEqual(await colour(star), await colour(word));
-  await effort.click();
-  await page.locator("option:visible", { hasText: "★" }).waitFor();
+  await until("the marks", async () => (await chosen("Effort")).trim() === "medium★");
+  assert.equal((await chosen("Model")).trim(), "Fake 7.1★");
+  assert.equal(await list.getByText("★").count(), 2);
+  // It is yellow, and well apart from the word.
+  const star = list.getByRole("group", { name: "Effort" }).locator(".composer__default");
+  const colours = await star.evaluate((element) =>
+    [element, element.parentElement as Element].map((one) => getComputedStyle(one).color),
+  );
+  assert.notEqual(colours[0], colours[1]);
+  expect(
+    await star.evaluate((element) => Number.parseFloat(getComputedStyle(element).marginInlineStart)),
+  ).toBeGreaterThan(5);
   await stage.shot("chat-efforts");
   // Esc closes the list and leaves the panel over it.
   await page.keyboard.press("Escape");
-  await until("the closed list", async () => (await page.locator("select:open").count()) === 0);
+  await until("the closed list", async () => (await page.locator(".chooser:popover-open").count()) === 0);
   assert.equal(await page.locator(".info").count(), 1);
   await stage.shot("chat-names");
   await say("/resume hello");

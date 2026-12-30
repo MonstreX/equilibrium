@@ -1,13 +1,24 @@
+import { accountFor } from "@shared/accounts";
 import { isInBar } from "@shared/panes";
 import type { AgentCheck, LoginResult, SessionView } from "@shared/session-choice";
-import type { Project, TerminalTab } from "@shared/types";
+import type { Account, Project, Tab, TabState, TerminalTab } from "@shared/types";
+import { switchAccount, switchChat } from "./accounts";
 import type { Worker } from "./choices";
 import { openNew } from "./sessions";
 import { bridge, useView } from "./state";
 
-/** Opens the login of an agent in a tab. The session opens in its place as soon as the agent is logged in. */
-export async function loginFor(project: Project, { provider, account }: Worker, view: SessionView): Promise<void> {
-  await bridge.invoke("loginFor", project.id, { provider, ...(account ? { accountId: account.id } : {}), view });
+/**
+ * Opens the login of an agent in a tab. As soon as the agent is logged in, a session opens in its place, or the tab
+ * `tabId` goes on under this account.
+ */
+export async function loginFor(
+  project: Project,
+  { provider, account }: Worker,
+  view: SessionView,
+  tabId?: string,
+): Promise<void> {
+  const next = { provider, ...(account ? { accountId: account.id } : {}), view, ...(tabId ? { tabId } : {}) };
+  await bridge.invoke("loginFor", project.id, next);
 }
 
 /** The tab with a login that still has a session to open. */
@@ -21,6 +32,29 @@ function isShown({ id, projectId }: TerminalTab): boolean {
   return app?.activeProjectId === projectId && app.activeTabs[projectId] === id;
 }
 
+/** Whether a tab waits for this login. It has one already, but maybe one that nobody accepts any more. */
+function isForTab(tabId: string): boolean {
+  const asked = loginIn(tabId)?.next?.tabId;
+  return asked !== undefined && useView.getState().app?.tabs.some(({ id }) => id === asked) === true;
+}
+
+const WORKS: (TabState | undefined)[] = ["working", "attention", "background"];
+
+/** The tab that has waited for the login goes on. */
+async function goOnIn(project: Project, asked: Tab, account: Account | undefined, login: TerminalTab): Promise<void> {
+  const { app, tabStates } = useView.getState();
+  if (!app || (asked.kind !== "chat" && asked.kind !== "terminal")) return;
+  await bridge.invoke("setActiveTab", project.id, asked.id);
+  if (asked.kind === "chat") {
+    // Also under the same account: an agent that has started without a login does not look for one again.
+    if (account) await switchChat(project, asked.id, account, { later: true });
+    // Nothing can wait for its end without an account on the list, and nothing is cut off without a word.
+    else if (!WORKS.includes(tabStates[asked.id])) await bridge.invoke("chatRestart", asked.id);
+  } else if (account && accountFor(app, asked, account.provider)?.id !== account.id)
+    await switchAccount(project, account, asked.id);
+  await bridge.invoke(login.panes ? "forgetNext" : "closeTab", login.id);
+}
+
 async function openNext(tabId: string, { accountId }: LoginResult): Promise<void> {
   const { app } = useView.getState();
   const tab = loginIn(tabId);
@@ -30,6 +64,11 @@ async function openNext(tabId: string, { accountId }: LoginResult): Promise<void
   const isWanted = () => loginIn(tabId) !== undefined && isShown(tab);
   if (!isWanted()) return;
   const account = app.accounts.find(({ id }) => id === accountId);
+  const { tabId: askedId } = tab.next;
+  const asked = app.tabs.find(({ id }) => id === askedId);
+  if (asked) return goOnIn(project, asked, account, tab);
+  // It was closed meanwhile, so nothing is left to go on with.
+  if (askedId) return void (await bridge.invoke("forgetNext", tabId));
   const order = app.tabs.filter((one) => one.projectId === project.id && isInBar(one)).map(({ id }) => id);
   const opened = await openNew(project, { provider: tab.next.provider, account, view: tab.next.view }, isWanted);
   if (!opened && !isWanted()) return;
@@ -46,6 +85,8 @@ async function openNext(tabId: string, { accountId }: LoginResult): Promise<void
 interface Question {
   /** The login may have ended while the agent was being asked. */
   isOnceMore: boolean;
+  /** The user says that it is done. */
+  isSaid: boolean;
   answer: Promise<AgentCheck | undefined>;
 }
 
@@ -55,11 +96,14 @@ const questions = new Map<string, Question>();
 async function askAgent(tabId: string, question: Omit<Question, "answer">): Promise<AgentCheck | undefined> {
   try {
     let result: LoginResult;
+    let isDone: boolean;
     do {
       question.isOnceMore = false;
       result = await bridge.invoke("checkLogin", tabId);
-    } while (result.state !== "ready" && question.isOnceMore && loginIn(tabId));
-    if (result.state === "ready") await openNext(tabId, result);
+      // The agent may still tell of the old one before the command has ended.
+      isDone = result.state === "ready" && (result.isOver || question.isSaid || !isForTab(tabId));
+    } while (!isDone && question.isOnceMore && loginIn(tabId));
+    if (isDone) await openNext(tabId, result);
     return result;
   } catch (error) {
     // The user has cancelled meanwhile or closed the tab.
@@ -71,13 +115,14 @@ async function askAgent(tabId: string, question: Omit<Question, "answer">): Prom
 }
 
 /** Asks the agent whether it is logged in, and opens the session then. */
-export function goOnAfterLogin(tabId: string): Promise<AgentCheck | undefined> {
+export function goOnAfterLogin(tabId: string, isSaid = false): Promise<AgentCheck | undefined> {
   const known = questions.get(tabId);
   if (known) {
     known.isOnceMore = true;
+    known.isSaid ||= isSaid;
     return known.answer;
   }
-  const question = { isOnceMore: false, answer: Promise.resolve<AgentCheck | undefined>(undefined) };
+  const question = { isOnceMore: false, isSaid, answer: Promise.resolve<AgentCheck | undefined>(undefined) };
   questions.set(tabId, question);
   question.answer = askAgent(tabId, question);
   return question.answer;

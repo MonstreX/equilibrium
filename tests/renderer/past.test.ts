@@ -31,7 +31,9 @@ it("changes the account only where the conversation is open under another one", 
   const opened = ["shareAccount", "openChat"];
   expect(await goOnIn({ kind: "chat", provider: "claude", accountId: "work" })).toEqual(opened);
   invoke.mockClear();
-  expect(await goOnIn({ kind: "chat", provider: "claude" })).toEqual([...opened, "switchAccount"]);
+  expect(await goOnIn({ kind: "chat", provider: "claude" })).toEqual([...opened, "chatSwitch"]);
+  // An answer is not cut off without a word, and what waits in the queue goes along.
+  expect(invoke.mock.lastCall?.at(-1)).toEqual({ later: true });
   invoke.mockClear();
   const agent = { provider: "claude", sessionId: "s" };
   expect(await goOnIn({ kind: "terminal", agent })).toEqual([...opened, "switchAccount"]);

@@ -7,6 +7,8 @@ interface Props {
   label: string;
   icon: ReactNode;
   className?: string;
+  /** The class of the list. */
+  look?: string;
   /** The list, for a place that opens it as well, see `showPopover`. */
   listRef?: Ref<HTMLDivElement>;
   /** Rendered only while the menu is open. */
@@ -14,14 +16,14 @@ interface Props {
 }
 
 /** A button with a drop-down. The browser closes it on Esc and on a click outside. */
-export function Menu({ label, icon, className = "icon-button", listRef, children }: Props) {
+export function Menu({ label, icon, className = "icon-button", look, listRef, children }: Props) {
   const id = useId();
   return (
     <>
       <button type="button" className={className} aria-label={label} title={label} popoverTarget={id}>
         {icon}
       </button>
-      <MenuList id={id} ref={listRef}>
+      <MenuList id={id} ref={listRef} className={look}>
         {children}
       </MenuList>
     </>
@@ -69,7 +71,7 @@ function ItemIcon({ icon }: { icon: IconName | ReactNode }) {
 }
 
 /** The menu with everything it stands in. */
-function closeMenu(item: HTMLElement): void {
+export function closeMenu(item: HTMLElement): void {
   const outer = item.parentElement?.closest<HTMLElement>("[popover]");
   if (!outer) return;
   closeMenu(outer);

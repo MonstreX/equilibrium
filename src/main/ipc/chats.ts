@@ -148,8 +148,10 @@ export class ChatDesk {
     const chat = store.tab(tabId);
     if (chat.kind !== "chat") throw new Error(t().common.notChat);
     await this.chats.close(tabId);
-    const { projectId, title, renamed, titled, provider, model, effort, permissionMode, accountId, context } = chat;
+    const { projectId, title, renamed, titled, provider, model, effort, permissionMode, context } = chat;
     const project = store.project(projectId);
+    // The user has chosen another account already, and here is the end of the answer it has waited for.
+    const accountId = chat.switchTo ? this.ownAccount(project, provider, chat.switchTo.accountId) : chat.accountId;
     const tab: TerminalTab = {
       id: randomUUID(),
       projectId,

@@ -1,9 +1,9 @@
 import type { AgentCheck } from "@shared/session-choice";
-import type { EnvId, ProviderId } from "@shared/types";
+import type { EnvId, Project, ProviderId } from "@shared/types";
 import { useEffect } from "react";
 import { create } from "zustand";
 import type { Worker } from "./choices";
-import { bridge } from "./state";
+import { bridge, send } from "./state";
 
 /** A login that works seldom ends, and asking starts the agent. Everything else is asked anew every time. */
 const FRESH_MS = 5 * 60_000;
@@ -49,4 +49,14 @@ export function useRenewedChecks(env: EnvId, workers: Worker[]): void {
   useEffect(() => {
     for (const asked of JSON.parse(all) as Asked[]) renew(env, asked);
   }, [env, all]);
+}
+
+/** The states of these workers in a project, renewed now. The limits of their accounts are brought up to date, too. */
+export function useStates(project: Project, workers: Worker[]): (worker: Worker) => AgentCheck | undefined {
+  useRenewedChecks(project.env, workers);
+  const ids = workers.flatMap(({ account }) => account?.id ?? []).join(" ");
+  useEffect(() => {
+    if (ids) send("refreshLimits", ids.split(" "));
+  }, [ids]);
+  return useChecks(project.env);
 }

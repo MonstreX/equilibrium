@@ -96,6 +96,14 @@ describe("ClaudeReader", () => {
     expect(reader.read(answer("m2", [], { error: "rate_limit", uuid: "u3" }))).toEqual([again]);
   });
 
+  it("tells that the login is missing", () => {
+    const words = "Invalid API key · Please run /login";
+    const told = answer("m", [{ type: "text", text: words }], { error: "authentication_failed" });
+    expect(new ClaudeReader().read(told)).toEqual([
+      { id: "m:0", type: "notice", level: "error", text: words, needs: "login" },
+    ]);
+  });
+
   it("does not repeat a message the window has already shown", () => {
     expect(new ClaudeReader().read(user("u1", "hello"))).toEqual([]);
   });

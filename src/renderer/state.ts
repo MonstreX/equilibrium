@@ -39,6 +39,8 @@ export type SessionPage = "new" | "continue";
 /** The window in which a session with an agent begins or goes on. */
 export interface SessionWindow extends PastConversations {
   page: SessionPage;
+  /** The terminal whose agent or account is to be changed, in the place of the pages. */
+  tabId?: string;
   /** The conversation that is being handed over, and to whom if the user has chosen it already. */
   handOver?: { past: PastConversation; to?: Pick<SessionChoice, "provider" | "accountId"> };
 }

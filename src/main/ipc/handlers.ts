@@ -22,6 +22,7 @@ import type { AccountDesk } from "./accounts";
 import { checkAgent } from "./agent-checks";
 import type { AgentWatch } from "./agent-watch";
 import type { BrowserDesk } from "./browser";
+import type { ChatSwitch } from "./chat-switch";
 import { ChatDesk, showOpen } from "./chats";
 import { openCommand, runCommand } from "./commands";
 import type { CoreHandlers } from "./dispatch";
@@ -72,6 +73,7 @@ export interface Parts {
   listed: Listed;
   texts: Texts;
   accounts: AccountDesk;
+  switches: ChatSwitch;
   agents: AgentWatch;
   folders: TabFolders;
   files: FileDesk;
@@ -259,6 +261,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
   const talk = new ChatDesk(store, chats, terminals, agents, accounts, tell, inactive).handlers();
   return {
     ...accounts.handlers(),
+    ...parts.switches.handlers(),
     ...talk,
     ...savedHandlers(parts),
     ...userWrites(parts, talk),

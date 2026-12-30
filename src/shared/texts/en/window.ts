@@ -78,8 +78,6 @@ export const window = {
     findsAll: "For all agents at once",
     needTerminal: "You log in in the terminal of a project. Add a project first.",
     agent: "Agent",
-    ofTab: "Tab account",
-    refreshLimits: "Refresh limits",
   },
   switching: {
     busyTitle: "The agent is still at work",
@@ -124,6 +122,12 @@ export const window = {
     handOverTo: "Hand over to another agent",
     showTab: "Show the tab",
     back: "Back",
+    ofTab: "Agent and account of this terminal",
+    tabGone: "This terminal is closed.",
+    byHand: "This agent was started in the terminal by hand. End it there to choose another one here.",
+    change: "Switch",
+    sameSession: "The same conversation goes on under another account, nothing is lost.",
+    byFile: "Another agent gets the work by a file in a new tab. This conversation stays as it is.",
     states: {
       ready: "ready",
       checking: "checking…",
@@ -134,6 +138,15 @@ export const window = {
       limit: "limit reached",
       limitUntil: (time: string) => `limit reached until ${time}`,
     },
+  },
+  chooser: {
+    label: "Agent, account and model",
+    refreshLimits: "Refresh limits",
+    stillWorks: (account: string) => `The agent is still at work. When is “${account}” to go on?`,
+    later: "After this answer",
+    next: (who: string) => `When the agent has finished, ${who} goes on. New messages wait until then.`,
+    afterLogin: "After the login this conversation goes on. Then send the message again.",
+    afterInstall: "If it is not found after the installation, restart the app.",
   },
   handOver: {
     title: "Hand the work over",

@@ -2,8 +2,11 @@ import { randomUUID } from "node:crypto";
 import { isQueued } from "@shared/chat";
 import { allTasks, SAVED_TASKS, savedTasks } from "@shared/tasks";
 import { isChatName } from "@shared/texts/names";
-import type { Account, ChatItem, ChatTab } from "@shared/types";
+import type { Account, ChatInfo, ChatItem, ChatTab } from "@shared/types";
+import { isNotInstalled } from "../env/find";
 import type { Store } from "../store";
+import { isReplaced } from "./choice";
+import type { Chat } from "./opened";
 
 /** Until the user names the tab, it is called by the first message. */
 export function nameTab(store: Store, tab: ChatTab, agentName: string, text: string): void {
@@ -57,10 +60,45 @@ export function taken(store: Store, tab: ChatTab, isTaken: (messageId: string) =
   store.update(() => (tab.waiting = tab.waiting?.filter(({ id }) => !isTaken(id))));
 }
 
+/** Keeps in the tab what the agent tells about itself. `told` is what it has told before. */
+export function follow(
+  store: Store,
+  tab: ChatTab,
+  chat: Chat,
+  patch: Partial<ChatInfo>,
+  told: Partial<ChatInfo>,
+): void {
+  const { permissionMode, status, contextPercent: context, model } = patch;
+  if (isReplaced(tab.model, told.model, model)) store.update(() => (tab.model = model));
+  // Without a choice the mode comes from the user's settings; a change of it belongs to this conversation.
+  const before = tab.permissionMode ?? told.permissionMode;
+  if (permissionMode && before && permissionMode !== before) store.update(() => (tab.permissionMode = permissionMode));
+  if (context !== undefined && context !== tab.context) store.update(() => (tab.context = context));
+  // The answer is complete, so the agent had the message that has started it.
+  if (status === "idle") taken(store, tab, (id) => !chat.items.some((item) => item.id === id && isQueued(item)));
+}
+
+/** What was missing may be there now: the next message will show it. */
+export const withoutNeeds = (items: ChatItem[]): ChatItem[] =>
+  items.map((item) => (item.type === "notice" && item.needs ? { ...item, needs: undefined } : item));
+
+/** Why an agent does not work, unless this stands there already: another try may fail in the same way. */
+export function failNote(items: ChatItem[], error: Error): ChatItem | undefined {
+  const needs = isNotInstalled(error) ? "install" : undefined;
+  const last = items.findLast((item) => !isQueued(item));
+  if (needs && last?.type === "notice" && last.needs === needs) return undefined;
+  return { id: randomUUID(), type: "notice", level: "error", text: error.message, needs };
+}
+
 /** The tab may be gone. */
 function chatTab(store: Store, tabId: string): ChatTab | undefined {
   const tab = store.state.tabs.find(({ id }) => id === tabId);
   return tab?.kind === "chat" ? tab : undefined;
+}
+
+export function saveDraft(store: Store, tabId: string, text: string): void {
+  const tab = chatTab(store, tabId);
+  if (tab && (tab.draft ?? "") !== text) store.update(() => (tab.draft = text || undefined));
 }
 
 export function closeTasks(store: Store, tabId: string): void {

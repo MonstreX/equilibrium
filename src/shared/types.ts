@@ -2,7 +2,7 @@ import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
 import type { ProjectGroup } from "./groups";
-import type { PastUse, Recent, SessionChoice } from "./session-choice";
+import type { AfterLogin, PastUse, Recent, SessionWorker } from "./session-choice";
 import type { UpdatePeriod } from "./updates";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
@@ -127,8 +127,8 @@ export interface TerminalTab extends WorkTab {
   agentEnded?: boolean;
   /** Set when the tab was opened to log in to its account. */
   login?: boolean;
-  /** The session that opens in the place of this tab after the login. */
-  next?: SessionChoice;
+  /** The session that opens in the place of this tab after the login, or the tab that goes on then. */
+  next?: AfterLogin;
   /** The saved command of the project the tab is for. It starts only when the user asks for it. */
   commandId?: string;
   /** This terminal is a pane of another tab. */
@@ -166,6 +166,8 @@ export interface ChatTab extends WorkTab {
   model?: string;
   effort?: string;
   permissionMode?: string;
+  /** Who goes on with the conversation as soon as the agent has finished. */
+  switchTo?: SessionWorker;
   /** Text the user has typed but not sent yet. */
   draft?: string;
   /** Messages the agent has not taken yet. They are not in its files, so its end would lose them. */

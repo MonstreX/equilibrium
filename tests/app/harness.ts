@@ -300,6 +300,22 @@ export class Stage {
     });
   }
 
+  /** Opens the choice of the account and the model below the input field of a chat. */
+  async chooser(): Promise<Locator> {
+    await this.page.getByRole("button", { name: /^Agent, account and model/ }).click();
+    const list = this.page.locator(".chooser:popover-open");
+    await list.waitFor();
+    return list;
+  }
+
+  /** Chooses in it and closes it: `part` is "Model" or "Effort". */
+  async choose(part: string, name: string | RegExp): Promise<void> {
+    const list = await this.chooser();
+    await list.getByRole("group", { name: part }).getByRole("button", { name }).click();
+    await this.page.keyboard.press("Escape");
+    await list.waitFor({ state: "detached" });
+  }
+
   /** The input field if the shell waits for a command, otherwise the program in the terminal. */
   async focusTerminal(): Promise<void> {
     const view = this.page.locator(".terminal-view--current:not([hidden])");

@@ -88,6 +88,63 @@ it("says nothing about a check that the user has cancelled, but about any other 
   expect(await goOnAfterLogin("login")).toBeUndefined();
 });
 
+it("goes on in the chat that has asked for the login, under the account of the login", async () => {
+  const chat = { id: "chat", projectId: "p", kind: "chat", title: "c", provider: "claude" } as Tab;
+  show("login", { next: { ...next, accountId: "work", tabId: "chat" } });
+  useView.setState(({ app }) => ({ app: app && { ...app, tabs: [...app.tabs, chat] } }));
+  answers({ state: "ready", accountId: "work", isOver: true });
+  await goOnAfterLogin("login");
+  expect(invoke.mock.calls.slice(1)).toEqual([
+    ["setActiveTab", "p", "chat"],
+    ["chatSwitch", "chat", { provider: "claude", accountId: "work" }, { later: true }],
+    ["closeTab", "login"],
+  ]);
+
+  // Its agent has started without a login, and does not look for one again by itself.
+  invoke.mockClear();
+  answers({ state: "ready", accountId: "main", isOver: true });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin", "setActiveTab", "chatSwitch", "closeTab"]);
+
+  // The login has made no account that the app could find.
+  invoke.mockClear();
+  answers({ state: "ready", isOver: true });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin", "setActiveTab", "chatRestart", "closeTab"]);
+  invoke.mockClear();
+  useView.setState({ tabStates: { chat: "background" } });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin", "setActiveTab", "closeTab"]);
+  useView.setState({ tabStates: {} });
+});
+
+it("does not take the lost login of a chat for the new one", async () => {
+  const chat = { id: "chat", projectId: "p", kind: "chat", title: "c", provider: "claude" } as Tab;
+  show("login", { next: { ...next, tabId: "chat" } });
+  useView.setState(({ app }) => ({ app: app && { ...app, tabs: [...app.tabs, chat] } }));
+  answers({ state: "ready", accountId: "main" });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin"]);
+  // The user may know better.
+  await goOnAfterLogin("login", true);
+  expect(called()).toContain("chatSwitch");
+
+  // The command has begun and ended while the agent was being asked about the old login.
+  invoke.mockClear();
+  answers({ state: "ready", accountId: "main" }, { state: "ready", accountId: "main", isOver: true });
+  const first = goOnAfterLogin("login");
+  void goOnAfterLogin("login");
+  await first;
+  expect(called()).toEqual(["checkLogin", "checkLogin", "setActiveTab", "chatSwitch", "closeTab"]);
+});
+
+it("keeps the login if the tab that has asked for it is closed", async () => {
+  show("login", { next: { ...next, tabId: "gone" } });
+  answers({ state: "ready", accountId: "main" });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin", "forgetNext"]);
+});
+
 it("closes no tab in which the user works beside the login", async () => {
   show("login", { panes: {} });
   answers({ state: "ready", accountId: "main" });

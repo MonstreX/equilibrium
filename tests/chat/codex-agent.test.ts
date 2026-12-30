@@ -86,6 +86,16 @@ it("keeps the permission profile of the settings, and lets only the user answer"
   expect(calls("turn/start")[1]).not.toHaveProperty("permissions");
 });
 
+it("gives back what it has not begun with, and rests after the answer then", async () => {
+  const agent = begin(false);
+  for (const text of ["one", "two", "three"]) agent.send(message(text));
+  await vi.waitFor(() => expect(calls("turn/start")).toHaveLength(1));
+  expect(await agent.takeBack?.(["one", "two", "three"])).toEqual(["two", "three"]);
+  tell("turn/completed", { threadId: "own", turn: { id: "turn", status: "completed" } });
+  expect(status()).toBe("idle");
+  expect(calls("turn/start")).toHaveLength(1);
+});
+
 it("tells about a request it does not know", async () => {
   begin(false);
   await vi.waitFor(() => expect(calls("thread/start")).toHaveLength(1));

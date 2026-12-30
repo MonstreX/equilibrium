@@ -3,12 +3,22 @@ import type { ProviderId } from "./agents";
 /** The two ways to work with an agent. */
 export type SessionView = "chat" | "terminal";
 
-/** What the user chooses for a new session. */
-export interface SessionChoice {
+/** Who does the work of a session. */
+export interface SessionWorker {
   provider: ProviderId;
   /** Missing for an agent without accounts. */
   accountId?: string;
+}
+
+/** What the user chooses for a new session. */
+export interface SessionChoice extends SessionWorker {
   view: SessionView;
+}
+
+/** What a login is needed for. */
+export interface AfterLogin extends SessionChoice {
+  /** The tab that goes on under this account then, instead of a new session. */
+  tabId?: string;
 }
 
 /** Something the user has opened in a project: a session, a shell that is not the usual one, or a saved command. */
@@ -43,6 +53,8 @@ export interface OpenChat extends Conversation {
 /** What the agent says after a login, and the account it is for: the first login of an agent makes one. */
 export interface LoginResult extends AgentCheck {
   accountId?: string;
+  /** The command of the login had run to its end when the agent was asked, and without an error. */
+  isOver?: boolean;
 }
 
 /** Whether a new session of an agent can begin under an account. */

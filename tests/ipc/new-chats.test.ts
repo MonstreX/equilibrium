@@ -32,7 +32,7 @@ beforeEach(() => {
     chats as unknown as Chats,
     { runFirstCommand: vi.fn() } as unknown as Terminals,
     {} as AgentWatch,
-    { ownAccount: () => undefined },
+    { ownAccount: (_project, wanted) => wanted },
     vi.fn(),
     { bringBack },
   ).handlers();
@@ -51,6 +51,13 @@ it("gives new chats the permissions of the settings, those of each agent", async
   expect(await desk.openChat("p", { provider: "codex" })).toMatchObject({ permissionMode: "readOnly" });
   // An open chat keeps what it has.
   expect(store.state.tabs[0]).toMatchObject({ permissionMode: undefined });
+});
+
+it("moves to a terminal under the account the chat has waited for", async () => {
+  store.state.accounts.push({ id: "work", provider: "claude", env: "win", name: "Work", dir: "w" });
+  const { id } = await desk.openChat("p", { sessionId: "three" });
+  Object.assign(store.tab(id), { switchTo: { provider: "claude", accountId: "work" } });
+  expect(await desk.chatToTerminal(id)).toMatchObject({ kind: "terminal", accountId: "work" });
 });
 
 it("marks a title that comes from a conversation, also when the tab becomes a terminal", async () => {

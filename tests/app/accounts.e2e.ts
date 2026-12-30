@@ -24,8 +24,10 @@ const conversations = (profile: string, { path }: Project) => join(profile, "pro
 const card = () => page.locator(".project", { hasText: project.name }).first();
 /** For the active tab. */
 async function choose(name: string): Promise<void> {
-  await page.locator(".tab-bar__tab--active .tab-label").click({ button: "right" });
-  await page.locator(".account-choice", { hasText: name }).click();
+  await page.getByRole("button", { name: /^Agent and account/ }).click();
+  const window = page.getByRole("dialog", { name: "Agent and account of this terminal" });
+  await window.locator(".worker", { hasText: name }).getByRole("radio").check();
+  await window.getByRole("button", { name: "Switch", exact: true }).click();
 }
 /** The menu beside an item of the menu for a new tab. */
 async function beside(name: string) {
@@ -69,7 +71,7 @@ it("continues the conversation under another account and leaves the other tabs r
   // A project has no accounts of its own to choose from.
   await card().locator(".project__select").click({ button: "right" });
   await page.getByRole("button", { name: "Project commands…" }).waitFor();
-  assert.equal(await page.locator(".account-choice").count(), 0);
+  assert.equal(await page.locator(".menu:popover-open", { hasText: "acc2" }).count(), 0);
   await page.keyboard.press("Escape");
   agent = await stage.newSession("Claude Code", "Terminal", "Main");
   await until("the agent starts", async () => (await text(agent)).includes("profile=[] messages=0"));

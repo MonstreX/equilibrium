@@ -52,6 +52,7 @@ const states: Record<string, TabState> = {};
 const terminals = {
   states: () => states,
   onlyOffers: vi.fn((_tabId: string) => false),
+  hasFailed: vi.fn((_tabId: string) => false),
   runFirstCommand: vi.fn(),
   restart: vi.fn(async () => undefined),
 };
@@ -105,6 +106,72 @@ describe("AccountDesk", () => {
     await expect(desk.handlers().removeAccount(idOf("Main"))).rejects.toThrow("Project");
     await desk.handlers().removeAccount(idOf("acc2"));
     expect(accounts()).toEqual(["Main"]);
+  });
+
+  it("does not take away an account a chat waits for", async () => {
+    const switchTo = { provider: "claude", accountId: idOf("acc2") } as const;
+    store.state.tabs.push({ id: "c", projectId: "p", kind: "chat", title: "Shop", provider: "claude", switchTo });
+    await expect(desk.handlers().removeAccount(idOf("acc2"))).rejects.toThrow("Shop");
+  });
+
+  it("changes the account of a chat after the changes that are under way", async () => {
+    for (const id of ["a", "b"])
+      store.state.tabs.push({ id, projectId: "p", kind: "chat", title: id, provider: "claude" });
+    Object.assign(store.tab("a"), { switchTo: { provider: "claude", accountId: idOf("Main") } });
+    const others = desk.handlers().shareAccount("p", idOf("acc2"), {});
+    let isUnderWay = false;
+    const both = ["a", "b"].map((id) =>
+      desk.whenFree("p", idOf("acc2"), async () => {
+        expect(isUnderWay).toBe(false);
+        isUnderWay = true;
+        expect(await desk.switchTab(id, idOf("acc2"))).toEqual({ status: "ok" });
+        isUnderWay = false;
+      }),
+    );
+    await Promise.all([others, ...both]);
+    // The newer choice counts.
+    expect(store.tab("a")).not.toHaveProperty("switchTo");
+    expect(store.state.tabs).toMatchObject(Array(2).fill({ accountId: idOf("acc2") }));
+  });
+
+  it("believes only the command of the login itself that the login has ended well", async () => {
+    const { loginFor, checkLogin } = desk.handlers();
+    const next = { provider: "claude", accountId: idOf("Main"), view: "chat" } as const;
+    const { id } = await loginFor("p", next);
+    // The shell is ready, but the login has not begun.
+    desk.tabState(id, "idle");
+    expect(await checkLogin(id)).not.toHaveProperty("isOver");
+    const run = (hasFailed: boolean, end: TabState = "idle") => {
+      terminals.hasFailed.mockReturnValueOnce(hasFailed);
+      desk.tabState(id, "working");
+      desk.tabState(id, end);
+      terminals.hasFailed.mockReset().mockReturnValue(false);
+    };
+    // The agent may count its old login as valid, but the new one has failed or was given up.
+    run(true);
+    expect(await checkLogin(id)).not.toHaveProperty("isOver");
+    // Another command, for example `cls`, and the end of the shell.
+    run(false);
+    run(false, "exited");
+    expect(await checkLogin(id)).not.toHaveProperty("isOver");
+    const { id: ended } = await loginFor("p", next);
+    desk.tabState(ended, "working");
+    desk.tabState(ended, "exited");
+    expect(await checkLogin(ended)).not.toHaveProperty("isOver");
+  });
+
+  it("tells whether the command of the login had ended when the agent was asked", async () => {
+    const { loginFor, checkLogin } = desk.handlers();
+    const next = { provider: "claude", accountId: idOf("Main"), view: "chat" } as const;
+    const { id } = await loginFor("p", next);
+    expect(await checkLogin(id)).not.toHaveProperty("isOver");
+    states[id] = "working";
+    desk.tabState(id, "working");
+    const during = checkLogin(id);
+    states[id] = "idle";
+    desk.tabState(id, "idle");
+    expect(await during).not.toHaveProperty("isOver");
+    expect(await checkLogin(id)).toHaveProperty("isOver", true);
   });
 
   it("starts no system of WSL to read limits unless the user asks", async () => {

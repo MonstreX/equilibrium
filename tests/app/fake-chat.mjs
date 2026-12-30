@@ -198,6 +198,20 @@ const actions = {
   slow: async () => {
     for (let i = 0; i < 300 && !interrupted; i++) await wait(100);
   },
+  pause: async () => {
+    await wait(4000);
+    await say("The pause is over.");
+  },
+  account: async () => {
+    if (readFileSync(join(profile, ".credentials.json"), "utf8") !== "refused")
+      return say(`logged in as ${basename(profile)}`);
+    const content = [{ type: "text", text: "Please run /login" }];
+    tell({
+      type: "assistant",
+      error: "authentication_failed",
+      message: { id: randomUUID(), role: "assistant", content },
+    });
+  },
   limit: async () => {
     const window = { utilization: 1, resetsAt: 4_070_908_800 };
     const rate_limit_info = { status: "rejected", resetsAt: window.resetsAt, unifiedWindows: { five_hour: window } };
@@ -317,6 +331,11 @@ const answers = {
     return { response: `aside **${question}** after [${before}]` };
   },
   stop_task: ({ task_id }) => endWork(task_id, "stopped"),
+  cancel_async_message: ({ message_uuid }) => {
+    const index = queue.findIndex(({ uuid }) => uuid === message_uuid);
+    if (index >= 0) queue.splice(index, 1);
+    return { cancelled: index >= 0 };
+  },
   interrupt: () => {
     interrupted = true;
     return { still_queued: [] };

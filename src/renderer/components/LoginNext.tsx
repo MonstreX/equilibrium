@@ -14,7 +14,7 @@ function useLoginCheck(tabId: string) {
   const [isTold, setTold] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const look = useCallback(
-    () => goOnAfterLogin(tabId).then((result) => result && setCheck(result), showError),
+    (isSaid = false) => goOnAfterLogin(tabId, isSaid).then((result) => result && setCheck(result), showError),
     [tabId],
   );
   useEffect(() => {
@@ -26,7 +26,7 @@ function useLoginCheck(tabId: string) {
   const ask = () => {
     setTold(true);
     setAsking(true);
-    void look().finally(() => setAsking(false));
+    void look(true).finally(() => setAsking(false));
   };
   return { check: isTold ? check : undefined, isAsking, ask };
 }

@@ -199,6 +199,7 @@ describe("openTerminal with a conversation", () => {
       store,
       accounts: { handlers: () => ({}), openAgent } as unknown as AccountDesk,
       ...{ files: { handlers: () => ({}) }, edits: { handlers: () => ({}) }, browser: { handlers: () => ({}) } },
+      switches: { handlers: () => ({}) },
     } as unknown as Parts);
   beforeEach(() => openAgent.mockClear());
 

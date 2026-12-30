@@ -76,6 +76,21 @@ describe("TitleScanner", () => {
 });
 
 describe("MarkScanner", () => {
+  it("knows how the last command has ended", () => {
+    const scanner = new MarkScanner();
+    const codeAfter = (data: string) => {
+      scanner.scan(data);
+      return scanner.exitCode;
+    };
+    expect(codeAfter(mark("D;1;5;input"))).toBe(1);
+    // A prompt of the user in it says nothing about the command.
+    expect(codeAfter(`${mark("D")}${mark("D;0")}`)).toBe(1);
+    expect(codeAfter(mark("C;1;input"))).toBeUndefined();
+    // PowerShell after Ctrl+C.
+    expect(codeAfter(mark("D;-1073741510;5;input"))).toBe(-1073741510);
+    expect(codeAfter(`${mark("C;1;input")}${mark("D;0;5;input")}`)).toBe(0);
+  });
+
   it("knows which shell takes lines, also if the user's own prompt has marks", () => {
     const scanner = new MarkScanner();
     const own = `${mark("D")}${mark("A")}mine> ${mark("B")}`;

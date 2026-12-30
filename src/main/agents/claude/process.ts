@@ -21,6 +21,11 @@ export interface SideAsker {
   ): Promise<{ response: string; synthetic?: boolean; unfinished?: boolean } | null>;
 }
 
+/** This one the library has as well without telling of it. `false`: Claude Code has begun with the message. */
+export interface QueueKeeper {
+  cancelAsyncMessage?(uuid: string): Promise<boolean>;
+}
+
 /** How the library starts Claude Code: in the environment of the project and with the profile of the account. */
 export function spawnClaude(
   { env, profile, vars }: Pick<AgentStart, "env" | "profile" | "vars">,

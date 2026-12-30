@@ -1,10 +1,12 @@
 import { accountOfTab, accountsOf } from "@shared/accounts";
 import { isTaskStep } from "@shared/tasks";
 import { t } from "@shared/texts";
-import type { ChatItem, ChatTab, Project } from "@shared/types";
+import type { Account, ChatItem, ChatTab, Project } from "@shared/types";
 import { memo, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { switchAccount } from "../accounts";
+import { switchChat } from "../accounts";
+import { useStates } from "../agent-checks";
 import { Chevron } from "../components/Chevron";
+import { UsageView } from "../components/UsageView";
 import { Icon } from "../icons/Icon";
 import { resetTime } from "../limits";
 import { showError, useLanguage, useSettings, useView } from "../state";
@@ -228,9 +230,17 @@ const limitText = (resetsAt: number | null) =>
 /** One click moves the conversation to an account that still has a limit. */
 function LimitCard({ resetsAt, project, tab }: Live & { resetsAt: number | null }) {
   const app = useView((view) => view.app);
+  const { provider } = tab;
+  const all = app ? accountsOf(app, project, provider) : [];
+  const checkOf = useStates(
+    project,
+    all.map((account) => ({ provider, account })),
+  );
   if (!app) return null;
   const current = accountOfTab(app, tab);
-  const others = accountsOf(app, project, tab.provider).filter((account) => account !== current);
+  // Those that would only ask for a login are in the choice below the input field.
+  const isLoggedOut = (account: Account) => checkOf({ provider, account })?.state === "loggedOut";
+  const others = all.filter((account) => account !== current && !isLoggedOut(account));
   return (
     <section className="ask" aria-label={t().chat.limitReached}>
       <h3 className="ask__title">{limitText(resetsAt)}</h3>
@@ -240,9 +250,10 @@ function LimitCard({ resetsAt, project, tab }: Live & { resetsAt: number | null 
             key={account.id}
             type="button"
             className="button"
-            onClick={() => switchAccount(project, account, tab.id).catch(showError)}
+            onClick={() => switchChat(project, tab.id, account).catch(showError)}
           >
             {t().chat.continueAs(account.name)}
+            <UsageView accountId={account.id} look="line" />
           </button>
         ))}
         {others.length === 0 && <span>{t().chat.noOtherAccounts}</span>}

@@ -1,0 +1,79 @@
+/* Who answers in a chat, and with which model. */
+.chooser {
+  max-inline-size: min(calc(44 * var(--rem)), 100vw - 2 * var(--space-3));
+}
+
+/* It names four things; the lists beside it name one each. */
+.chooser__open {
+  max-inline-size: min(calc(26 * var(--rem)), 100%);
+}
+
+/* As the arrow of a list, see `::picker-icon`. */
+.chooser__arrow {
+  flex: none;
+  font-size: 0.7em;
+}
+
+.chooser__columns {
+  display: grid;
+  grid-template-columns: minmax(calc(17 * var(--rem)), 3fr) minmax(calc(11 * var(--rem)), 2fr);
+  gap: var(--space-2);
+
+  & > * + * {
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--color-border);
+  }
+}
+
+.chooser__worker {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  & > .menu__item {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  & > [aria-pressed="true"] {
+    background: var(--color-active);
+  }
+}
+
+.chooser__when,
+.chat__next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.chooser__when {
+  margin-block-start: var(--space-1);
+  padding: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+
+  & > p {
+    flex: 1 1 calc(14 * var(--rem));
+  }
+}
+
+.chooser__add {
+  padding: var(--space-2);
+}
+
+/* As wide as the input field below it. */
+.chat__next,
+.chat__needs {
+  inline-size: min(calc(56 * var(--rem)), 100% - 2 * var(--space-3));
+  margin: 0 auto var(--space-2);
+}
+
+.chat__next {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > span {
+    flex: 1 1 calc(14 * var(--rem));
+  }
+}

@@ -1,6 +1,6 @@
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { NewProject } from "./new-project";
-import type { AgentCheck, LoginResult, OpenChat, OpenTerminal, SessionChoice } from "./session-choice";
+import type { AfterLogin, AgentCheck, LoginResult, OpenChat, OpenTerminal, SessionWorker } from "./session-choice";
 import type {
   Account,
   AccountStatus,
@@ -41,6 +41,14 @@ export type SwitchResult =
   | { status: "busy" }
   /** Both profiles hold conversations of this project; ask before merging. */
   | { status: "merge"; files: number; links: string[]; backupDir: string };
+
+export interface SwitchHow {
+  /** The answer that is under way may be cut off. */
+  stop?: boolean;
+  /** Waits for its end instead. */
+  later?: boolean;
+  merge?: boolean;
+}
 
 /** Names a saved conversation. */
 export interface SessionRef {
@@ -310,6 +318,10 @@ export interface Api {
   chatConfigure(tabId: string, patch: { model?: string; effort?: string; permissionMode?: string }): void;
   /** Starts the agent of the chat again after it has failed. */
   chatRestart(tabId: string): void;
+  /** Lets another account go on with the conversation. */
+  chatSwitch(tabId: string, to: SessionWorker, how?: SwitchHow): SwitchResult;
+  /** The change that waits for the end of the answer is not wanted any more. */
+  chatStay(tabId: string): void;
   /** What the agent tells about its account and its session, or `null` if it is not running. */
   chatReport(tabId: string): ChatReport | null;
   /** Asks beside the conversation; the agent does not stop its work for it. */
@@ -368,7 +380,7 @@ export interface Api {
   removeAccount(id: string): void;
   loginAccount(id: string, projectId: string): Tab;
   /** Opens a tab for the login that this session needs. */
-  loginFor(projectId: string, next: SessionChoice): Tab;
+  loginFor(projectId: string, next: AfterLogin): Tab;
   checkLogin(tabId: string): LoginResult;
   /** The session is not wanted any more, and the tab is only for the login. */
   forgetNext(tabId: string): void;

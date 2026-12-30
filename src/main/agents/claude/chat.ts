@@ -38,7 +38,7 @@ import { ClaudeBackground } from "./background";
 import { defaultEfforts } from "./defaults";
 import { loadClaude } from "./history";
 import { ClaudeModels } from "./models";
-import { type SettingsReader, type SideAsker, spawnClaude } from "./process";
+import { type QueueKeeper, type SettingsReader, type SideAsker, spawnClaude } from "./process";
 import { claudeCommand } from "./program";
 import { ClaudeReader, QUESTION_TOOL, questionItem } from "./reader";
 import { claudeReport } from "./report";
@@ -241,6 +241,13 @@ class ClaudeAgent implements ChatAgent {
     if (this.turn === "idle") this.interrupted = false;
     this.turn = "working";
     this.inbox.push(toMessage(message));
+  }
+
+  /** What it has begun with stays there, and in older programs everything does. */
+  async takeBack(ids: string[]): Promise<string[]> {
+    const query = this.query as QueueKeeper;
+    const isBack = await Promise.all(ids.map((id) => query.cancelAsyncMessage?.(id).catch(() => false)));
+    return ids.filter((_id, index) => isBack[index]);
   }
 
   async interrupt(): Promise<void> {

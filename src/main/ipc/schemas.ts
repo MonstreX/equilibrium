@@ -62,6 +62,9 @@ const switchOptions = z.strictObject({
   merge: z.boolean().optional(),
   tabId: id.optional(),
 });
+const switchHow = switchOptions.omit({ tabId: true }).extend({ later: z.boolean().optional() });
+const worker = z.strictObject({ provider, accountId: id.optional() });
+const afterLogin = worker.extend({ view: z.enum(["chat", "terminal"]), tabId: id.optional() });
 const image = z.strictObject({
   mediaType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
   base64: z.base64().max(64 * 1024 * 1024),
@@ -286,6 +289,8 @@ export const schemas = {
   chatAnswer: z.tuple([id, z.string().min(1).max(200), answer]),
   chatConfigure: z.tuple([id, chatOptions]),
   chatRestart: z.tuple([id]),
+  chatSwitch: z.union([z.tuple([id, worker]), z.tuple([id, worker, switchHow])]),
+  chatStay: z.tuple([id]),
   chatReport: z.tuple([id]),
   chatAside: z.tuple([
     id,
@@ -356,7 +361,7 @@ export const schemas = {
   updateAccount: z.tuple([id, z.strictObject({ name: accountName })]),
   removeAccount: z.tuple([id]),
   loginAccount: z.tuple([id, id]),
-  loginFor: z.tuple([id, z.strictObject({ provider, accountId: id.optional(), view: z.enum(["chat", "terminal"]) })]),
+  loginFor: z.tuple([id, afterLogin]),
   checkLogin: z.tuple([id]),
   forgetNext: z.tuple([id]),
   accountStatus: z.tuple([id]),

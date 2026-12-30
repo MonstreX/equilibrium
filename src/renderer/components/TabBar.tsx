@@ -1,13 +1,18 @@
+import { accountFor, agentOf } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import { activePane, isInBar } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { Tab } from "@shared/types";
 import { useState } from "react";
+import { Icon } from "../icons/Icon";
 import { startSorting } from "../sorting";
 import { ask, bridge, send, showError, sortTabs, useView } from "../state";
+import { AccountSign } from "./AccountSign";
 import { IconButton } from "./IconButton";
 import { NewTabMenu } from "./NewTabMenu";
+import { ProviderIcon } from "./ProviderIcon";
 import { closeTab, TabLabel } from "./TabLabel";
+import { isAgentTab } from "./TabSession";
 
 export function TabBar({ projectId }: { projectId: string | null }) {
   const app = useView((view) => view.app);
@@ -43,6 +48,7 @@ export function TabBar({ projectId }: { projectId: string | null }) {
       {project && <NewTabMenu project={project} />}
       <span className="tab-bar__space" />
       {active?.kind === "terminal" && <SplitButtons pane={activePane(app?.tabs ?? [], active)} />}
+      {active && <SessionControl tab={activePane(app?.tabs ?? [], active)} />}
       {active && <MoveButton tab={activePane(app?.tabs ?? [], active)} />}
     </nav>
   );
@@ -57,6 +63,31 @@ function SplitButtons({ pane }: { pane: Tab }) {
   return SPLITS.map(({ side, label, icon }) => (
     <IconButton key={side} icon={icon} label={t().tabs[label]} onClick={() => send("splitPane", pane.id, side)} />
   ));
+}
+
+/** Who works in a terminal. A chat has this below its input field, and an ordinary terminal has no agent. */
+function SessionControl({ tab }: { tab: Tab }) {
+  // The user may have started another one there by hand, or ended the agent: then only a shell is left.
+  const provider = isAgentTab(tab) ? agentOf(tab) : undefined;
+  const account = useView(({ app }) =>
+    app && provider && isAgentTab(tab) ? accountFor(app, tab, provider) : undefined,
+  );
+  if (!provider || !isAgentTab(tab)) return null;
+  const words = [aboutAgent(provider).name, account?.name].filter(Boolean).join(", ");
+  const label = `${t().session.worker}: ${words}`;
+  return (
+    <button
+      type="button"
+      className="tab-bar__button"
+      aria-label={label}
+      title={tab.running ? t().session.byHand : label}
+      disabled={tab.running !== undefined}
+      onClick={() => useView.setState({ session: { page: "new", tabId: tab.id } })}
+    >
+      {account ? <AccountSign account={account} /> : <ProviderIcon provider={provider} />}
+      <span className="tab-bar__words">{words}</span>
+    </button>
+  );
 }
 
 /** Of an agent without records nobody knows which conversation it has begun in a terminal. */
@@ -78,13 +109,19 @@ function MoveButton({ tab }: { tab: Tab }) {
       .finally(() => setMoving(null));
   };
   if (!canMove(tab)) return null;
+  const label = chat ? t().tabs.toTerminal : t().tabs.toChat;
   return (
-    <IconButton
-      icon={chat ? "terminal" : "chat"}
-      label={chat ? t().tabs.toTerminal : t().tabs.toChat}
+    <button
+      type="button"
+      className="tab-bar__button"
+      aria-label={label}
+      title={label}
       disabled={moving === tab.id}
       onClick={move}
-    />
+    >
+      <Icon name={chat ? "terminal" : "chat"} />
+      <span className="tab-bar__words">{label}</span>
+    </button>
   );
 }
 

@@ -2,7 +2,7 @@ import { accountFor, canSwitch } from "@shared/accounts";
 import type { OpenChat, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, Project, ProviderId, Tab } from "@shared/types";
-import { openUnder, startAccount, switchAccount } from "./accounts";
+import { openUnder, startAccount, switchAccount, switchChat } from "./accounts";
 import { draftOf, isUnused, returnToDraft, saveDrafts } from "./chat/store";
 import { bridge, useView } from "./state";
 
@@ -62,6 +62,8 @@ export async function goOnUnder(project: Project, account: Account, chat: PastCh
     // It was open already, under another account.
     if (accountFor(app, tab, chat.provider)?.id === account.id) return;
     if (!canSwitch(tab, project.id, chat.provider)) throw new Error(t().past.cannotSwitch(tab.title));
-    await switchAccount(project, account, tab.id);
+    await (tab.kind === "chat"
+      ? switchChat(project, tab.id, account, { later: true })
+      : switchAccount(project, account, tab.id));
   });
 }

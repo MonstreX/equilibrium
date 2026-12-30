@@ -3,18 +3,17 @@
 What the app has to do is in `SPEC.md`, how it is built in `docs/architecture.md`, why in `docs/decisions`. Here is the state of the work, what is open,
 and what was learnt on the way. Keep it short: replace what is no longer true.
 
-## State (2026-12-29)
+## State (2026-12-30)
 
 Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1361 unit tests, 454 tests of the built app on Windows, 340 on Debian (before the updates), none failed.
+Last whole runs: 1457 unit tests, 482 tests of the built app on Windows, 340 on Debian (before the updates), none failed.
 
 ## Known defects
 
 - Linux: if the computer is shut down while the app is open, the next start says that the last run ended with a crash. Nothing is lost. The cause is not known.
-- An agent typed into a shell by hand stays under the old account after the account of the tab or the project has been changed, while the menu of the
-  conversation marks the new one. Only `AgentWatch` knows the real account.
+- An agent typed into a shell by hand stays under the old account after the usual account of the project has been changed. Only `AgentWatch` knows the real one.
 - If `/usage` answers with an empty list of limits, it replaces the numbers known last, and the bars are gone until the next answer (`LimitReader.update`).
   Found in the code, never seen.
 - If the user went back to an earlier message right before the conversation was compacted, its older part also shows the branch that was left: go back from
@@ -33,6 +32,7 @@ Last whole runs: 1361 unit tests, 454 tests of the built app on Windows, 340 on 
 
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
+- How the real Claude Code gives back messages from its queue (`cancel_async_message`) when another account is to go on: only a stand-in has answered.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
 - Updates: the real GitHub, which has no release yet, and the question for the password on a desktop of Linux.
 
@@ -46,7 +46,8 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 
 - **Next: the first release.** It waited for the updates, which are done (ADR-0013).
 - Opening sessions, the choice of agent and account, and the settings of both are being made anew in steps. Done: creating a project (P1a), the choice where
-  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i). Next: the choice of agent and account inside of a chat, the settings of both.
+  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i), the choice of account and model below the input field of a chat (C23, C24). Next:
+  another agent in the same chat, the settings of agents and accounts.
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 

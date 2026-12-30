@@ -14,6 +14,12 @@ const OWN_IN_WSL = `found=$(command -v "$0")
 case "$found" in "" | /mnt/[a-z]/*) echo "$0: command not found in this system" >&2; exit 127 ;; esac
 exec "$found" "$@"`;
 
+/** In WSL only the start itself shows it: `env` says so, or the script above. `env` speaks the language of the system. */
+const AWAY_IN_WSL = /^(env: \S+: \S|\S+: command not found in this system$)/m;
+
+export const isNotInstalled = (error: Error): boolean =>
+  error instanceof NotInstalled || AWAY_IN_WSL.test(error.message);
+
 const LOOK_MS = 30_000;
 /** A code of its own: a system that does not start ends with others. */
 const AWAY = 44;

@@ -16,13 +16,15 @@ export interface Worker {
 
 export const keyOfWorker = ({ provider, account }: Worker): string => `${provider} ${account?.id ?? ""}`;
 
-/** All agents the user works with, each with all of its accounts in the system. */
-export function workersIn(app: AppState, project: Pick<Project, "env">): Worker[] {
-  return agentsOn(app.settings).flatMap((provider): Worker[] => {
-    const accounts = accountsOf(app, project, provider);
-    return accounts.length > 0 ? accounts.map((account) => ({ provider, account })) : [{ provider }];
-  });
+/** One agent with each of its accounts in the system. */
+export function workersOf(app: AppState, project: Pick<Project, "env">, provider: ProviderId): Worker[] {
+  const accounts = accountsOf(app, project, provider);
+  return accounts.length > 0 ? accounts.map((account) => ({ provider, account })) : [{ provider }];
 }
+
+/** All agents the user works with, each with all of its accounts in the system. */
+export const workersIn = (app: AppState, project: Pick<Project, "env">): Worker[] =>
+  agentsOn(app.settings).flatMap((provider) => workersOf(app, project, provider));
 
 /** As long as nothing else is known, a session can be opened. */
 export const canWork = (check: AgentCheck | undefined): boolean =>
