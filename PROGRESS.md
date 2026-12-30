@@ -48,6 +48,8 @@ under a project that is held over it for a moment, and a test on a busy computer
 
 Once (`language`, 2026-12-30) the folder of a test could not be removed (`EBUSY`): a PowerShell that the app had ended a few seconds after its start had its exit code, but its last
 thread hung inside of Windows, also after its console was gone. Nothing but a restart of Windows removes such a process.
+The same error in `project-sign` (2026-12-30) came from WSL: its own relay, `/init` of root, stayed after the end of its command, and with it a
+`wslhost.exe` with that folder as its working folder. Nothing of the app was left; eight runs of the file after that passed.
 
 ## Planned
 
