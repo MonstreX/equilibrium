@@ -157,16 +157,16 @@ async function tryOut(): Promise<void> {
         continue;
       }
       await page.waitForSelector(".workspace", { timeout: START_MS });
-      const session = await browser.newBrowserCDPSession();
-      await session.send("Browser.close").catch(() => undefined);
-      return;
+      return browser.newBrowserCDPSession();
     }
   };
   const late = new Promise<never>((_, fail) => {
     setTimeout(() => fail(new Error("The window has not come")), START_MS).unref();
   });
   try {
-    await Promise.race([look(), ended, late]);
+    const session = await Promise.race([look(), ended, late]);
+    // Only now its end is no failure any more. It may come before the answer to this.
+    session.send("Browser.close").catch(() => undefined);
     await Promise.race([ended.catch(() => undefined), late]);
   } finally {
     // Only what runs from the folder that has just been made. After a crash its core still does.
