@@ -4,7 +4,7 @@ import { t } from "@shared/texts";
 import type { AppState } from "@shared/types";
 import { type ChildProcess, endDetached, spawnDetached } from "./env/detached";
 import type { Reply } from "./ipc/dispatch";
-import { isServed, Link, LostError, type Receive } from "./link/client";
+import { Link, LostError, type Receive, staysServed } from "./link/client";
 import { buildOf, pipeOf, readKey, removeKey } from "./link/place";
 import type { Control } from "./link/server";
 import { SilentError } from "./link/wire";
@@ -15,6 +15,8 @@ const TRY_AGAIN_MS = 50;
 const PATIENCE = { answer: 5000, end: 30_000 };
 /** The core has already ended everything; only its own process is left. */
 const LAST_STEP_MS = 5000;
+/** A process that was killed still takes connections for a moment, longer on a busy computer. */
+const DYING_MS = 1000;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -123,7 +125,7 @@ export class Background {
     const { dataDir } = this.place;
     const problem = this.link && (await this.end(this.link));
     // One that has failed leaves its key behind; one that could not be ended is found by it at the next start.
-    if (!this.link && !(await isServed(pipeOf(dataDir)))) removeKey(dataDir);
+    if (!this.link && !(await staysServed(pipeOf(dataDir), DYING_MS))) removeKey(dataDir);
     if (problem) throw problem;
   }
 

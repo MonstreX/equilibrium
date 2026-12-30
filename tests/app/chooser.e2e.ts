@@ -147,7 +147,7 @@ it("shows the account of a terminal beside the tabs, and changes it in the windo
   const change = dialog.getByRole("button", { name: "Switch", exact: true });
   assert(await change.isDisabled());
   // Neither pages nor another view: this is about one session.
-  assert.equal(await dialog.getByRole("button", { name: "Continue", exact: true }).count(), 0);
+  assert.equal(await dialog.getByRole("button", { name: "Resume", exact: true }).count(), 0);
   await dialog.locator(".worker", { hasText: "acc2" }).getByRole("radio").check();
   await stage.shot("terminal-session");
   await change.click();

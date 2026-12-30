@@ -20,6 +20,7 @@ import { Placing } from "./placing";
 import { type FieldState, Prompt } from "./prompt";
 import { linkServers } from "./servers";
 import { cleanPaste, clipboardText, hasSeveralLines, plainText, quotePath, unseenPart } from "./text";
+import { Turns } from "./turns";
 
 /** Shown output is reported to the main process in portions, not after every line. */
 const ACK_STEP = 50_000;
@@ -75,6 +76,11 @@ export class TerminalSession {
   private commandRuns = false;
   /** The user works in this terminal; the panes next to it leave the focus alone. */
   private current = false;
+  private readonly turns = new Turns(showError);
+  /** The terminal is just being given a pasted text, which it passes on like typed keys. */
+  private givesPaste = false;
+  /** Enter in the input field waits for a paste. */
+  private entered = false;
   private readonly prompt: Prompt;
   private readonly blocks: Blocks;
   private readonly placing: Placing;
@@ -194,8 +200,19 @@ export class TerminalSession {
     return text;
   }
 
-  submit(text: string): void {
-    this.prompt.submit(text);
+  /** Enter in the input field. A paste that is still on its way into the field comes first. */
+  submit(text: () => string): void {
+    if (!this.turns.isBusy) {
+      this.prompt.submit(text());
+      return;
+    }
+    this.entered = true;
+    // What is typed after this Enter does not belong to its command: the terminal keeps it in its turn.
+    this.terminal.focus();
+    this.turns.add(() => {
+      this.entered = false;
+      this.prompt.submit(text());
+    });
   }
 
   press(key: "cancel" | "clear" | "leave"): void {
@@ -210,8 +227,13 @@ export class TerminalSession {
     this.terminal.scrollPages(pages);
   }
 
-  pasteClipboard(): void {
-    this.act("paste");
+  /** `text`: what the browser has told of the clipboard together with the key. */
+  pasteClipboard(text?: string): void {
+    this.turns.add(async () => {
+      await this.paste(text);
+      // The field has taken the focus with the text.
+      if (this.entered) this.terminal.focus();
+    });
   }
 
   private get view(): Element | null {
@@ -237,7 +259,13 @@ export class TerminalSession {
   /** Text for the command or for the program that runs. */
   private insert(text: string): void {
     if (this.prompt.isOpen) this.listener.insert(text);
-    else this.terminal.paste(text);
+    else this.givePaste(text);
+  }
+
+  private givePaste(text: string): void {
+    this.givesPaste = true;
+    this.terminal.paste(text);
+    this.givesPaste = false;
   }
 
   private async attach(): Promise<void> {
@@ -317,15 +345,9 @@ export class TerminalSession {
   private connectInput(): void {
     this.terminal.onData((data) => {
       if (this.replaying) return;
-      const typed = !isReport(data);
-      if (typed && this.prompt.hold(data)) return;
-      // The focus was in the output, for example after a selection there.
-      if (typed && this.prompt.isOpen) {
-        this.listener.insert(plainText(data));
-        return;
-      }
-      if (typed) this.prompt.wasTyped();
-      send("termWrite", this.tabId, data);
+      if (isReport(data)) send("termWrite", this.tabId, data);
+      else if (this.turns.isBusy && !this.givesPaste) this.turns.add(() => this.typed(data));
+      else this.typed(data);
     });
     this.terminal.onResize(({ cols, rows }) => {
       if (this.shown !== null) send("termResize", this.tabId, cols, rows);
@@ -350,10 +372,21 @@ export class TerminalSession {
     const onPaste = (event: ClipboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
-      this.act("paste");
+      this.pasteClipboard(event.clipboardData?.getData("text/plain"));
     };
     this.host.addEventListener("paste", onPaste, { capture: true });
     this.cleanup.push(() => this.host.removeEventListener("paste", onPaste, { capture: true }));
+  }
+
+  private typed(data: string): void {
+    if (this.prompt.hold(data)) return;
+    // The focus was in the output, for example after a selection there.
+    if (this.prompt.isOpen) {
+      this.listener.insert(plainText(data));
+      return;
+    }
+    this.prompt.wasTyped();
+    send("termWrite", this.tabId, data);
   }
 
   /** What has been selected with the mouse is copied when the button is released, wherever this happens. */
@@ -382,15 +415,15 @@ export class TerminalSession {
 
   private act(action: TerminalAction): void {
     if (action === "search") this.listener.search();
-    else if (action === "paste") this.paste().catch(showError);
+    else if (action === "paste") this.pasteClipboard();
     else if (this.terminal.hasSelection()) {
       copyText(this.terminal.getSelection());
       this.terminal.clearSelection();
     }
   }
 
-  private async paste(): Promise<void> {
-    const text = cleanPaste(await bridge.invoke("clipboardRead"));
+  private async paste(given?: string): Promise<void> {
+    const text = cleanPaste(given ?? (await bridge.invoke("clipboardRead")));
     if (text && this.prompt.isOpen) {
       this.listener.insert(text.replace(/\r\n?/g, "\n"));
       return;
@@ -398,7 +431,7 @@ export class TerminalSession {
     if (text) {
       this.prompt.wasTyped();
       if (hasSeveralLines(text) && !this.programRuns() && !(await this.confirmLines(text))) return;
-      this.terminal.paste(text);
+      this.givePaste(text);
       return;
     }
     const image = await bridge.invoke("clipboardImage");

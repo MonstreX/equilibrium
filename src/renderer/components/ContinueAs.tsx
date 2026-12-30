@@ -5,6 +5,7 @@ import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { useChecks, useRenewedChecks } from "../agent-checks";
 import { type Chosen, canWork, keyOfWorker, tellCheck, type Way, type Worker, workersIn } from "../choices";
+import { Icon } from "../icons/Icon";
 import { canHandOver } from "./ConversationItems";
 import { useNow } from "./UsageView";
 import { ViewChoice } from "./ViewChoice";
@@ -76,7 +77,8 @@ export function ContinueAs(props: Props) {
         {!isInPlace && !isHandedOver && (
           <ViewChoice value={way.view} disabled={isFixed} onChange={(view) => onChange({ view })} />
         )}
-        <button type="submit" className="button button--main">
+        <button type="submit" className="button button--main session__go">
+          {!isHandedOver && <Icon name={way.view} />}
           {actionOf(one, way)}
         </button>
       </span>

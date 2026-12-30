@@ -344,7 +344,8 @@ it("keeps the address over a restart", async () => {
   await stage.start();
   await until("the page", bounds);
   assert.equal(await address().inputValue(), `${LOCAL}second`);
-  assert.equal((await browserTab())?.title, "Second");
+  // The page is there before it has told its title.
+  await until("its title", async () => (await browserTab())?.title === "Second");
 });
 
 it("reports no defects of the page", () => {

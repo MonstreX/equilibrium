@@ -254,6 +254,26 @@ describe("the way of the keys into the field", () => {
     expect(written()).toBe("");
   });
 
+  it("keeps a line together if the next prompt comes before the answer about the command", async () => {
+    const { prompt, type, ask, phase } = start();
+    ask();
+    await settled();
+    prompt.shown();
+    const answer = later<undefined>();
+    invoke.mockReturnValueOnce(answer.promise);
+    prompt.submit("short");
+    type("ec");
+    prompt.mark("C", ["1", "input"]);
+    ask();
+    expect(phase()).toBe("open");
+    answer.give(undefined);
+    await settled();
+    type("h");
+    // Only now the field is on the page.
+    expect(prompt.shown()).toBe("ech");
+    expect(written()).toBe("");
+  });
+
   it("takes the field away if the shell runs a line typed ahead after a short command", async () => {
     const { prompt, ask, phase } = start();
     ask();

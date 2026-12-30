@@ -1,13 +1,19 @@
 import { t } from "@shared/texts";
-import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type SyntheticEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { closeError, useView } from "../state";
 import { IconButton } from "./IconButton";
 
 /** The errors, the newest at the end. An open dialog shows them itself: everything outside of it cannot be pressed. */
 function Toasts() {
   const errors = useView((view) => view.errors);
+  const list = useRef<HTMLDivElement>(null);
+  const newest = errors.at(-1);
+  // A dialog may have been scrolled away from the place of its messages.
+  useEffect(() => {
+    if (newest) list.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [newest]);
   return (
-    <div className="toasts" role="alert">
+    <div className="toasts" role="alert" ref={list}>
       {errors.map((error) => (
         <div key={error} className="toast">
           <span className="toast__text">{error}</span>

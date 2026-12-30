@@ -361,14 +361,14 @@ it("follows a conversation changed inside the terminal", async () => {
 });
 
 it("opens a past conversation only once", async () => {
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   await page.getByRole("dialog").getByLabel("Agent", { exact: true }).waitFor();
   await page.getByRole("searchbox").fill("hello");
   await page.getByRole("button", { name: /^hello there/ }).click();
   await button("Go on").click();
   await until("the past conversation", async () => (await log()).includes("typed in the terminal"));
   const { tabs } = await stage.call("getState");
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   await page.getByRole("button", { name: /^hello there/ }).click();
   await button("Show the tab").click();
   await page.waitForTimeout(300);

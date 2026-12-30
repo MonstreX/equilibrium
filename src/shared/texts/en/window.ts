@@ -103,7 +103,7 @@ export const window = {
   },
   session: {
     title: "Session",
-    pages: { new: "New", continue: "Continue" },
+    pages: { continue: "Resume", new: "New" },
     worker: "Agent and account",
     openAs: "Open as",
     views: { chat: "Chat", terminal: "Terminal" },

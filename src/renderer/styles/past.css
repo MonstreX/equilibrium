@@ -1,9 +1,16 @@
-/* Larger than a question. */
+/* Larger than a question, and as high as its content. Its upper edge stays where it is when the content changes. */
 .modal--list {
   inline-size: min(calc(50 * var(--rem)), 92vw);
+  max-block-size: calc(92vh - var(--space-4));
+  margin-block-start: 8vh;
 
   & .folder-list {
-    block-size: min(60vh, 100vh - 22 * var(--rem));
+    block-size: auto;
+    max-block-size: min(50vh, 100vh - 22 * var(--rem));
+  }
+
+  & .folder-list > .remark {
+    padding: var(--space-2);
   }
 }
 

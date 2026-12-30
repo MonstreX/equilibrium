@@ -15,9 +15,30 @@
   }
 }
 
+/* The one button a window or a question is for. Its words can be read on every accent colour of a theme. */
 .button--main {
+  --main: color-mix(in oklab, var(--color-accent) 78%, black);
+
   border-color: var(--color-accent);
-  background: color-mix(in oklab, var(--color-accent) 28%, var(--color-background));
+  background: var(--main);
+  color: contrast-color(var(--main));
+  font-weight: 600;
+
+  /* The usual ring has the colour of the button. */
+  &:focus-visible {
+    outline-color: contrast-color(var(--main));
+  }
+
+  &:disabled {
+    background: var(--color-surface);
+    color: inherit;
+  }
+
+  &:hover:enabled {
+    --main: color-mix(in oklab, var(--color-accent) 90%, black);
+
+    background: var(--main);
+  }
 }
 
 /* Points to the side while its line is closed and down while it is open. */
@@ -296,6 +317,31 @@
   overscroll-behavior: contain;
 }
 
+/* A dialog has its buttons at any place, so its messages stand between its title and its content and cover nothing. */
+.modal > .toasts {
+  position: static;
+  max-inline-size: none;
+  max-block-size: calc(14 * var(--rem));
+}
+
+.modal[open]:has(> .toasts > .toast) {
+  display: flex;
+  flex-direction: column;
+
+  & > * {
+    flex: none;
+  }
+
+  & > .modal__title {
+    order: -2;
+  }
+
+  & > .toasts {
+    order: -1;
+    margin-block-end: var(--space-3);
+  }
+}
+
 .toast {
   display: flex;
   gap: var(--space-2);
@@ -329,6 +375,7 @@
 }
 
 .toast__text {
+  flex: 1;
   overflow-wrap: anywhere;
   user-select: text;
 }

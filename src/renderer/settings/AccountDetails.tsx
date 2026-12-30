@@ -2,7 +2,7 @@ import { aboutAgent } from "@shared/agents";
 import { t } from "@shared/texts";
 import type { Account } from "@shared/types";
 import { useState } from "react";
-import { envName } from "../accounts";
+import { changeSign, envName } from "../accounts";
 import { useCheck } from "../agent-checks";
 import { ACCOUNT_COLORS, signOf, tellCheck } from "../choices";
 import { AccountSign } from "../components/AccountSign";
@@ -19,7 +19,7 @@ function SignFields({ account }: { account: Account }) {
   const type = (value: string) => {
     const short = [...value.trim()].slice(0, 2).join("");
     setLetters(short);
-    send("updateAccount", account.id, { letters: short });
+    changeSign(account.id, { letters: short });
   };
   return (
     <fieldset className="agents__fields" aria-label={words.sign}>
@@ -41,7 +41,7 @@ function SignFields({ account }: { account: Account }) {
                 name={`color ${account.id}`}
                 aria-label={name}
                 checked={(account.color ?? "") === color}
-                onChange={() => send("updateAccount", account.id, { color })}
+                onChange={() => changeSign(account.id, { color })}
               />
               <span style={{ background: color || usual.color }}>{!color && "A"}</span>
             </label>

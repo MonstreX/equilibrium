@@ -8,7 +8,7 @@ import { HandOver } from "./HandOver";
 import { NewSession } from "./NewSession";
 import { isAgentTab, TabSession } from "./TabSession";
 
-const PAGES: SessionPage[] = ["new", "continue"];
+const PAGES: SessionPage[] = ["continue", "new"];
 
 function Pages({ session }: { session: SessionWindow }) {
   return (

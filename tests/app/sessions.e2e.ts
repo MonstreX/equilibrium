@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import type { Locator } from "playwright-core";
 import { expect, it } from "vitest";
 import { host } from "../../src/main/env/host";
 import { claudeProjectKey } from "../../src/main/env/paths";
@@ -158,6 +159,19 @@ it("renames, archives and deletes", async () => {
     .click();
   await dialog().getByText("This conversation is open in").waitFor();
   await row("hello there").waitFor();
+  await stage.shot("message-in-window");
+  // It stands between the title and the content and covers no button.
+  const placeOf = async (one: Locator) => {
+    const box = await one.boundingBox();
+    assert(box);
+    return { top: box.y, end: box.y + box.height };
+  };
+  const message = await placeOf(dialog().locator(".toast"));
+  expect(message.top).toBeGreaterThanOrEqual((await placeOf(dialog().locator(".modal__title"))).end);
+  expect(message.end).toBeLessThanOrEqual((await placeOf(dialog().locator(".session__pages"))).top);
+  for (const name of ["Search again", "Show the tab"]) {
+    expect((await placeOf(dialog().getByRole("button", { name }))).top).toBeGreaterThan(message.end);
+  }
   await dialog().locator(".toast").getByRole("button").click();
 });
 

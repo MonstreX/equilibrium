@@ -33,7 +33,7 @@ async function say(text: string): Promise<void> {
   await until("the agent rests", async () => (await stage.tabState(await active())) === "idle");
 }
 async function openList(): Promise<void> {
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   await row().waitFor();
 }
 const under = () => dialog().getByLabel("Agent and account", { exact: true });

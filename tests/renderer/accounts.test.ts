@@ -6,7 +6,7 @@ const { invoke } = vi.hoisted(() => {
   return { invoke };
 });
 
-import { openUnder, startAccount } from "../../src/renderer/accounts";
+import { changeSign, openUnder, startAccount } from "../../src/renderer/accounts";
 import { useView } from "../../src/renderer/state";
 import type { Account, AppState, Project } from "../../src/shared/types";
 
@@ -22,6 +22,14 @@ it("starts under the usual account, and without it under the first one of the li
   expect(startAccount(appWith(work, main), project, "claude")).toBe(main);
   expect(startAccount(appWith(work), project, "claude")).toBe(work);
   expect(startAccount(appWith(work), project, "codex")).toBeUndefined();
+});
+
+it("shows a new sign of an account before the core has answered", () => {
+  useView.setState({ app: appWith(main, work) });
+  invoke.mockReturnValueOnce(new Promise(() => undefined));
+  changeSign("work", { color: "#123456" });
+  expect(useView.getState().app?.accounts).toEqual([main, { ...work, color: "#123456" }]);
+  expect(invoke.mock.calls).toEqual([["updateAccount", "work", { color: "#123456" }]]);
 });
 
 it("makes the conversations common only for another account than the usual one", async () => {

@@ -104,7 +104,7 @@ export const window: typeof en = {
   },
   session: {
     title: "Сессия",
-    pages: { new: "Новая", continue: "Продолжить" },
+    pages: { continue: "Продолжить", new: "Новая" },
     worker: "Агент и аккаунт",
     openAs: "Как открыть",
     views: { chat: "Чат", terminal: "Терминал" },

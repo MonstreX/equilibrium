@@ -14,7 +14,7 @@
   padding-block: var(--space-4);
   /* There is always room for the sign of work at the left and for the button and the time beside an answer at the right. */
   padding-inline: max(calc(2.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2)
-    max(calc(3.8 * var(--rem)), (100% - calc(54 * var(--rem))) / 2);
+    max(calc(4.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2);
   overflow-y: auto;
   overscroll-behavior: contain;
   line-height: 1.5;

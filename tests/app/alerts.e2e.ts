@@ -94,8 +94,11 @@ it("tells of an answer with a sound, and in Windows with a number in the taskbar
 
 it("flashes and shows the question of an agent in another project", async () => {
   const before = (await heard()).length;
-  await say("ask");
+  const chat = (await stage.call("getState")).tabs.find(({ kind }) => kind === "chat");
+  if (!chat) throw new Error("no chat");
+  // A question that comes while the user still looks at the chat has no sound.
   await stage.call("setActiveProject", linuxProject.id);
+  await stage.call("chatSend", chat.id, { text: "ask", images: [] });
   await keep(await badge("Agents waiting for an answer: 1"), "taskbar-attention");
   await until("the sound", async () => (await heard()).length > before);
   expect((await taskbar()).flashes).toEqual([true]);

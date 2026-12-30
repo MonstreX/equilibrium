@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { it } from "vitest";
 import type { Tab, TerminalTab } from "../../src/shared/types";
@@ -188,15 +188,24 @@ it.runIf(!isLinux)(
 it("goes on with a conversation from the tab of a login, and does not ask for the login again", async () => {
   const [account] = (await stage.call("getState")).accounts;
   const who = { provider: account.provider, accountId: account.id, view: "terminal" } as const;
+  // The account is logged out and its login waits for the user, or it would be over before they can do without the session.
+  rmSync(join(stage.home, ".claude", ".credentials.json"));
+  const ask = join(stage.home, ".claude", "ask");
+  writeFileSync(ask, "");
   const login = await stage.call("loginFor", project.id, who);
   // The user wants only the login and no session after it.
   await stage.call("forgetNext", login.id);
-  await until("the login", async () => (await text(login)).includes("logged in"));
   await stage.showTab(login);
+  await until("the question", async () => (await text(login)).includes("Press Enter to log in"));
+  rmSync(ask);
+  await stage.type("");
+  await until("the login", async () => (await text(login)).includes("logged in"));
   await stage.type("claude");
   await until("the agent", async () => (await text(login)).includes("messages=0"));
   await stage.type("after the login");
   await until("the conversation is known", async () => (await saved(login)).running !== undefined);
+  // The shell of the open tab starts with the window, before its output is recorded.
+  await stage.showTab(shell);
   await stage.app.close();
   await stage.start();
   await stage.showTab(login);
@@ -204,7 +213,6 @@ it("goes on with a conversation from the tab of a login, and does not ask for th
 
   await stage.type("quit");
   await until("the end of the agent", async () => (await saved(login)).running === undefined);
-  // The shell of the open tab starts with the window, before its output is recorded.
   await stage.showTab(shell);
   await stage.app.close();
   await stage.start();

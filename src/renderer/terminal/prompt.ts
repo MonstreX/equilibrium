@@ -57,7 +57,9 @@ export class Prompt {
   private held: string[] | null = null;
   /** What has been taken from the line of the shell and is not in the field yet. */
   private taken = "";
-  private submitting = false;
+  /** The number of the command that is on its way to the shell, or 0. */
+  private submitting = 0;
+  private submitted = 0;
   private fields = 0;
 
   constructor(
@@ -112,7 +114,7 @@ export class Prompt {
     this.typed = true;
     this.held = null;
     this.taken = "";
-    this.submitting = false;
+    this.submitting = 0;
     this.close();
   }
 
@@ -178,7 +180,8 @@ export class Prompt {
   submit(text: string): void {
     if (!this.isOpen) return;
     this.waits = false;
-    this.submitting = true;
+    const own = ++this.submitted;
+    this.submitting = own;
     this.held ??= [];
     this.listener.leave();
     this.show("sent", this.state.prompt);
@@ -191,13 +194,13 @@ export class Prompt {
       })
       .finally(() => {
         // After the command, as typed ahead; a new shell knows nothing of them.
-        if (this.submitting) this.release();
+        if (this.submitting === own) this.release();
       });
   }
 
   /** The kept keys go to the program or to the shell. */
   private release(): void {
-    this.submitting = false;
+    this.submitting = 0;
     const keys = this.held;
     this.held = null;
     if (!keys?.length) return;
@@ -214,6 +217,8 @@ export class Prompt {
   /** What is typed in the shell's own line comes into the field first. */
   private async open(): Promise<void> {
     const turn = ++this.turn;
+    // The shell is done with the last command, also if the answer about it comes later: the kept keys are for this field.
+    this.submitting = 0;
     // The field of a short command is still there and becomes the new one.
     window.clearTimeout(this.closing);
     if (this.typed) {

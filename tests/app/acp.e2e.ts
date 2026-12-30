@@ -96,17 +96,17 @@ it("goes on after a restart of the app", async () => {
 it("lists its conversations and deletes them, but does not rename them", async () => {
   const { id } = await active();
   await stage.call("closeTab", id);
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   const past = dialog("Session");
   // Opened again, the list shows at once what it had, and a click does not wait for the agent.
   await past.locator(".conversation").waitFor();
   await stage.page.keyboard.press("Escape");
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   await past.locator(".conversation button").first().dblclick();
   await until("the conversation", async () => (await log()).includes("after the restart"));
   await rests();
   await stage.call("closeTab", (await active()).id);
-  await stage.sessions("Continue");
+  await stage.sessions("Resume");
   await button("Actions for the conversation “hello there”").click();
   const actions = stage.page.locator(".conversation .menu:popover-open").first();
   await actions.getByRole("button", { name: "Delete…" }).waitFor();

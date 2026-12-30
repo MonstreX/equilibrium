@@ -135,7 +135,7 @@ export function CommandField({ tabId, session, state, ref }: Props) {
             onKeyDown={onKeyDown}
             onPaste={(event) => {
               event.preventDefault();
-              session.pasteClipboard();
+              session.pasteClipboard(event.clipboardData.getData("text/plain"));
             }}
           />
         )}

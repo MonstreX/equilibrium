@@ -186,11 +186,12 @@ describe("Background", () => {
     mkdirSync(scripts, { recursive: true });
     return new Background({ dataDir: dir, script, scripts }, events, { answer: 500, end: 100 });
   }
-  /** Another process that takes connections at the pipe and never answers. */
-  async function silentCore(argument: string): Promise<ChildProcess> {
+  /** Another process that takes connections at the pipe and never answers. One that is `stuck` does nothing at all. */
+  async function silentCore(argument: string, stuck = false): Promise<ChildProcess> {
     await server.close();
     const code = `require("node:net").createServer(() => {}).listen(${JSON.stringify(pipeOf(dir))}, () => console.log("up"))`;
-    const child = spawn(process.execPath, ["-e", code, argument]);
+    const stop = "setTimeout(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0), 100)";
+    const child = spawn(process.execPath, ["-e", stuck ? `${code}; ${stop}` : code, argument]);
     strangers.push(child);
     await once(child.stdout, "data");
     writeKey(dir, { pid: child.pid ?? 0, secret: "0".repeat(64) });
@@ -252,6 +253,23 @@ describe("Background", () => {
     const child = await silentCore(dir);
     await background("").quit();
     expect((await readKey(dir))?.pid).toBe(child.pid);
+  });
+
+  it("keeps the key of a core that does nothing at all any more, and does not wait long for it", async () => {
+    const child = await silentCore(dir, true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    const begin = Date.now();
+    await background("").quit();
+    expect(Date.now() - begin).toBeLessThan(3000);
+    expect((await readKey(dir))?.pid).toBe(child.pid);
+  });
+
+  it("leaves no key of a core that is only just coming to its end", async () => {
+    const child = await silentCore(dir);
+    const over = background("").quit();
+    setTimeout(() => child.kill(), 200);
+    await over;
+    expect(await readKey(dir)).toBeNull();
   });
 
   it("starts also if the log cannot be moved or opened", async () => {

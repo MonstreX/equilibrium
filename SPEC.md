@@ -239,7 +239,7 @@ process that was killed.
 - **C8.** The answer can be stopped. A message sent during the work waits in a queue until the answer has ended. A setting sends it into the running
   answer instead: Claude Code and Codex take it at their next step. For an agent that cannot do so it waits, and the button for sending says so.
 - **C9.** Every text in a chat can be selected and copied, also code and output.
-- **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Continue" of the window "Session" (C22). For
+- **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Resume" of the window "Session" (C22). For
   one project it opens from a project without tabs, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
   and the list shows only those of the agent of this chat. The size of a conversation does not matter. If one does not open, the
   reason and other ways are shown in the chat.
@@ -318,7 +318,10 @@ process that was killed.
   - A line above the tab of such a login says which session comes after it. When the agent is logged in, the session opens in the place of
     this tab; if the user is in another tab then, it opens when they come back. "Cancel" leaves only the login, and so does the end of the
     app. Where the end of the login is not seen, "I have logged in" asks the agent again.
-  - A session opens as a chat or in a terminal. The window begins with the last choice in this project, so `Enter` repeats it.
+  - A session opens as a chat or in a terminal: two radio buttons beside the button that opens it, which is the only one with the accent
+    colour. The window begins with the last choice in this project, so `Enter` repeats it.
+  - The window is as high as its content, so the buttons stand right below a short list; a long list scrolls. Its upper edge stays in its place
+    from page to page.
 - **C23. The choice below the input field** shows at the left the agents and their accounts with their limits or what is missing, at the right models and efforts of the present one.
   - Another account takes over with one click while the agent rests. While it works, the user chooses between "After this answer" and "Stop and switch".
     What waits is named above the input field and can be cancelled. It waits for work in the background, too. The agent begins with nothing

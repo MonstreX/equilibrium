@@ -69,7 +69,7 @@ it("lets another agent go on in the same chat, and the first one come back", asy
 
 it("is one entry in the list, which opens with all of it", async () => {
   await stage.call("closeTab", (await active()).id);
-  const dialog = await stage.sessions("Continue");
+  const dialog = await stage.sessions("Resume");
   await dialog.locator(".conversation", { hasText: "first question" }).waitFor();
   await until("one entry", async () => (await dialog.locator(".conversation").count()) === 1);
   await stage.shot("agents-list");
@@ -96,7 +96,7 @@ it("takes the part of the present agent into a terminal, and all is there again 
 it("deletes all of its conversations, and says so before", async () => {
   await rests();
   await stage.call("closeTab", (await active()).id);
-  const dialog = await stage.sessions("Continue");
+  const dialog = await stage.sessions("Resume");
   await dialog.locator(".conversation", { hasText: "first question" }).click({ button: "right" });
   await page.locator(".menu:popover-open").getByRole("button", { name: "Delete…" }).click();
   await page.getByText("This chat consists of 2 conversations (Helper, Claude)").waitFor();

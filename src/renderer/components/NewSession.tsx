@@ -4,6 +4,7 @@ import type { AppState, Project } from "@shared/types";
 import { type FormEvent, useState } from "react";
 import { useStates } from "../agent-checks";
 import { canWork, firstChoice, keyOfWorker, type Worker, workersIn } from "../choices";
+import { Icon } from "../icons/Icon";
 import { loginFor } from "../login";
 import { openNew } from "../sessions";
 import { showError } from "../state";
@@ -88,7 +89,12 @@ function Choice({ app, project, onClose, onAdd }: ChoiceProps) {
         </button>
         <span className="session__end">
           <ViewChoice value={view} onChange={setView} />
-          <button type="submit" className="button button--main" disabled={!worker || !canWork(checkOf(worker))}>
+          <button
+            type="submit"
+            className="button button--main session__go"
+            disabled={!worker || !canWork(checkOf(worker))}
+          >
+            <Icon name={view} />
             {t().words.open}
           </button>
         </span>

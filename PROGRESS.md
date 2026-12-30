@@ -8,7 +8,7 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1537 unit tests, none failed; 498 tests of the built app on Windows, none failed; 340 on Debian (before the updates),
+Last whole runs: 1543 unit tests, none failed; 499 tests of the built app on Windows, none failed; 390 on Debian,
 none failed.
 
 ## Known defects
@@ -39,12 +39,12 @@ none failed.
 
 ## Tests that fail now and then
 
-`shells`, `shell-line`, `input` ("Ctrl+V pastes one line at once") and `browser-crash` ("answers an agent with the page it has opened…") have failed once or
+`shells`, `shell-line` and `browser-crash` ("answers an agent with the page it has opened…") have failed once or
 twice in a whole run of `npm run test:app`. The cause is not known. A busy computer makes tests miss their time: look at the load first. The unit tests `install`,
 `link` and `acp` start new processes of PowerShell; if the first question to WMI takes seconds, the system is at fault, not the test.
 
-`groups` failed once (2026-12-30) while other programs took the whole processor: a folded group that should have been folded again stayed open. Six runs of it
-after that passed; the cause is not proved.
+`groups` failed once (2026-12-30) while other programs took the whole processor: a folded group stayed open after a project was dropped into it. A group opens
+under a project that is held over it for a moment, and a test on a busy computer lets go later than that. Six runs of it after that passed.
 
 Once (`language`, 2026-12-30) the folder of a test could not be removed (`EBUSY`): a PowerShell that the app had ended a few seconds after its start had its exit code, but its last
 thread hung inside of Windows, also after its console was gone. Nothing but a restart of Windows removes such a process.

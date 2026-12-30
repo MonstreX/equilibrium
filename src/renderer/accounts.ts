@@ -6,10 +6,21 @@ import { lastKnowing } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, ChatTab, EnvId, Project, ProviderId } from "@shared/types";
 import type { Worker } from "./choices";
-import { ask, bridge, useView } from "./state";
+import { ask, bridge, sendShown, useView } from "./state";
 
 export function envName(env: EnvId): string {
   return distroOf(env) ?? (isWindows(env) ? "Windows" : "Linux");
+}
+
+/** Seen at once: the mark at a colour would come only with the answer of the core. */
+export function changeSign(id: string, patch: { letters: string } | { color: string }): void {
+  const shown = Object.fromEntries(Object.entries(patch).map(([part, value]) => [part, value || undefined]));
+  sendShown(
+    ({ accounts }) => ({ accounts: accounts.map((one) => (one.id === id ? { ...one, ...shown } : one)) }),
+    "updateAccount",
+    id,
+    patch,
+  );
 }
 
 interface Agreed {

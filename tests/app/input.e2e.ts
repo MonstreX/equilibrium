@@ -23,6 +23,20 @@ it("Ctrl+V pastes one line at once", async () => {
   await until("the command ran", async () => (await stage.output(tab)).includes("pasted-42"));
 });
 
+it("a key right after Ctrl+V does not overtake a text that comes late", async () => {
+  await app.evaluate(({ clipboard }) => {
+    const { readText } = clipboard;
+    clipboard.readText = (() => {
+      clipboard.readText = readText;
+      return new Promise((done) => setTimeout(done, 700, "echo late-$((4+5))"));
+    }) as never;
+  });
+  await page.keyboard.press("Control+KeyV");
+  await page.keyboard.type("0");
+  await page.keyboard.press("Enter");
+  await until("the command ran", async () => (await stage.output(tab)).includes("late-90"));
+});
+
 it("several lines need a confirmation in a shell", async () => {
   await writeClipboard("echo one-$((1+1))\necho two-$((1+1))\n");
   await page.keyboard.press("Control+KeyV");
@@ -222,6 +236,26 @@ describe("with the input field", () => {
     await page.keyboard.press("Control+KeyV");
     await until("the path", async () => new RegExp(`^${PICTURE.source}$`).test((await text()).trim()));
     await page.keyboard.press("Escape");
+    // Enter and the next command come at once, but the path takes its time.
+    await app.evaluate(({ clipboard }) => {
+      const { read } = clipboard;
+      clipboard.read = (async () => {
+        clipboard.read = read;
+        await new Promise((done) => setTimeout(done, 700));
+        return clipboard.read();
+      }) as never;
+    });
+    await page.keyboard.type("echo path''of ");
+    await page.keyboard.press("Control+KeyV");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("echo typed''ahead");
+    await page.keyboard.press("Enter");
+    const ran = new RegExp(`pathof ${PICTURE.source}`);
+    await until("the command with the path", async () =>
+      ran.test((await stage.output(tab)).replace(/\r?\n(?!pathof)/g, "")),
+    );
+    await until("the next command", async () => (await stage.output(tab)).includes("typedahead"));
+    await stage.field();
   });
 
   it("copies from the field with Ctrl+C and from the output with the mouse", async () => {

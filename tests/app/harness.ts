@@ -278,10 +278,10 @@ export class Stage {
   }
 
   /** The window in which a session begins or goes on. */
-  async sessions(page: "New" | "Continue"): Promise<Locator> {
+  async sessions(page: "New" | "Resume"): Promise<Locator> {
     await this.plus("Session with an agent…");
     const dialog = this.page.getByRole("dialog", { name: "Session" });
-    if (page === "Continue") await dialog.getByRole("button", { name: page, exact: true }).click();
+    if (page === "Resume") await dialog.getByRole("button", { name: page, exact: true }).click();
     return dialog;
   }
 

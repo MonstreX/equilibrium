@@ -43,6 +43,22 @@ it("shows who can work, and what is missing with a way to it", async () => {
   await row("OpenCode").getByRole("button", { name: "How to install" }).waitFor();
   assert(await row("Main").getByRole("radio").isChecked());
   await stage.shot("session-new");
+  // The button stands right below a short list, and the window does not jump from page to page.
+  const place = async (one: ReturnType<typeof row>) => {
+    const box = await one.boundingBox();
+    return { top: box?.y ?? Number.NaN, end: (box?.y ?? Number.NaN) + (box?.height ?? Number.NaN) };
+  };
+  const last = await place(dialog().locator(".worker").last());
+  const open = await place(dialog().getByRole("button", { name: "Open", exact: true }));
+  expect(open.top - last.end).toBeLessThan(40);
+  const { top } = await place(dialog());
+  await dialog().getByRole("button", { name: "Resume", exact: true }).click();
+  await dialog().getByRole("searchbox").waitFor();
+  await stage.shot("session-continue-short");
+  expect((await place(dialog())).top).toBe(top);
+  expect(await dialog().locator(".session__pages").getByRole("button").allInnerTexts()).toEqual(["Resume", "New"]);
+  await dialog().getByRole("button", { name: "New", exact: true }).click();
+  await row("fresh").getByRole("button", { name: "Log in" }).waitFor();
   await stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(800, 560));
   await until("the narrow window", async () => (await page.evaluate(() => innerWidth)) < 900);
   await stage.shot("session-new-narrow");
@@ -142,12 +158,17 @@ it("keeps the tab of a login if the user does not want the session any more", as
   if (!account?.dir) assert.fail("no profile");
   // The login has not worked: the agent says so again.
   rmSync(join(account.dir, ".credentials.json"));
+  // It waits for the user, or it would be over before it is seen.
+  writeFileSync(join(account.dir, "ask"), "");
   const tab = await stage.call("loginFor", project.id, { ...next, accountId: account.id });
   await stage.showTab(tab);
   await login().waitFor();
   await stage.shot("login-next");
   await login().getByRole("button", { name: "Cancel" }).click();
   await login().waitFor({ state: "detached" });
+  await until("the question", async () => (await stage.output(tab)).includes("Press Enter to log in"), 15_000);
+  await stage.showTab(tab);
+  await page.keyboard.press("Enter");
   await until("the login itself", async () => (await stage.output(tab)).includes("logged in"), 15_000);
   await page.waitForTimeout(1500);
   assert.equal((await opened()).id, tab.id);
@@ -156,7 +177,7 @@ it("keeps the tab of a login if the user does not want the session any more", as
 
 it("goes from the new sessions to those there are, and to another project", async () => {
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute("type"));
-  await dialog().getByRole("button", { name: "Continue", exact: true }).click();
+  await dialog().getByRole("button", { name: "Resume", exact: true }).click();
   await dialog().getByRole("searchbox").waitFor();
   // The keys work on every page at once.
   await until("the focus in the search", async () => (await focused()) === "search");

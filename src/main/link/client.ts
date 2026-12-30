@@ -21,10 +21,25 @@ function reach(pipe: string): Promise<Socket | null> {
   });
 }
 
-export async function isServed(pipe: string): Promise<boolean> {
-  const socket = await reach(pipe);
-  socket?.destroy();
-  return socket !== null;
+/**
+ * Whether somebody still listens there after this time. A process that was killed takes connections for a moment and closes
+ * them at its end. One connection waits for that: many would use up the pipe of a process that hangs.
+ */
+export function staysServed(pipe: string, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect(pipe);
+    const timer = setTimeout(() => {
+      resolve(true);
+      socket.destroy();
+    }, ms);
+    // `close` always follows, also if nobody is there.
+    socket.on("error", () => undefined);
+    socket.on("close", () => {
+      clearTimeout(timer);
+      resolve(false);
+    });
+    socket.resume();
+  });
 }
 
 /** The app's end of the pipe. */

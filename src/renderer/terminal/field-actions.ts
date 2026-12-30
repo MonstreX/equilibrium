@@ -113,7 +113,7 @@ export class FieldActions {
     this.walk.end();
     this.completed = null;
     this.show(null);
-    this.session.submit(this.text);
+    this.session.submit(() => this.text);
   }
 
   private clear(): void {
