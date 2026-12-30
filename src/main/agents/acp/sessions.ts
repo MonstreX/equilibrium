@@ -2,6 +2,7 @@ import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import type { ChatItem, EnvId } from "@shared/types";
 import type { KeptSession, Search, SessionKeeper } from "../../chat/agent";
+import { withoutHistory } from "../../chat/earlier";
 import type { Loaded } from "../../chat/past";
 import { NotInstalled } from "../../env/find";
 import { AcpReader, type AcpUpdate } from "./reader";
@@ -51,7 +52,7 @@ function toKept(whose: Whose, { sessionId, cwd, title, updatedAt }: Listed): Kep
   const at = Date.parse(updatedAt ?? "");
   return {
     ...{ ...whose, sessionId, folder: cwd, isArchived: false },
-    ...{ title: title || t().agents.untitled, updatedAt: Number.isNaN(at) ? 0 : at },
+    ...{ title: withoutHistory(title ?? "") || t().agents.untitled, updatedAt: Number.isNaN(at) ? 0 : at },
   };
 }
 
@@ -94,6 +95,7 @@ export async function loadAcp(
   const reader = new AcpReader();
   const items = new Map<string, ChatItem>();
   let problem: string | undefined;
+  let isOver = false;
   const keep = (told: ChatItem[]) => {
     for (const item of told) items.set(item.id, item);
   };
@@ -103,6 +105,7 @@ export async function loadAcp(
       if (!server.can.load) {
         // The chat says itself if the agent cannot go on with it either.
         if (server.can.resume) problem = t().agents.cannotShow(program.name);
+        else isOver = true;
         return true;
       }
       await server.request("session/load", { sessionId, cwd: path, mcpServers: [] }, LOAD_MS);
@@ -117,7 +120,7 @@ export async function loadAcp(
     throw error;
   });
   keep(reader.finish());
-  return isThere ? { items: [...items.values()], problem } : null;
+  return isThere ? { items: [...items.values()], problem, ...(isOver ? { isOver } : {}) } : null;
 }
 
 export function acpSessions(program: AcpProgram): SessionKeeper {

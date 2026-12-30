@@ -2,8 +2,10 @@ import { accountOf, accountsOf } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { SwitchHow, SwitchResult } from "@shared/api";
 import { distroOf, isWindows } from "@shared/env";
+import { lastKnowing } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { Account, AppState, EnvId, Project, ProviderId } from "@shared/types";
+import type { Account, AppState, ChatTab, EnvId, Project, ProviderId } from "@shared/types";
+import type { Worker } from "./choices";
 import { ask, bridge, useView } from "./state";
 
 export function envName(env: EnvId): string {
@@ -24,8 +26,20 @@ async function attempt(projectId: string, change: () => Promise<SwitchResult>): 
   }
 }
 
+function askMerge(account: Account, result: Extract<SwitchResult, { status: "merge" }>): Promise<boolean> {
+  const { mergeTitle, mergeOwn, mergeText, mergeLinks, mergeAction } = t().switching;
+  const links = result.links.length > 0 ? mergeLinks(result.links.join(", ")) : "";
+  // Claude Code keeps conversations by projects, and Codex all together.
+  const provider = account.provider as keyof typeof mergeOwn;
+  const text = mergeText(account.name, mergeOwn[provider], result.files, links, result.backupDir);
+  return ask({ title: mergeTitle[provider], text, action: mergeAction });
+}
+
 /** Repeats the change until it is done, and asks about everything that cannot be undone. Returns false on a refusal. */
-async function changeAccount(account: Account, change: (agreed: Agreed) => Promise<SwitchResult>): Promise<boolean> {
+async function changeAccount(
+  account: Account | undefined,
+  change: (agreed: Agreed) => Promise<SwitchResult>,
+): Promise<boolean> {
   const agreed: Agreed = {};
   while (true) {
     const result = await change(agreed);
@@ -38,16 +52,8 @@ async function changeAccount(account: Account, change: (agreed: Agreed) => Promi
       });
       if (!agreed.stop) return false;
     } else {
-      const { mergeTitle, mergeOwn, mergeText, mergeLinks } = t().switching;
-      const links = result.links.length > 0 ? mergeLinks(result.links.join(", ")) : "";
-      // Claude Code keeps conversations by projects, and Codex all together.
-      const provider = account.provider as keyof typeof mergeOwn;
-      const own = mergeOwn[provider];
-      agreed.merge = await ask({
-        title: mergeTitle[provider],
-        text: mergeText(account.name, own, result.files, links, result.backupDir),
-        action: t().switching.mergeAction,
-      });
+      // Only accounts have conversations to be merged.
+      agreed.merge = account !== undefined && (await askMerge(account, result));
       if (!agreed.merge) return false;
     }
   }
@@ -60,9 +66,30 @@ export async function switchAccount(project: Project, account: Account, tabId: s
   );
 }
 
-/** Lets another account go on with a chat. Without `how` the user is asked if the agent is at work. */
-export async function switchChat(project: Project, tabId: string, account: Account, how?: SwitchHow): Promise<void> {
-  const to = { provider: account.provider, accountId: account.id };
+/** What another agent gets when it takes the chat over; nothing if it goes on as if it had never stopped. */
+export function whatItGets(tab: ChatTab, provider: ProviderId): string {
+  const { gets, getsRest } = t().chooser;
+  const isBack = tab.due === "unused" && tab.before?.at(-1)?.provider === provider;
+  if (provider === tab.provider || isBack) return "";
+  const own = [...(tab.before ?? [])].findLast((part) => part.provider === provider);
+  const wasHere = own !== undefined && lastKnowing(tab.before, provider, own.sessionId) >= 0;
+  return (wasHere ? getsRest : gets)(aboutAgent(provider).name);
+}
+
+/** Asks before a login after which another agent goes on with this chat. */
+export function askTakeOver(tab: ChatTab, provider: ProviderId): Promise<boolean> {
+  const title = t().chooser.takeOver(aboutAgent(provider).name);
+  return ask({ title, text: whatItGets(tab, provider), action: t().session.login });
+}
+
+/** Lets another account or agent go on with a chat. Without `how` the user is asked if the agent is at work. */
+export async function switchChat(
+  project: Project,
+  tabId: string,
+  { provider, account }: Worker,
+  how?: SwitchHow,
+): Promise<void> {
+  const to = { provider, ...(account ? { accountId: account.id } : {}) };
   await changeAccount(account, (agreed) =>
     attempt(project.id, () => bridge.invoke("chatSwitch", tabId, to, { ...how, ...agreed })),
   );

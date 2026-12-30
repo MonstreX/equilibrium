@@ -110,13 +110,17 @@ function MoveButton({ tab }: { tab: Tab }) {
   };
   if (!canMove(tab)) return null;
   const label = chat ? t().tabs.toTerminal : t().tabs.toChat;
+  const agent = chat ? aboutAgent(tab.provider).name : "";
+  const isDue = chat && tab.due !== undefined;
+  // A terminal knows only the conversation of the last agent.
+  const partly = chat && tab.before ? t().tabs.onlyLast(agent) : label;
   return (
     <button
       type="button"
       className="tab-bar__button"
       aria-label={label}
-      title={label}
-      disabled={moving === tab.id}
+      title={isDue ? t().agents.historyDue(agent) : partly}
+      disabled={moving === tab.id || isDue}
       onClick={move}
     >
       <Icon name={chat ? "terminal" : "chat"} />

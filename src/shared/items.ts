@@ -1,5 +1,7 @@
 /** What a conversation consists of. */
 
+import type { ProviderId } from "./agents";
+
 export interface ChatImage {
   mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp";
   base64: string;
@@ -21,7 +23,15 @@ interface Item {
 }
 
 export type ChatItem =
-  | (Item & { type: "user"; text: string; images?: ChatImage[]; queued?: boolean })
+  | (Item & {
+      type: "user";
+      text: string;
+      images?: ChatImage[];
+      queued?: boolean;
+      /** What was said with other agents, which has gone to this one together with the message, and its mark. */
+      handed?: string;
+      mark?: string;
+    })
   | (Item & { type: "text"; text: string; streaming?: boolean })
   | (Item & { type: "thinking"; text: string; streaming?: boolean })
   | (Item & {
@@ -45,6 +55,8 @@ export type ChatItem =
     })
   | (Item & { type: "question"; questions: ChatQuestion[]; answers?: Record<string, string> })
   | (Item & { type: "limit"; resetsAt: number | null })
+  /** From here on this agent has gone on with the chat. */
+  | (Item & { type: "agent"; provider: ProviderId; account?: string })
   /** The conversation has gone on under another account. */
   | (Item & { type: "account"; from: string; to: string; at: number })
   | (Item & {

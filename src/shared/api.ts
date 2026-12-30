@@ -360,8 +360,8 @@ export interface Api {
   archiveSession(session: SessionRef, archived: boolean): void;
   /** Fails if an agent that goes on with it in this folder would take another copy. */
   checkSession(session: SessionRef & { folder: string }): void;
-  /** For good, and only this copy. */
-  deleteSession(session: SessionRef): void;
+  /** For good, and only this copy. `older`: the others of the same chat. Returns those that have stayed. */
+  deleteSession(session: SessionRef, older?: SessionRef[]): { sessionId: string; reason: string }[];
   /** The end of a saved conversation. `lookId` is a new number for this look, which takes the place of the one before. */
   lookInto(lookId: string, session: SessionRef & { folder: string }): Look;
   /** What is before the messages that are shown. */

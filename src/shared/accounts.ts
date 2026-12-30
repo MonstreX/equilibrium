@@ -27,7 +27,8 @@ export function agentOf(tab: Tab): ProviderId | undefined {
 
 /** Whether a conversation is open in this tab, also with an agent the user has started by hand. */
 export function isOpenIn(tab: Tab, sessionId: string): boolean {
-  if (tab.kind === "chat") return tab.sessionId === sessionId;
+  if (tab.kind === "chat")
+    return tab.sessionId === sessionId || tab.before?.some((part) => part.sessionId === sessionId) === true;
   return tab.kind === "terminal" && [tab.agent?.sessionId, tab.running?.sessionId].includes(sessionId);
 }
 

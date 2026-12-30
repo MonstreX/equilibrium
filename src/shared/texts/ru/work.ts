@@ -49,6 +49,8 @@ export const work: typeof en = {
     closeTasks: "Закрыть список задач",
     taskStates: { pending: "впереди", in_progress: "выполняется", completed: "готово" },
     search: "Найти в разговоре",
+    agentChanged: (who) => `Дальше отвечает ${who}`,
+    handed: "С этим сообщением агент получил сокращённую запись чата",
     accountChanged: (from, to, time) => `Аккаунт переключён с «${from}» на «${to}», ${time}. Сессия та же.`,
     allowAllTitle: "Разрешить всё без вопросов?",
     allowAllText:

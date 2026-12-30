@@ -2,7 +2,7 @@ import { aboutAgent } from "@shared/agents";
 import type { AgentCheck, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, Project } from "@shared/types";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { canWork, keyOfWorker, tellCheck, type Worker } from "../choices";
 import { loginFor } from "../login";
 import { send, showError, useView } from "../state";
@@ -65,6 +65,10 @@ function WorkerRow({ worker, check, isChosen, group, onChoose, onLogin }: RowPro
 /** A field that cannot be used any more has no focus: the check may have said so of the one that had it. */
 function useKeptFocus(chosen: string | undefined) {
   const list = useRef<HTMLUListElement>(null);
+  // At once and not with the next frame, as the browser does it: until then such a field swallows Esc.
+  useLayoutEffect(() => {
+    list.current?.querySelector<HTMLElement>(":disabled:focus")?.blur();
+  });
   useEffect(() => {
     const isLost = document.activeElement?.matches("body, dialog, :disabled") ?? true;
     if (chosen && isLost) list.current?.querySelector<HTMLElement>("[data-first-focus]")?.focus();

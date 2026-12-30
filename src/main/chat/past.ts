@@ -12,6 +12,8 @@ export interface Loaded {
   hasGap?: boolean;
   /** Why the newest messages may be missing. */
   problem?: string;
+  /** The agent can neither tell it nor go on with it. */
+  isOver?: boolean;
   earlier?(): Promise<Loaded>;
 }
 
@@ -36,6 +38,8 @@ export class Past {
   /** Has been read, but is not shown yet. */
   private hidden: ChatItem[] = [];
   private earlier: Loaded["earlier"];
+  /** Of the time before what was shown first. */
+  summary: string | undefined;
   private reading: Promise<ChatItem[]> | undefined;
 
   get isLeft(): boolean {
@@ -43,9 +47,10 @@ export class Past {
   }
 
   /** Returns the newest items of the conversation and keeps the others. */
-  begin({ items, earlier }: Loaded, first = FIRST_ITEMS): ChatItem[] {
+  begin({ items, earlier, summary }: Loaded, first = FIRST_ITEMS): ChatItem[] {
     this.hidden = items.slice(0, -first);
     this.earlier = earlier;
+    this.summary = summary;
     return items.slice(-first);
   }
 

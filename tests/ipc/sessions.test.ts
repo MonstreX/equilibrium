@@ -10,7 +10,8 @@ import { sessionHandlers } from "../../src/main/ipc/sessions";
 import { textHandlers } from "../../src/main/ipc/texts";
 import type { Store } from "../../src/main/store";
 import type { SavedSession, SessionRef, TextMatch } from "../../src/shared/api";
-import { setLanguage } from "../../src/shared/texts";
+import type { Chain } from "../../src/shared/session-choice";
+import { setLanguage, t } from "../../src/shared/texts";
 
 let root: string;
 let saved: Partial<SavedSession>[];
@@ -24,6 +25,7 @@ const sessions = {
 };
 const state = {
   ...{ projects: [] as object[], tabs: [] as object[], skippedSystems: [] as string[] },
+  chains: [] as Chain[],
   settings: { hiddenDistros: ["Hidden"], searchTexts: true },
 };
 const run = vi.hoisted(() => ({ listDistros: vi.fn(), runningDistros: vi.fn(), runIn: vi.fn() }));
@@ -222,6 +224,32 @@ it("neither reads nor finds texts if the user wants no index, and forgets those 
   expect(await desk.readTexts({ env: "win" }, "claude")).toEqual({ left: 0, total: 0 });
   expect(texts.find).not.toHaveBeenCalled();
   expect(texts.read).not.toHaveBeenCalled();
+});
+
+it("deletes all conversations of a chat or none", async () => {
+  const older = [
+    { ...session, sessionId: "a" },
+    { ...session, sessionId: "b" },
+  ];
+  state.chains = [{ sessionId: "s", before: [] }];
+  state.tabs = [{ id: "t", kind: "chat", title: "The shop", sessionId: "s" }];
+  await expect(desk.deleteSession(session, older)).rejects.toThrow("open in “The shop”");
+  expect(sessions.remove).not.toHaveBeenCalled();
+  state.tabs = [];
+  // The agent of the last one cannot do it: nothing is gone, and the chat is whole.
+  sessions.remove.mockRejectedValueOnce(new Error("Helper cannot do this"));
+  await expect(desk.deleteSession(session, older)).rejects.toThrow("cannot do this");
+  expect(sessions.remove.mock.calls).toEqual([["win", "s", undefined]]);
+  expect(state.chains).toHaveLength(1);
+  // That of an older one cannot: the others go, and the user learns of it. One that is gone already is no failure.
+  sessions.remove.mockClear();
+  sessions.remove.mockResolvedValueOnce(undefined);
+  sessions.remove.mockRejectedValueOnce(new Error(t().conversation.gone));
+  sessions.remove.mockRejectedValueOnce(new Error("It cannot do this."));
+  expect(await desk.deleteSession(session, older)).toEqual([{ sessionId: "b", reason: "Claude: It cannot do this." }]);
+  expect(sessions.remove).toHaveBeenCalledTimes(3);
+  expect(state.chains).toEqual([]);
+  expect(await desk.deleteSession(session, older)).toEqual([]);
 });
 
 it("tells which folders are gone, but not of a drive that is away", async () => {

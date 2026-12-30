@@ -2,6 +2,7 @@ import { stat } from "node:fs/promises";
 import { t } from "@shared/texts";
 import type { EnvId, SideAnswer } from "@shared/types";
 import type { KeptSession, Search, SessionKeeper } from "../../chat/agent";
+import { withoutHistory } from "../../chat/earlier";
 import type { SavedStart, Tell } from "../../chat/saved";
 import { hostPath } from "../../env/paths";
 import { askThread } from "./aside";
@@ -33,7 +34,10 @@ async function fileAt(path: string, updatedAt: number): Promise<KeptSession["fil
 
 async function describe(env: EnvId, thread: CodexThread, isArchived: boolean): Promise<KeptSession> {
   const { id, preview, name, cwd, createdAt, updatedAt, model, gitInfo, path } = thread;
-  const title = (name || preview).trim().split("\n")[0].slice(0, 200);
+  const title = withoutHistory(name || preview)
+    .trim()
+    .split("\n")[0]
+    .slice(0, 200);
   const file = path ? await fileAt(hostPath(env, path), updatedAt * 1000) : undefined;
   return {
     ...{ provider: "codex", env, sessionId: id, title, folder: cwd, isArchived, size: file?.size || undefined, file },

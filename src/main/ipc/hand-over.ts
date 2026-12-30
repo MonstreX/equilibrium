@@ -1,11 +1,16 @@
-import { accountOf, accountsOf, isOpenIn } from "@shared/accounts";
+import { accountOf, accountsOf } from "@shared/accounts";
 import type { Api, HandOverHow, HandOverTo, PastConversation } from "@shared/api";
+import type { ChatPart } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Project, ProviderId, Tab } from "@shared/types";
+import { loadParts, savedParts } from "../chat/chain";
 import type { Chats } from "../chat/chats";
+import { loadSaved } from "../chat/earlier";
 import { ASK_FOR_HANDOFF, handoffNote, handoffText, writeHandoff } from "../chat/handoff";
 import { withTasks } from "../chat/kept";
 import { Looks } from "../chat/looks";
+import type { Loaded } from "../chat/past";
+import { chainOf, profilesOf } from "../chat/reading";
 import { findFolder } from "../env/folders";
 import type { Store } from "../store";
 import type { Handlers } from "./dispatch";
@@ -35,9 +40,7 @@ export class HandOver {
   handlers() {
     return {
       lookInto: (lookId, { env, folder, provider, sessionId, place }) => {
-        const agent = this.chats.provider(provider);
-        const profiles = this.profiles({ env }, provider);
-        return this.looks.into(lookId, () => agent.load(env, folder, sessionId, profiles, place));
+        return this.looks.into(lookId, () => this.read({ env, path: folder }, provider, sessionId, place));
       },
       lookEarlier: (lookId) => this.looks.earlier(lookId),
       lookAway: (lookId) => this.looks.away(lookId),
@@ -46,9 +49,35 @@ export class HandOver {
     } satisfies Partial<Handlers>;
   }
 
-  /** All that may have gone on with a conversation. */
-  private profiles(project: Pick<Project, "env">, provider: ProviderId): (string | null)[] {
-    return [...new Set([null, ...accountsOf(this.store.state, project, provider).map(({ dir }) => dir)])];
+  /** A saved conversation, and what other agents have done before it in the same chat. */
+  private async read(
+    { env, path }: Pick<Project, "env" | "path">,
+    provider: ProviderId,
+    sessionId: string,
+    place?: string,
+  ): Promise<Loaded | null> {
+    const { state } = this.store;
+    const load = (part: ChatPart) => {
+      const from = part.sessionId === sessionId ? place : undefined;
+      const profiles = profilesOf(state, { env }, part.provider);
+      return loadSaved(this.chats.provider(part.provider), env, path, part.sessionId ?? "", profiles, from);
+    };
+    // Another agent may have been chosen in an open chat, but has got nothing yet.
+    const open = state.tabs.flatMap((tab) => (tab.kind === "chat" ? [savedParts(tab)] : []));
+    const { before = [], ...start } = chainOf(this.store, sessionId);
+    const own = { ...start, provider, sessionId };
+    const parts = open.find((all) => all.at(-1)?.sessionId === sessionId) ?? [...before, own];
+    if (parts.length < 2) return load(own);
+    // The others can be told all the same. The one that goes on may be missing here, but not without a word.
+    const loadNoted = async (part: ChatPart) => {
+      if (part !== parts.at(-1)) return load(part);
+      const nothing = (problem: string): Loaded => ({ items: [], problem });
+      return load(part).then(
+        (loaded) => loaded ?? nothing(t().conversation.gone),
+        (error: Error) => nothing(error.message),
+      );
+    };
+    return loadParts(parts, loadNoted, (id) => state.accounts.find((account) => account.id === id)?.name);
   }
 
   private async unlessStopped(sessionId: string, work: (signal: AbortSignal) => Promise<Tab>): Promise<Tab> {
@@ -86,12 +115,12 @@ export class HandOver {
   }
 
   private async byApp(source: Place, { provider, sessionId, place }: PastConversation) {
-    const agent = this.chats.provider(provider);
-    const loaded = await agent.load(source.env, source.path, sessionId, this.profiles(source, provider), place);
-    if (!loaded || (loaded.items.length === 0 && !loaded.summary)) throw new Error(t().handoff.nothing);
+    const loaded = await this.read(source, provider, sessionId, place);
+    const isEmpty = loaded?.items.every(({ type }) => type === "notice" || type === "agent");
+    if (!loaded || (isEmpty && !loaded.summary)) throw new Error(t().handoff.nothing);
     if (loaded.problem) this.doors.tell(loaded.problem);
     // Saved conversations of Codex have no tasks; an open chat knows them.
-    const tab = this.store.state.tabs.find((one) => isOpenIn(one, sessionId));
+    const tab = this.store.state.tabs.find((one) => one.kind === "chat" && one.sessionId === sessionId);
     const items = tab?.kind === "chat" ? withTasks(loaded.items, tab) : loaded.items;
     return (about: Parameters<typeof handoffText>[1]) => handoffText({ ...loaded, items }, about);
   }

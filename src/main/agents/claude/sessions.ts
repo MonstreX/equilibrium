@@ -4,6 +4,7 @@ import { foldSessionSummary } from "@anthropic-ai/claude-agent-sdk";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import type { KeptSession, Search, SessionKeeper } from "../../chat/agent";
+import { withoutHistory } from "../../chat/earlier";
 import { archivedAt, isSentAfter, keptTitle, markArchived } from "./archive";
 import { type Edges, searchEdges } from "./file";
 import { conversationsFolder, conversationsRoot } from "./folders";
@@ -36,7 +37,7 @@ function describe(sessionId: string, { entries, ending, updatedAt, size }: Edges
   const title = titles.map(textOr).find((one) => one !== undefined) ?? "";
   const models = entries.map((entry) => textOr((entry.message as { model?: unknown } | undefined)?.model));
   return {
-    ...{ sessionId, title: title.slice(0, 200), updatedAt, size },
+    ...{ sessionId, title: withoutHistory(title).slice(0, 200), updatedAt, size },
     folder: textOr(data.cwd),
     branch: textOr(data.gitBranch),
     createdAt: Number(new Date(data.createdAt as string | number)) || undefined,

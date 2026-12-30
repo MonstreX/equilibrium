@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { aboutAgent } from "@shared/agents";
 import { isQueued } from "@shared/chat";
 import { allTasks, SAVED_TASKS, savedTasks } from "@shared/tasks";
 import { isChatName } from "@shared/texts/names";
-import type { Account, ChatInfo, ChatItem, ChatTab } from "@shared/types";
+import type { Account, ChatInfo, ChatItem, ChatTab, ProviderId } from "@shared/types";
 import { isNotInstalled } from "../env/find";
 import type { Store } from "../store";
 import { isReplaced } from "./choice";
@@ -43,7 +44,8 @@ function brief(text: string): string | undefined {
 }
 
 /** A word of the conversation itself, not of the app about it. */
-const isSaid = (item: ChatItem): boolean => !isQueued(item) && item.type !== "notice" && item.type !== "account";
+export const isSaid = (item: ChatItem): boolean =>
+  !isQueued(item) && item.type !== "notice" && item.type !== "account" && item.type !== "agent";
 
 /** Another account comes only with a new agent; the conversation on the screen says since when. */
 export function accountNote(items: ChatItem[], before?: Account, now?: Account): ChatItem | undefined {
@@ -94,6 +96,12 @@ export function failNote(items: ChatItem[], error: Error): ChatItem | undefined 
 function chatTab(store: Store, tabId: string): ChatTab | undefined {
   const tab = store.state.tabs.find(({ id }) => id === tabId);
   return tab?.kind === "chat" ? tab : undefined;
+}
+
+/** The permissions a new conversation of an agent begins with. */
+export function usualMode({ state }: Pick<Store, "state">, provider: ProviderId): string | undefined {
+  const { modeSetting } = aboutAgent(provider);
+  return (modeSetting && state.settings[modeSetting]) || undefined;
 }
 
 export function saveDraft(store: Store, tabId: string, text: string): void {

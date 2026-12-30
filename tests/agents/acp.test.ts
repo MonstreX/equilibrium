@@ -421,7 +421,7 @@ describe("saved conversations of such an agent", () => {
     const id = await hold("one");
     const forgetful = await moduleWith(" --forgetful").chat.load("win", path, id);
     expect(forgetful).toEqual({ items: [], problem: expect.stringContaining("cannot show") });
-    expect(await moduleWith(" --plain").chat.load("win", path, id)).toEqual({ items: [] });
+    expect(await moduleWith(" --plain").chat.load("win", path, id)).toEqual({ items: [], isOver: true });
     items.clear();
     begin({ as: "plain", sessionId: id });
     say("anew");

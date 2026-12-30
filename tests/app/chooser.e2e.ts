@@ -157,7 +157,8 @@ it("shows the account of a terminal beside the tabs, and changes it in the windo
   await until("no control", async () => (await page.getByRole("button", { name: /^Agent and account/ }).count()) === 0);
   await page.locator(".tab-bar__tab--active .tab-label").click({ button: "right" });
   const menu = page.locator(".menu:popover-open");
-  await menu.waitFor();
+  // The menu gets its items only after it has opened.
+  await menu.getByRole("button", { name: "Close", exact: true }).waitFor();
   expect(await menu.getByRole("button").allInnerTexts()).toEqual(["Rename", "Close"]);
   await page.keyboard.press("Escape");
   expect(stage.problems).toEqual([]);

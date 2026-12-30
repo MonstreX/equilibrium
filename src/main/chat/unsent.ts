@@ -1,0 +1,57 @@
+import type { ChatImage, ChatItem, ChatTab } from "@shared/types";
+import type { Store } from "../store";
+import type { ChatMessage } from "./agent";
+import { joinTexts, nameTab, taken } from "./kept";
+import type { Chat, ChatEvents } from "./opened";
+import type { Shown } from "./shown";
+
+/** Messages between the text field and the agent: whatever happens to it, nothing the user has written is lost. */
+export class Unsent {
+  constructor(
+    private readonly store: Store,
+    private readonly shown: Shown,
+    private readonly events: Pick<ChatEvents, "returned">,
+  ) {}
+
+  /** The start of an agent takes a while, and the app may fail meanwhile: the message is shown and saved at once. */
+  keep(tab: ChatTab, chat: Chat, { id, text, images }: ChatMessage): void {
+    chat.unsent.add(id);
+    const item: ChatItem = { id, type: "user", text, ...(images.length > 0 ? { images } : {}), queued: true };
+    this.shown.setItem(tab.id, chat, item);
+    this.store.update(() => (tab.waiting = [...(tab.waiting ?? []), { id, text }]));
+    nameTab(this.store, tab, chat.provider.name, text);
+  }
+
+  drop(tab: ChatTab, chat: Chat, id: string): void {
+    chat.unsent.delete(id);
+    taken(this.store, tab, (other) => other === id);
+    const rest = chat.items.filter((item) => item.id !== id);
+    this.shown.setItems(tab.id, chat, rest);
+  }
+
+  /** What the agent has not taken goes back to the text field. `isLast`: there will be no next agent. */
+  giveBack(tabId: string, chat: Chat, isLast: boolean): void {
+    const tab = this.store.state.tabs.find(({ id }) => id === tabId);
+    if (tab?.kind !== "chat") return;
+    // The next agent gets what no agent has had yet.
+    const isKept = ({ id }: { id: string }) => chat.unsent.has(id) && !isLast;
+    const kept = tab.waiting?.filter(isKept) ?? [];
+    const waiting = tab.waiting?.filter((message) => !isKept(message)) ?? [];
+    if (waiting.length === 0) return;
+    const text = joinTexts(...waiting.map((message) => message.text));
+    const isWaiting = ({ id }: ChatItem) => waiting.some((message) => message.id === id);
+    const images = chat.items.flatMap((item) => (item.type === "user" && isWaiting(item) && item.images) || []);
+    this.store.update(() => (tab.waiting = kept.length > 0 ? kept : undefined));
+    const rest = chat.items.filter((item) => !isWaiting(item));
+    if (rest.length < chat.items.length) {
+      this.shown.setItems(tabId, chat, rest);
+      this.takeBack(tab, { text, images });
+    } else this.store.update(() => (tab.draft = joinTexts(text, tab.draft)));
+  }
+
+  /** The message goes back to the text field. Until the new state comes, the window knows only its own draft. */
+  takeBack(tab: ChatTab, message: { text: string; images: ChatImage[] }): void {
+    this.events.returned(tab.id, message);
+    this.store.update(() => (tab.draft = joinTexts(message.text, tab.draft)));
+  }
+}

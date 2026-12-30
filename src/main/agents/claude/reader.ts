@@ -190,10 +190,12 @@ export class ClaudeReader {
       return [{ id: `${id}:${index}`, type: block.type === "thinking" ? "thinking" : "text", text }];
     });
     if (message.error === "rate_limit") items.push(this.limitItem(message.uuid));
-    if (message.error !== "authentication_failed") return items;
+    // What did not fit into the answer is a part of it all the same.
+    if (!message.error || message.error === "max_output_tokens") return items;
+    const needs = message.error === "authentication_failed" ? { needs: "login" as const } : {};
     // The words come from the program and not from the model.
     return items.map((item) =>
-      item.type === "text" ? { id: item.id, type: "notice", level: "error", text: item.text, needs: "login" } : item,
+      item.type === "text" ? { id: item.id, type: "notice", level: "error", text: item.text, ...needs } : item,
     );
   }
 

@@ -1,11 +1,11 @@
 import { accountFor } from "@shared/accounts";
-import { aboutAgent } from "@shared/agents";
+import { aboutAgent, agentsOn } from "@shared/agents";
 import type { SwitchHow } from "@shared/api";
 import type { AgentCheck } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, ChatInfo, ChatTab, Project } from "@shared/types";
 import { type RefObject, useRef, useState } from "react";
-import { switchChat } from "../accounts";
+import { askTakeOver, switchChat, whatItGets } from "../accounts";
 import { useStates } from "../agent-checks";
 import { canWork, keyOfWorker, tellCheck, type Worker, workersOf } from "../choices";
 import { AccountSign } from "../components/AccountSign";
@@ -17,6 +17,7 @@ import { Icon } from "../icons/Icon";
 import { loginFor } from "../login";
 import { bridge, send, showError, useView } from "../state";
 import { DEFAULT_SIGN, UNKNOWN } from "./ChatOptions";
+import { useChats } from "./store";
 
 const signOf = ({ provider, account }: Worker) =>
   account ? <AccountSign account={account} /> : <ProviderIcon provider={provider} />;
@@ -148,41 +149,84 @@ interface BodyProps {
   info: ChatInfo;
 }
 
-/** What a click on another account does: at once if the agent rests, otherwise the user says when. */
+/** What a click on another account or agent does: at once if the agent rests, otherwise the user says when. */
 function useSwitch({ project, tab }: BodyProps, body: RefObject<HTMLDivElement | null>) {
-  const [wanted, setWanted] = useState<Account>();
+  const [wanted, setWanted] = useState<Worker>();
   const rests = useView(({ tabStates }) => !["working", "attention", "background"].includes(tabStates[tab.id]));
   const close = () => body.current && closeMenu(body.current);
-  const change = (account: Account, how?: SwitchHow) => {
+  const change = (worker: Worker, how?: SwitchHow) => {
     close();
-    switchChat(project, tab.id, account, how).catch(showError);
+    switchChat(project, tab.id, worker, how).catch(showError);
   };
-  const choose = ({ account }: Worker, isCurrent: boolean) => {
+  // To another agent something is told, and the user hears of it before.
+  const isSaid = useChats(({ chats }) => chats[tab.id]?.items.some(({ type }) => type === "user") ?? false);
+  const choose = (worker: Worker, isCurrent: boolean) => {
     if (isCurrent) {
       setWanted(undefined);
       if (tab.switchTo) send("chatStay", tab.id);
-    } else if (account && rests) change(account);
-    else setWanted(account);
+    } else if (rests && !(isSaid && whatItGets(tab, worker.provider))) change(worker);
+    else setWanted(worker);
   };
-  return { wanted, choose, change, close };
+  return { wanted, rests, isSaid, choose, change, close };
+}
+
+interface WhenProps {
+  tab: ChatTab;
+  wanted: Worker;
+  rests: boolean;
+  onChange(how: SwitchHow): void;
+}
+
+/** What the user has to know or to decide before somebody else takes over. */
+function When({ tab, wanted, rests, onChange }: WhenProps) {
+  const { stillWorks, later, change } = t().chooser;
+  const agent = aboutAgent(wanted.provider).name;
+  const about = whatItGets(tab, wanted.provider);
+  const words = [rests ? "" : stillWorks(wanted.account?.name ?? agent), about].filter(Boolean).join(" ");
+  return (
+    <div className="chooser__when">
+      <p>{words}</p>
+      <button type="button" className="button button--main" onClick={() => onChange(rests ? {} : { later: true })}>
+        {rests ? change : later}
+      </button>
+      {!rests && (
+        <button type="button" className="button" onClick={() => onChange({ stop: true })}>
+          {t().switching.busyAction}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Body(props: BodyProps) {
   const { app, project, tab, info } = props;
   const body = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
-  const { wanted, choose, change, close } = useSwitch(props, body);
-  const workers = workersOf(app, project, tab.provider);
+  const { wanted, rests, isSaid, choose, change, close } = useSwitch(props, body);
+  const agents = [...new Set([tab.provider, ...agentsOn(app.settings)])];
+  const workers = agents.flatMap((provider) => workersOf(app, project, provider));
   const checkOf = useStates(project, workers);
   const current = accountFor(app, tab, tab.provider)?.id;
-  const login = (worker: Worker) => {
+  const login = async (worker: Worker) => {
     close();
-    // Another agent begins a session of its own.
-    const back = worker.provider === tab.provider ? tab.id : undefined;
-    loginFor(project, worker, "chat", back).catch(showError);
+    const isTold = isSaid && whatItGets(tab, worker.provider);
+    if (!isTold || (await askTakeOver(tab, worker.provider))) await loginFor(project, worker, "chat", tab.id);
   };
   // The user may have closed the list while the profile was being made.
-  const added = (account: Account) => body.current && login({ provider: account.provider, account });
+  const added = (account: Account) => body.current && login({ provider: account.provider, account }).catch(showError);
+  const row = (worker: Worker) => {
+    const isCurrent = worker.provider === tab.provider && worker.account?.id === current;
+    return (
+      <WorkerRow
+        key={keyOfWorker(worker)}
+        {...{ worker, isCurrent }}
+        check={checkOf(worker)}
+        isWanted={wanted !== undefined && keyOfWorker(worker) === keyOfWorker(wanted)}
+        onChoose={() => choose(worker, isCurrent)}
+        onLogin={() => login(worker).catch(showError)}
+      />
+    );
+  };
   const ids = workers.flatMap(({ account }) => account?.id ?? []);
   if (adding) {
     return (
@@ -198,48 +242,38 @@ function Body(props: BodyProps) {
   return (
     <div ref={body}>
       <div className="chooser__columns">
-        <MenuGroup title={aboutAgent(tab.provider).longName}>
-          {workers.map((worker) => (
-            <WorkerRow
-              key={keyOfWorker(worker)}
-              worker={worker}
-              check={checkOf(worker)}
-              isCurrent={worker.account?.id === current}
-              isWanted={wanted !== undefined && worker.account?.id === wanted.id}
-              onChoose={() => choose(worker, worker.account?.id === current)}
-              onLogin={() => login(worker)}
-            />
+        <div>
+          {agents.map((provider) => (
+            <MenuGroup key={provider} title={aboutAgent(provider).longName}>
+              {workers.filter((worker) => worker.provider === provider).map(row)}
+            </MenuGroup>
           ))}
-          <button type="button" className="menu__item menu__action" onClick={() => setAdding(true)}>
-            <span className="menu__icon">
-              <Icon name="plus" />
-            </span>
-            <span className="menu__text">{t().session.addAccount}</span>
-          </button>
-          {ids.length > 0 && (
-            <button type="button" className="menu__item menu__action" onClick={() => send("refreshLimits", ids, true)}>
+          <MenuGroup>
+            <button type="button" className="menu__item menu__action" onClick={() => setAdding(true)}>
               <span className="menu__icon">
-                <Icon name="refresh" />
+                <Icon name="plus" />
               </span>
-              <span className="menu__text">{t().chooser.refreshLimits}</span>
+              <span className="menu__text">{t().session.addAccount}</span>
             </button>
-          )}
-        </MenuGroup>
+            {ids.length > 0 && (
+              <button
+                type="button"
+                className="menu__item menu__action"
+                onClick={() => send("refreshLimits", ids, true)}
+              >
+                <span className="menu__icon">
+                  <Icon name="refresh" />
+                </span>
+                <span className="menu__text">{t().chooser.refreshLimits}</span>
+              </button>
+            )}
+          </MenuGroup>
+        </div>
         <div>
           <Models info={info} />
         </div>
       </div>
-      {wanted && (
-        <div className="chooser__when">
-          <p>{t().chooser.stillWorks(wanted.name)}</p>
-          <button type="button" className="button button--main" onClick={() => change(wanted, { later: true })}>
-            {t().chooser.later}
-          </button>
-          <button type="button" className="button" onClick={() => change(wanted, { stop: true })}>
-            {t().switching.busyAction}
-          </button>
-        </div>
-      )}
+      {wanted && <When {...{ tab, wanted, rests }} onChange={(how) => change(wanted, how)} />}
     </div>
   );
 }
@@ -274,17 +308,19 @@ export function Chooser({ tab, info }: { tab: ChatTab; info: ChatInfo }) {
   );
 }
 
-/** Above the input field, as long as another account waits for the end of the answer. */
+/** Above the input field, as long as somebody else waits for the end of the answer. */
 export function SwitchNext({ tab, project }: { tab: ChatTab; project: Project }) {
   const account = useView(({ app }) => app?.accounts.find(({ id }) => id === tab.switchTo?.accountId));
-  if (!tab.switchTo || !account) return null;
+  if (!tab.switchTo) return null;
+  const { provider } = tab.switchTo;
+  const who = [aboutAgent(provider).name, account?.name].filter(Boolean).join(", ");
   return (
     <section className="chat__next" aria-label={t().chooser.label}>
-      <span>{t().chooser.next(`${aboutAgent(tab.switchTo.provider).name}, ${account.name}`)}</span>
+      <span>{t().chooser.next(who)}</span>
       <button
         type="button"
         className="button"
-        onClick={() => switchChat(project, tab.id, account, { stop: true }).catch(showError)}
+        onClick={() => switchChat(project, tab.id, { provider, account }, { stop: true }).catch(showError)}
       >
         {t().switching.busyAction}
       </button>

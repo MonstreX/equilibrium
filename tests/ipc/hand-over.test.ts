@@ -101,6 +101,39 @@ it("looks into a conversation under every account that may have gone on with it"
   desk.lookAway("2");
 });
 
+it("shows and hands over a chat of several agents as a whole, also while the next one was only chosen", async () => {
+  const words: Record<string, string> = { a: "said to the first", b: "said to the second" };
+  load.mockImplementation(async (...asked) => ({
+    items: [{ id: `u:${asked[2]}`, type: "user", text: words[asked[2] as string] }],
+  }));
+  const before = [{ provider: "claude" as const, sessionId: "a" }];
+  const chain = { before: [...before, { provider: "codex" as const, sessionId: "b", mark: "m" }] };
+  const tab = { id: "t", projectId: "p", kind: "chat", title: "x", provider: "claude", sessionId: "a" } as const;
+  store.state.tabs = [{ ...tab, ...chain, due: "unused" }];
+  const look = { env: "win", folder, provider: "codex", sessionId: "b" } as const;
+  const { items } = await desk.lookInto("1", look);
+  expect(items.map(({ id }) => id)).toEqual(["u:a", "part:1", "u:b"]);
+  // The same after the tab was closed.
+  store.state.tabs = [];
+  store.state.chains = [{ sessionId: "b", mark: "m", before }];
+  expect((await desk.lookInto("2", look)).items).toEqual(items);
+  await desk.handOver({ ...past("codex"), sessionId: "b" }, { projectId: "p", provider: "claude" }, {});
+  expect(written()).toContain("said to the first");
+  expect(written()).toContain("said to the second");
+  expect(written()).not.toContain("could not be read");
+  // The last part cannot be read, or is gone: the others are there, and nobody takes them for all of it.
+  const [first] = items;
+  for (const fail of [() => Promise.reject(new Error("Codex does not start")), () => Promise.resolve(null)]) {
+    load.mockImplementation(async (_env, _path, id) => (id === "b" ? fail() : { items: [first] }));
+    expect((await desk.lookInto("3", look)).items.map(({ id }) => id)).toEqual(["u:a", "part:1", "lost:1"]);
+    rmSync(join(folder, "HANDOFF.md"), { force: true });
+    await desk.handOver({ ...past("codex"), sessionId: "b" }, { projectId: "p", provider: "claude" }, {});
+    expect(written()).toContain("said to the first");
+    expect(written()).toContain("could not be read");
+  }
+  load.mockImplementation(async () => saved);
+});
+
 it("hands a conversation of Claude over to an account of Codex", async () => {
   const tab = await desk.handOver(past("claude"), { projectId: "p", provider: "codex", accountId: "x2" }, {});
   expect(tab).toMatchObject({ provider: "codex", accountId: "x2" });

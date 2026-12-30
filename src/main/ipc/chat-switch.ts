@@ -1,7 +1,9 @@
+import { isOpenIn } from "@shared/accounts";
 import type { SwitchHow, SwitchResult } from "@shared/api";
 import type { SessionWorker } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { ChatTab, TabState } from "@shared/types";
+import type { ChatTab, Project, ProviderId, TabState } from "@shared/types";
+import { knownPart } from "../chat/chain";
 import type { Chats } from "../chat/chats";
 import type { Store } from "../store";
 import type { Handlers } from "./dispatch";
@@ -14,6 +16,8 @@ interface Desk {
   shareWith(projectId: string, accountId: string, merge?: boolean): Promise<SwitchResult>;
   /** Waits for other changes of this project and this account, and lets none begin meanwhile. */
   whenFree(projectId: string, accountId: string, work: () => Promise<void>): Promise<void>;
+  /** The account a tab gets for itself: none if it is the usual one of the project. */
+  ownAccount(project: Project, accountId: string | undefined): string | undefined;
   /** Changes the account of one tab. The same conversation goes on under it. */
   switchTab(tabId: string, accountId: string): Promise<SwitchResult>;
 }
@@ -25,7 +29,7 @@ export class ChatSwitch {
 
   constructor(
     private readonly store: Store,
-    private readonly chats: Pick<Chats, "states" | "exchange" | "hold" | "release">,
+    private readonly chats: Pick<Chats, "states" | "exchange" | "hold" | "release" | "handTo">,
     private readonly desk: Desk,
     private readonly tell: (problem: string) => void,
   ) {}
@@ -47,13 +51,13 @@ export class ChatSwitch {
   /** The agent ends at once: it would take the next message out of its queue, and this belongs to the next one. */
   private async goOn(tab: ChatTab, stop = false): Promise<void> {
     const { id, projectId, switchTo: wanted } = tab;
-    if (!wanted?.accountId) return;
+    if (!wanted) return;
     const isUnderWay = this.due.has(id);
     this.due.set(id, stop || this.due.get(id) === true);
     if (isUnderWay) return;
     try {
       // Before the chat is held: the change under way may be waiting for this very chat.
-      await this.desk.whenFree(projectId, wanted.accountId, async () => {
+      await this.desk.whenFree(projectId, wanted.accountId ?? wanted.provider, async () => {
         // The user may have cancelled, or the agent has begun with the next message.
         if (!tab.switchTo || !(this.due.get(id) || this.rests(id))) return;
         this.due.set(id, false);
@@ -74,33 +78,53 @@ export class ChatSwitch {
   private async change(tabId: string): Promise<void> {
     const tab = this.store.state.tabs.find(({ id }) => id === tabId);
     // The user may have thought better of it while another change was under way.
-    if (tab?.kind !== "chat" || !tab.switchTo?.accountId) return;
-    const { accountId } = tab.switchTo;
+    const wanted = tab?.kind === "chat" ? tab.switchTo : undefined;
+    if (tab?.kind !== "chat" || !wanted) return;
+    const { provider, accountId } = wanted;
+    const account = accountId ? this.store.account(accountId) : undefined;
     try {
-      const { status } = await this.desk.switchTab(tabId, accountId);
-      if (status !== "ok") throw new Error(t().accounts.notSwitched(tab.title, this.store.account(accountId).name));
+      if (provider !== tab.provider) {
+        // It may have been opened while this one has waited.
+        this.refuseOpen(tab, provider);
+        const own = this.desk.ownAccount(this.store.project(tab.projectId), accountId);
+        // The usual account of the project may be another one later, so the chat does not name it.
+        const to = { provider, ...(own ? { accountId: own } : {}) };
+        await this.chats.handTo(tabId, to, own ? account?.name : undefined);
+      } else if (account) {
+        const { status } = await this.desk.switchTab(tabId, account.id);
+        if (status !== "ok") throw new Error(t().accounts.notSwitched(tab.title, account.name));
+      }
     } finally {
-      if (tab.switchTo?.accountId === accountId) this.forget(tab);
+      if (tab.switchTo === wanted) this.forget(tab);
     }
   }
 
   private async switch(tabId: string, to: SessionWorker, { later, stop, merge }: SwitchHow): Promise<SwitchResult> {
     const tab = this.chat(tabId);
     const { provider, accountId } = to;
-    if (provider !== tab.provider || !accountId) throw new Error(t().common.otherAgent);
-    if (this.store.account(accountId).provider !== provider) throw new Error(t().common.otherAgent);
+    if (accountId && this.store.account(accountId).provider !== provider) throw new Error(t().common.otherAgent);
+    this.refuseOpen(tab, provider);
     const isBusy = () => !later && !stop && !this.rests(tabId);
     if (isBusy()) return { status: "busy" };
     // What has to be asked is asked now, while the user is here.
-    const shared = await this.desk.shareWith(tab.projectId, accountId, merge);
+    const shared: SwitchResult = accountId
+      ? await this.desk.shareWith(tab.projectId, accountId, merge)
+      : { status: "ok" };
     if (shared.status !== "ok") return shared;
     // This may have taken seconds, and the user has gone on with the agent.
     if (isBusy()) return { status: "busy" };
-    this.store.update(() => (tab.switchTo = { provider, accountId }));
+    this.store.update(() => (tab.switchTo = { provider, ...(accountId ? { accountId } : {}) }));
     if (stop || this.rests(tabId)) await this.goOn(tab, stop);
     // Codex, for one, would work through its whole queue before it rests.
     else this.chats.hold(tabId).catch((error: Error) => this.tell(error.message));
     return shared;
+  }
+
+  /** An agent that comes back goes on with its own conversation, and two must not write into one. */
+  private refuseOpen(tab: ChatTab, provider: ProviderId): void {
+    const sessionId = provider === tab.provider ? undefined : knownPart(tab, provider)?.sessionId;
+    const other = sessionId && this.store.state.tabs.find((one) => one !== tab && isOpenIn(one, sessionId));
+    if (other) throw new Error(t().agents.openElsewhere(other.title));
   }
 
   private rests(tabId: string): boolean {

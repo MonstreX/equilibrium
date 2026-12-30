@@ -47,7 +47,9 @@ async function goOnIn(project: Project, asked: Tab, account: Account | undefined
   await bridge.invoke("setActiveTab", project.id, asked.id);
   if (asked.kind === "chat") {
     // Also under the same account: an agent that has started without a login does not look for one again.
-    if (account) await switchChat(project, asked.id, account, { later: true });
+    const provider = login.next?.provider ?? asked.provider;
+    const isOther = provider !== asked.provider;
+    if (account || isOther) await switchChat(project, asked.id, { provider, account }, { later: true });
     // Nothing can wait for its end without an account on the list, and nothing is cut off without a word.
     else if (!WORKS.includes(tabStates[asked.id])) await bridge.invoke("chatRestart", asked.id);
   } else if (account && accountFor(app, asked, account.provider)?.id !== account.id)

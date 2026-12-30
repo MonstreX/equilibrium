@@ -64,6 +64,7 @@ beforeEach(async () => {
     events,
   );
   const desk = {
+    ownAccount: (_project: unknown, accountId: string | undefined) => accountId,
     shareWith: async () => ({ status: "ok" }) as const,
     whenFree: (_projectId: string, _accountId: string, work: () => Promise<void>) => work(),
     switchTab: async (_tabId: string, accountId: string) => {

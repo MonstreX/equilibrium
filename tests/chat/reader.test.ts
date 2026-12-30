@@ -104,6 +104,12 @@ describe("ClaudeReader", () => {
     ]);
   });
 
+  it("does not take the words of an error for an answer of the model", () => {
+    const told = (error: string) => new ClaudeReader().read(answer("m", [{ type: "text", text: "Oh" }], { error }));
+    expect(told("server_error")).toEqual([{ id: "m:0", type: "notice", level: "error", text: "Oh" }]);
+    expect(told("max_output_tokens")).toMatchObject([{ type: "text", text: "Oh" }]);
+  });
+
   it("does not repeat a message the window has already shown", () => {
     expect(new ClaudeReader().read(user("u1", "hello"))).toEqual([]);
   });

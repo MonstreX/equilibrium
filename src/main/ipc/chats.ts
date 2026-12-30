@@ -8,7 +8,8 @@ import { t } from "@shared/texts";
 import type { ChatTab, Project, ProviderId, Tab, TerminalTab } from "@shared/types";
 import { Asides } from "../chat/asides";
 import type { Chats } from "../chat/chats";
-import { closeTasks } from "../chat/kept";
+import { closeTasks, usualMode } from "../chat/kept";
+import { chainOf, rememberChains } from "../chat/reading";
 import type { Store } from "../store";
 import type { Terminals } from "../terminal/terminals";
 import type { AccountDesk } from "./accounts";
@@ -106,7 +107,6 @@ export class ChatDesk {
     const old = siblings.find((tab) => tab.id === options.insteadOf && tab.kind === "chat");
     if (old && this.isBusy(old)) throw new Error(t().agents.stillAnswers);
     const { name } = this.chats.provider(provider);
-    const { modeSetting } = aboutAgent(provider);
     const tab: ChatTab = {
       id: randomUUID(),
       projectId,
@@ -116,7 +116,8 @@ export class ChatDesk {
       sessionId,
       accountId,
       draft: old?.kind === "chat" ? old.draft : draft,
-      permissionMode: (modeSetting && store.state.settings[modeSetting]) || undefined,
+      permissionMode: usualMode(store, provider),
+      ...chainOf(store, sessionId),
     };
     if (!old) return addTab(store, tab);
     rememberPast(store, [old]);
@@ -147,11 +148,15 @@ export class ChatDesk {
     const { store } = this;
     const chat = store.tab(tabId);
     if (chat.kind !== "chat") throw new Error(t().common.notChat);
+    // It would not know what the user has said here.
+    if (chat.due) throw new Error(t().agents.historyDue(aboutAgent(chat.provider).name));
     await this.chats.close(tabId);
+    rememberChains(store, [chat]);
     const { projectId, title, renamed, titled, provider, model, effort, permissionMode, context } = chat;
     const project = store.project(projectId);
     // The user has chosen another account already, and here is the end of the answer it has waited for.
-    const accountId = chat.switchTo ? this.ownAccount(project, provider, chat.switchTo.accountId) : chat.accountId;
+    const isChosen = chat.switchTo?.provider === provider;
+    const accountId = isChosen ? this.ownAccount(project, provider, chat.switchTo?.accountId) : chat.accountId;
     const tab: TerminalTab = {
       id: randomUUID(),
       projectId,
@@ -193,7 +198,7 @@ export class ChatDesk {
     await this.terminals.close(tabId);
     const chat: ChatTab = {
       ...{ id: randomUUID(), projectId, kind: "chat", title, provider, sessionId, draft },
-      ...{ ...options, renamed, titled, accountId, context },
+      ...{ ...options, renamed, titled, accountId, context, ...chainOf(store, sessionId) },
     };
     const shown = store.state.activeTabs[projectId] === barTabId(store.tab(tabId));
     // The other panes stay where they are, and the chat gets a tab of its own.

@@ -150,10 +150,22 @@ it("offers no agent that is switched off, and has all of it back later", async (
   await dialog().getByRole("region", { name: "Accounts" }).waitFor();
   expect(await dialog().locator(".account").count()).toBe(0);
   await press("Escape");
+  // A field that is switched off with the focus in it swallows Esc, so it must not keep the focus for a moment.
+  await stage.page.evaluate(() => {
+    new MutationObserver((changes) => {
+      const isKept = changes.some(({ target }) => target === document.activeElement);
+      document.body.dataset.switchedOff = isKept
+        ? "with the focus"
+        : (document.body.dataset.switchedOff ?? "without it");
+    }).observe(document, { subtree: true, attributeFilter: ["disabled"] });
+  });
   const window = await stage.sessions("New");
-  await window.locator(".worker", { hasText: "Codex" }).first().waitFor();
+  for (const name of ["Codex", "OpenCode"])
+    await window.locator(".worker", { hasText: name }).first().locator("input:disabled").waitFor();
+  expect(await stage.page.evaluate(() => document.body.dataset.switchedOff)).toBe("without it");
   expect(await window.locator(".worker", { hasText: "Claude Code" }).count()).toBe(0);
   await press("Escape");
+  await window.waitFor({ state: "detached" });
   await button("Settings").click();
   await page("Agents");
   await agent.check();

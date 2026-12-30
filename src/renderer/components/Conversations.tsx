@@ -3,6 +3,7 @@ import { LONGEST_QUERY } from "@shared/sessions";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+import { folded } from "../chains";
 import { type Chosen, chosenWay } from "../choices";
 import { isRunning, sessionsOf, systemState, useListing } from "../listing";
 import { showOpenTab } from "../past";
@@ -59,13 +60,16 @@ const projectIn = (app: AppState, { projectId }: SavedSession): Project | undefi
 /** The saved conversations that fit what the user looks for. */
 function useFitting(app: AppState, wanted: Wanted, query: string, isArchive: boolean) {
   const { found, listing } = useListing(app, wanted);
-  const all = useMemo(() => sessionsOf(found), [found]);
+  const { shown: all, olderOf } = useMemo(() => folded(app, sessionsOf(found)), [app, found]);
   // A look at the folders would start a system that is not running.
   const isGone = useGoneFolders(useMemo(() => all.filter(({ env }) => isRunning(found, env)), [all, found]));
-  const matchOf = useTextMatches(query, found.texts.turn);
+  const inOne = useTextMatches(query, found.texts.turn);
+  // Words of the older parts lead to the chat.
+  const matchOf = (one: SavedSession) =>
+    [one, ...olderOf(one).flatMap(({ listed }) => listed ?? [])].map(inOne).find((match) => match !== undefined);
   const isFitting = (one: SavedSession) =>
     one.isArchived === isArchive && (matches(one, query, projectIn(app, one)?.name) || matchOf(one) !== undefined);
-  return { found, listing, isGone, matchOf, shown: all.filter(isFitting) };
+  return { found, listing, isGone, matchOf, olderOf, shown: all.filter(isFitting) };
 }
 
 /** What the user has chosen for one of the conversations; another one begins with its own way again. */
@@ -119,7 +123,7 @@ export function Conversations(props: Props) {
   const [chosen, setChosen] = useState<string>();
   /** The key of the one the user looks into. */
   const [looked, setLooked] = useState<string>();
-  const { found, listing, isGone, matchOf, shown } = useFitting(app, wanted, query.trim(), isArchive);
+  const { found, listing, isGone, matchOf, olderOf, shown } = useFitting(app, wanted, query.trim(), isArchive);
   const ways = useWays(props);
   const listed = shown.slice(0, MAX_SHOWN);
   const index = Math.max(
@@ -173,7 +177,12 @@ export function Conversations(props: Props) {
               match={matchOf(one)}
               onChoose={() => setChosen(keyOf(one))}
               onGoOn={() => ways.goOn(one)}
-              onChange={(patch) => listing?.change(one, patch)}
+              older={olderOf(one)}
+              onChange={(patch, left = []) => {
+                const gone = patch === null ? olderOf(one).filter(({ sessionId }) => !left.includes(sessionId)) : [];
+                for (const { listed } of gone) if (listed) listing?.change(listed, null);
+                listing?.change(one, patch);
+              }}
               onLook={() => setLooked(keyOf(one))}
               onRename={() => setRenamed(one)}
             />

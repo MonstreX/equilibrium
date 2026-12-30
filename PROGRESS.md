@@ -8,7 +8,8 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1457 unit tests, 482 tests of the built app on Windows, 340 on Debian (before the updates), none failed.
+Last whole runs: 1501 unit tests, none failed; 487 tests of the built app on Windows, one of which read a menu too early (the test was corrected and repeated); 340 on
+Debian (before the updates), none failed.
 
 ## Known defects
 
@@ -33,6 +34,7 @@ Last whole runs: 1457 unit tests, 482 tests of the built app on Windows, 340 on 
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How the real Claude Code gives back messages from its queue (`cancel_async_message`) when another account is to go on: only a stand-in has answered.
+- How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
 - Updates: the real GitHub, which has no release yet, and the question for the password on a desktop of Linux.
 
@@ -46,8 +48,8 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 
 - **Next: the first release.** It waited for the updates, which are done (ADR-0013).
 - Opening sessions, the choice of agent and account, and the settings of both are being made anew in steps. Done: creating a project (P1a), the choice where
-  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i), the choice of account and model below the input field of a chat (C23, C24). Next:
-  another agent in the same chat, the settings of agents and accounts.
+  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i), the choice of account and model below the input field of a chat (C23, C24), several agents in
+  one chat (C25). Next: the settings of agents and accounts.
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 

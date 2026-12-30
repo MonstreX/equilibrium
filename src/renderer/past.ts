@@ -63,7 +63,7 @@ export async function goOnUnder(project: Project, account: Account, chat: PastCh
     if (accountFor(app, tab, chat.provider)?.id === account.id) return;
     if (!canSwitch(tab, project.id, chat.provider)) throw new Error(t().past.cannotSwitch(tab.title));
     await (tab.kind === "chat"
-      ? switchChat(project, tab.id, account, { later: true })
+      ? switchChat(project, tab.id, { provider: chat.provider, account }, { later: true })
       : switchAccount(project, account, tab.id));
   });
 }

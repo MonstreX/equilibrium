@@ -24,7 +24,7 @@ same change when the structure it shows changes.
 | `src/main/store.ts` | The app's own state on disk | shared, `patiently.ts` | features, ipc |
 | `src/main/terminal` | Shells in pseudo-terminals, their state | env, store, shared | ipc, other features |
 | `src/main/accounts` | Profiles, limits, shared conversations, whatever the agent | env, store, shared | ipc, other features, `agents` |
-| `src/main/chat` | Conversations with agents behind one provider interface, the index of what was said | env, store, shared, browser tools | ipc, `agents` |
+| `src/main/chat` | Conversations with agents behind one provider interface, chats of several agents as chains of their conversations (ADR-0014), the index of what was said | env, store, shared, browser tools | ipc, `agents` |
 | `src/main/agents` | One folder for every agent (ADR-0009): its chat, saved conversations, accounts, limits, terminal. `module.ts` is their contract, `core.ts` and ipc get the parts from `index.ts`; what the window has to know is in `src/shared/agents`. `acp` serves OpenCode and every agent the user adds | chat, accounts, env, store, shared, browser tools | ipc, terminal, files, git |
 | `src/main/files`, `src/main/git` | File tree, previews, changed files and their drafts, history, diffs | env, store, `patiently.ts`, shared | ipc, other features |
 | `src/main/browser` | The agent's side of the built-in browser (ADR-0004): tools, turns, permissions, the pipe for agents in terminals; runs in the core | env, store, shared | Electron, ipc, other features |

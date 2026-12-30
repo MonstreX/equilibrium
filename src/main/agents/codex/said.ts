@@ -1,3 +1,4 @@
+import { withoutHistory } from "../../chat/earlier";
 import type { SaidText } from "../../chat/text-lines";
 
 /** Stands at the beginning of a line, */
@@ -16,9 +17,7 @@ export function saidToCodex(line: Buffer): SaidText | undefined {
   const isMine = payload.role === "user";
   const parts: unknown[] = Array.isArray(payload.content) ? payload.content : [];
   const texts = parts.map((part) => Object(part).text).filter((text) => typeof text === "string");
-  const text = texts
-    .filter((one) => !isMine || !NOT_TYPED.test(one))
-    .join("\n")
-    .trim();
+  const said = texts.filter((one) => !isMine || !NOT_TYPED.test(one)).join("\n");
+  const text = (isMine ? withoutHistory(said) : said).trim();
   return text ? { text, isMine, at: Date.parse(timestamp) || undefined } : undefined;
 }

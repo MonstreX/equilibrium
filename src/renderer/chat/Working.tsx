@@ -14,7 +14,7 @@ export function busyOf(status: ChatInfo["status"], items: ChatItem[]): Busy {
 }
 
 /** Words of the app stand between the answers, but nobody works on them. */
-const REMARKS: string[] = ["notice", "account", "limit"];
+const REMARKS: string[] = ["notice", "account", "agent", "limit"];
 const isAnswer = (one: Shown) => isRun(one) || (one.type !== "user" && !REMARKS.includes(one.type));
 
 /**

@@ -5,6 +5,7 @@ import { t } from "@shared/texts";
 import type { EnvId, Project, ProviderId, Tab } from "@shared/types";
 import { useEffect, useMemo, useState } from "react";
 import { openUnder } from "./accounts";
+import type { OlderPart } from "./chains";
 import type { From, Worker } from "./choices";
 import { goOn, goOnUnder, type PastChat } from "./past";
 import { ask, bridge, showError, showNotice, useView } from "./state";
@@ -117,11 +118,20 @@ export async function putInArchive(session: SavedSession, archived: boolean): Pr
   showNotice(archived ? t().past.archived : t().past.unarchived);
 }
 
-/** Returns whether it has been deleted. */
-export async function deleteSession(session: SavedSession): Promise<boolean> {
-  const { removeTitle, removeText } = t().past;
+/**
+ * `older`: what other agents have done before in the same chat; it goes with it. Returns the numbers of those that have
+ * stayed because their agent cannot delete, or nothing if the user does not want it.
+ */
+export async function deleteSession(session: SavedSession, older: OlderPart[] = []): Promise<string[] | undefined> {
+  const { removeTitle, removeText, removeAll } = t().past;
   const title = removeTitle(session.title || t().agents.untitled);
-  if (!(await ask({ title, text: removeText, action: t().past.remove }))) return false;
-  await bridge.invoke("deleteSession", refOf(session));
-  return true;
+  const agents = [...new Set([...older, session].map(({ provider }) => aboutAgent(provider).name))].join(", ");
+  const text = older.length > 0 ? removeAll(older.length + 1, agents) : removeText;
+  if (!(await ask({ title, text, action: t().past.remove }))) return undefined;
+  const parts = older.map(({ env, provider, sessionId, listed }) =>
+    listed ? refOf(listed) : { env, provider, sessionId },
+  );
+  const left = await bridge.invoke("deleteSession", refOf(session), ...(parts.length > 0 ? [parts] : []));
+  if (left.length > 0) showError(new Error(t().past.notAllRemoved(left.map(({ reason }) => reason).join(" "))));
+  return left.map(({ sessionId }) => sessionId);
 }

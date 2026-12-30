@@ -16,4 +16,5 @@ export function letGo(chat: Chat, ids: string[]): void {
 /** They are for the next one, whatever this agent still says about them. */
 export function hold(chat: Chat, ids: string[]): void {
   for (const id of ids) for (const set of [chat.unsent, chat.held]) set.add(id);
+  if (chat.carrier && ids.includes(chat.carrier.id)) chat.carrier = undefined;
 }

@@ -3,6 +3,7 @@ import type { SavedSession } from "@shared/api";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { type FormEvent, useState } from "react";
+import type { OlderPart } from "../chains";
 import type { Worker } from "../choices";
 import { deleteSession, putInArchive, renameSession } from "../sessions";
 import { copyText, showError, useView } from "../state";
@@ -14,10 +15,12 @@ export interface ItemsProps {
   /** None if the folder of the conversation is no project. */
   project: Project | undefined;
   one: SavedSession;
+  /** What other agents have done before in the same chat. */
+  older: OlderPart[];
   onLook(): void;
   onRename(): void;
   /** `null`: it is gone. */
-  onChange(patch: Partial<SavedSession> | null): void;
+  onChange(patch: Partial<SavedSession> | null, left?: string[]): void;
 }
 
 /** There is a project that could take the work. */
@@ -33,7 +36,7 @@ export function askHandOver(one: SavedSession, project: Project | undefined, to?
 
 /** What can be done with a saved conversation besides going on with it. */
 export function ConversationItems(props: ItemsProps) {
-  const { app, project, one, onLook, onRename, onChange } = props;
+  const { app, project, one, older, onLook, onRename, onChange } = props;
   const { sessionId, isArchived } = one;
   const { keeps } = aboutAgent(one.provider);
   return (
@@ -70,7 +73,7 @@ export function ConversationItems(props: ItemsProps) {
         {keeps.includes("remove") && (
           <MenuItem
             icon="trash"
-            onSelect={() => deleteSession(one).then((isDeleted) => isDeleted && onChange(null), showError)}
+            onSelect={() => deleteSession(one, older).then((left) => left && onChange(null, left), showError)}
           >
             {t().past.delete}
           </MenuItem>

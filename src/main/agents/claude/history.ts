@@ -140,6 +140,10 @@ function summaryOf(saved: Saved, entries: SessionStoreEntry[]): string | undefin
   return text?.trim() || undefined;
 }
 
+/** That the words come from the program and not from the model. What was wrong then is of no use any more. */
+const errorOf = ({ isApiErrorMessage, error }: SessionStoreEntry): string | undefined =>
+  isApiErrorMessage && error !== "max_output_tokens" ? "unknown" : undefined;
+
 /** The part of a conversation that ends at `before` or with its file, back to the last compaction in it. */
 export async function loadFile(file: string, sessionId: string, reach: Reach = {}): Promise<Loaded> {
   const read = async (piece: Piece): Promise<Loaded | undefined> => {
@@ -153,12 +157,11 @@ export async function loadFile(file: string, sessionId: string, reach: Reach = {
     const isCut = !isWhole && !since.isWhole;
     if (isCut && !isLast) return undefined;
     const shown = isCut ? fromQuestion(since, piece) : since;
-    // The library leaves the time out.
-    const times = new Map(entries.map(({ uuid, timestamp }) => [uuid, timestamp]));
+    // The library leaves these out.
+    const known = new Map(entries.map((entry) => [entry.uuid, { timestamp: entry.timestamp, error: errorOf(entry) }]));
     const items = readMessages(
       shown.saved.map(
-        (message) =>
-          ({ ...message, isSynthetic: isSynthetic(message), timestamp: times.get(message.uuid) }) as SDKMessage,
+        (message) => ({ ...message, isSynthetic: isSynthetic(message), ...known.get(message.uuid) }) as SDKMessage,
       ),
     );
     const before = endOfEarlier(shown, piece);

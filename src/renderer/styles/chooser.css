@@ -48,10 +48,14 @@
   align-items: center;
 }
 
+/* It stays in sight, however long the list of agents is. */
 .chooser__when {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--space-1));
   margin-block-start: var(--space-1);
   padding: var(--space-2);
   border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
 
   & > p {
     flex: 1 1 calc(14 * var(--rem));
@@ -75,5 +79,17 @@
 
   & > span {
     flex: 1 1 calc(14 * var(--rem));
+  }
+}
+
+/* What the app has told the agent beside the words of the user. */
+.question__handed {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > .question__text {
+    max-block-size: calc(20 * var(--rem));
+    margin-block-start: var(--space-1);
+    overflow-y: auto;
   }
 }

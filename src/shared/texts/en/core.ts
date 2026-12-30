@@ -103,6 +103,7 @@ export const core = {
     failed: (name: string) => `${name} answered with an error.`,
     otherProtocol: (name: string) => `${name} speaks another version of the Agent Client Protocol.`,
     cannotContinue: (name: string) => `${name} cannot go on with saved conversations, so a new one begins.`,
+    cannotKeep: (name: string) => `${name} can neither show nor continue its saved conversations.`,
     cannotShow: (name: string) => `${name} goes on with this conversation, but it cannot show what was said before.`,
     beginsNew: "The agent does not have this conversation any more, so a new one begins.",
     noMode: (mode: string) => `This agent has no permissions “${mode}”.`,
@@ -126,6 +127,8 @@ export const core = {
     stillAnswers:
       "The agent is still answering or works in the background. Wait for the end or stop it, then choose another conversation.",
     oldNotEnded: (reason: string) => `The agent of the previous conversation did not end. ${reason}`,
+    historyDue: (agent: string) =>
+      `${agent} has not got what was said in this chat before. Send it a message first, then move the chat to a terminal.`,
     noConversation: "There is no conversation with an agent in this tab.",
     conversationUnknown: "Could not find out which conversation the agent has open. Try again in a few seconds.",
     otherRuns: (own: string, here: string) =>
@@ -145,6 +148,10 @@ export const core = {
     title: (conversation: string) => `Handoff: ${conversation}`,
     about: (agent: string) =>
       `This is the record of a conversation of the user with ${agent} in this project. Go on with the work from where it ends. The project may have changed since then, so look at the present state of the files first. Then say in short what is done and what is left.`,
+    before: (agents: string) =>
+      `This was said in the same chat before, with ${agents}; you were not there. It is only for your information: answer what the user says above it. The project may have changed since then, so look at the present state of the files first.`,
+    meanwhile:
+      "This was said in the chat since your last answer, with another agent. It is only for your information: answer what the user says above it. The files of the project may have changed meanwhile.",
     written: (agent: string) =>
       `${agent} has written this for you from its memory of a conversation with the user. Go on with the work from here. The project may have changed since then and some of this may be wrong, so look at the present state of the files first.`,
     folder: (path: string) => `The conversation was held in another project, in the folder ${path}.`,
@@ -162,6 +169,7 @@ export const core = {
     agent: "Agent",
     failed: "failed",
     leftOut: "_Older messages are left out here._",
+    missing: "_A part of this conversation could not be read and is missing here. Ask the user if you need it._",
     request: (file: string) => `Read ${file} in the project folder and go on with this work.`,
     nothing: "Nothing has been said in this conversation, so there is nothing to hand over.",
     tooMany: "There are too many HANDOFF files in the project folder. Delete the old ones.",
@@ -170,6 +178,7 @@ export const core = {
     partly: (problem: string) =>
       `The newest messages of this conversation may be missing, because it could not be read under one of the accounts: ${problem}`,
     unreadable: (reason: string) => `Its file could not be read. Details: ${reason}`,
+    partLost: (agent: string, reason: string) => `The part of this chat with ${agent} cannot be shown. ${reason}`,
     gone: "This conversation is not there any more.",
     otherCopy: (place: string) =>
       `There are several copies of this conversation, and in this folder the agent would go on with another one. The chosen copy lies in “${place}” of Claude Code: add the folder it belongs to as a project and open it there.`,

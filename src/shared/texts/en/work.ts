@@ -45,6 +45,8 @@ export const work = {
     closeTasks: "Close the list of tasks",
     taskStates: { pending: "to do", in_progress: "in progress", completed: "done" },
     search: "Find in the conversation",
+    agentChanged: (who: string) => `From here on: ${who}`,
+    handed: "The agent has got a shortened record of the chat with this message",
     accountChanged: (from: string, to: string, time: string) =>
       `Account switched from “${from}” to “${to}”, ${time}. The session is the same.`,
     allowAllTitle: "Allow everything without asking?",

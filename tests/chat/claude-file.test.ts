@@ -50,6 +50,12 @@ async function parts(first?: number, longest?: number): Promise<string[][]> {
 }
 const COMPACTED = "The conversation was compacted to free up context.";
 
+it("knows the words of an error in the file from an answer", async () => {
+  const failed = { ...told("a1", "q1", "API Error: 500"), isApiErrorMessage: true, error: "server_error" };
+  write(asked("q1", null, "first question"), failed);
+  expect((await load()).map(({ type }) => type)).toEqual(["user", "notice"]);
+});
+
 describe("a long conversation", () => {
   const compacted = [
     asked("q1", null, "first question"),

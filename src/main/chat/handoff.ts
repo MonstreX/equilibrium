@@ -3,13 +3,18 @@ import { isDone, isTaskStep, tasksOf } from "@shared/tasks";
 import { t } from "@shared/texts";
 import type { ChatItem, Project } from "@shared/types";
 import { hostPath, joinEnv } from "../env/paths";
+import { isLost } from "./chain";
 import type { Loaded } from "./past";
 
-/** Letters of a conversation in the file: an agent has to read them all before it begins. */
+/** Letters of all of it: an agent has to read them before it begins. */
 const MOST = 60_000;
 /** Letters of one message or answer. */
 const LONGEST = 8_000;
 const ACTION_LENGTH = 160;
+const MOST_SUMMARY = 20_000;
+const MOST_TASKS = 8_000;
+/** Of the line above a block, and of the titles and remarks between the parts. */
+const [TITLE, TITLES] = [24, 300];
 /** More files of one name mean that something is wrong. */
 const MOST_FILES = 100;
 
@@ -54,9 +59,10 @@ function blockOf(item: ChatItem): Block | undefined {
 }
 
 /** The newest blocks there is room for, and the first message of the user: it mostly says what all is about. */
-function chosen(blocks: Block[]): { first?: Block; rest: Block[]; isCut: boolean } {
-  let [size, from] = [0, blocks.length];
-  while (from > 0 && size + blocks[from - 1].text.length <= MOST) size += blocks[--from].text.length;
+function chosen(blocks: Block[], room: number): { first?: Block; rest: Block[]; isCut: boolean } {
+  const sizeOf = (block?: Block) => (block ? block.text.length + TITLE : 0);
+  let [size, from] = [sizeOf(blocks.find((block) => block.from === "user")), blocks.length];
+  while (from > 0 && size + sizeOf(blocks[from - 1]) <= room) size += sizeOf(blocks[--from]);
   const first = blocks.slice(0, from).find((block) => block.from === "user");
   return { first, rest: blocks.slice(from), isCut: from > (first ? 1 : 0) };
 }
@@ -80,6 +86,8 @@ export interface Handed {
   agent: string;
   /** Where it was held, if the work goes on in another project. */
   folder?: string;
+  /** Instead of the usual words about a record in a file. */
+  intro?: string;
   /** What matters next, in the words of the user. */
   focus?: string;
 }
@@ -119,15 +127,19 @@ export function handoffNote(text: string, about: Handed): string {
 /** What another agent has to know to go on. No agent is asked for it: the limits of its account may be used up. */
 export function handoffText({ items, summary, hasGap }: Loaded, about: Handed): string {
   const words = t().handoff;
+  const tasks = tasksOf(items).map((task) => `- [${isDone(task) ? "x" : " "}] ${task.text}`);
+  const before = [
+    ...head(about.intro ?? words.about(about.agent), about),
+    items.some(isLost) && words.missing,
+    summary && `## ${words.summary}\n\n${cut(summary.trim(), MOST_SUMMARY)}`,
+    tasks.length > 0 && `## ${words.tasks}\n\n${cut(tasks.join("\n"), MOST_TASKS)}`,
+  ].filter(Boolean);
   const { first, rest, isCut } = chosen(
     items.filter((item) => item.type !== "user" || !item.queued).flatMap((item) => blockOf(item) ?? []),
+    MOST - before.join("\n\n").length - TITLES,
   );
-  const tasks = tasksOf(items);
   const parts = [
-    ...head(words.about(about.agent), about),
-    summary && `## ${words.summary}\n\n${summary.trim()}`,
-    tasks.length > 0 &&
-      `## ${words.tasks}\n\n${tasks.map((task) => `- [${isDone(task) ? "x" : " "}] ${task.text}`).join("\n")}`,
+    ...before,
     (hasGap || rest.length > 0) && `## ${summary ? words.since : words.talk}`,
     first && talk([first]),
     (hasGap || isCut) && words.leftOut,

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isQueued } from "@shared/chat";
+import type { SessionWorker } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type {
   Account,
@@ -18,25 +19,30 @@ import { TAB_VARIABLE, type TabProcesses } from "../env/host";
 import { stopTab } from "../env/stop";
 import type { Store } from "../store";
 import type { AgentEvents, BrowserAccess, ChatAgent, ChatMessage, ChatOptions, ChatProvider } from "./agent";
+import { answered, carrying, delivered, recall, rested } from "./carried";
+import { ALONE, beginWith, goOnWith, presentPart, renumber, withDivider } from "./chain";
+import { unwrapped } from "./earlier";
 import { heldIn, hold, letGo, queueOf } from "./held";
 import {
   accountNote,
   failNote,
   follow,
-  joinTexts,
+  isSaid,
   keepAnswer,
   keepTasks,
-  nameTab,
   saveDraft,
   taken,
   takenNow,
+  usualMode,
   withoutNeeds,
   withTasks,
 } from "./kept";
 import { type Chat, type ChatEvents, endOf, firstInfo } from "./opened";
-import { type Loaded, lostNote, Past, withProblem } from "./past";
+import { Past } from "./past";
+import { findPresent, readChat, rememberChains } from "./reading";
 import { SavedAsks, type SavedConversation, type Tell } from "./saved";
 import { Shown } from "./shown";
+import { Unsent } from "./unsent";
 
 /** Time for an agent to save the conversation and end by itself. */
 const END_MS = 3000;
@@ -45,6 +51,7 @@ const END_MS = 3000;
 export class Chats {
   private readonly chats = new Map<string, Promise<Chat>>();
   private readonly shown: Shown;
+  private readonly unsent: Unsent;
   /** The last step in the life of an agent; the next one waits for it, see `inTurn`. */
   private readonly steps = new Map<string, Promise<unknown>>();
   private readonly restarts = new Map<string, Promise<void>>();
@@ -65,6 +72,7 @@ export class Chats {
   ) {
     this.saved = new SavedAsks(jobs);
     this.shown = new Shown(store, events, (tabId) => this.chats.has(tabId));
+    this.unsent = new Unsent(store, this.shown, events);
   }
 
   states(): Record<string, TabState> {
@@ -101,31 +109,22 @@ export class Chats {
   }
 
   async send(tabId: string, message: { text: string; images: ChatImage[] }): Promise<void> {
-    if (this.isClosed(tabId)) return this.takeBack(tabId, message);
+    if (this.isClosed(tabId)) return this.unsent.takeBack(this.tab(tabId), message);
     const chat = await this.chat(tabId);
-    if (this.isClosed(tabId)) return this.takeBack(tabId, message);
+    if (this.isClosed(tabId)) return this.unsent.takeBack(this.tab(tabId), message);
     const own = { ...message, id: randomUUID() };
-    this.keep(tabId, chat, own);
+    this.unsent.keep(this.tab(tabId), chat, own);
     return this.inTurn(tabId, async () => {
       // The chat has moved to a terminal or the app ends; its end gives the text back as a draft.
       if (this.isClosed(tabId)) return;
       if (this.tab(tabId).switchTo || chat.holding) return hold(chat, [own.id]);
       await this.wake(tabId, chat).catch((error) => {
         // The window puts a message that was refused back into the text field.
-        this.drop(tabId, chat, own.id);
+        this.unsent.drop(this.tab(tabId), chat, own.id);
         throw error;
       });
       if (!this.isClosed(tabId)) this.pass(tabId, chat, own);
     });
-  }
-
-  /** The start of an agent takes a while, and the app may fail meanwhile: the message is shown and saved at once. */
-  private keep(tabId: string, chat: Chat, { id, text, images }: ChatMessage): void {
-    const tab = this.tab(tabId);
-    chat.unsent.add(id);
-    this.shown.setItem(tabId, chat, { id, type: "user", text, ...(images.length > 0 ? { images } : {}), queued: true });
-    this.store.update(() => (tab.waiting = [...(tab.waiting ?? []), { id, text }]));
-    nameTab(this.store, tab, chat.provider.name, text);
   }
 
   private pass(tabId: string, chat: Chat, message: ChatMessage): void {
@@ -137,14 +136,12 @@ export class Chats {
     const item = chat.items.find((one) => one.id === id);
     if (resting && !others && item && isQueued(item)) this.shown.setItem(tabId, chat, takenNow(item));
     if (resting) this.shown.setInfo(tabId, chat, { status: "working" });
-    chat.agent?.send(message);
-  }
-
-  private drop(tabId: string, chat: Chat, id: string): void {
-    chat.unsent.delete(id);
-    taken(this.store, this.tab(tabId), (other) => other === id);
-    const rest = chat.items.filter((item) => item.id !== id);
-    this.shown.setItems(tabId, chat, rest);
+    const own = carrying(this.store, this.tab(tabId), chat, message);
+    const { handed, mark } = chat.carrier?.id === id ? chat.carrier : {};
+    const shown = chat.items.find((one) => one.id === id);
+    // It may have waited for another agent before, which was to get the history with it.
+    if (shown?.type === "user" && shown.handed !== handed) this.shown.setItem(tabId, chat, { ...shown, handed, mark });
+    chat.agent?.send(own);
   }
 
   private isClosed(tabId: string): boolean {
@@ -267,7 +264,7 @@ export class Chats {
       await this.wake(tabId, chat);
     } catch (error) {
       letGo(chat, [...chat.held]);
-      this.giveBack(tabId, chat);
+      this.unsent.giveBack(tabId, chat, this.isClosed(tabId));
       throw error;
     }
     // Somebody else has been chosen meanwhile.
@@ -326,13 +323,11 @@ export class Chats {
 
   private async create(tab: ChatTab): Promise<Chat> {
     const provider = this.provider(tab.provider);
-    const { env, path } = this.store.project(tab.projectId);
-    const { sessionId } = tab;
-    const saved = sessionId ? withProblem(await provider.load(env, path, sessionId)) : null;
+    const { loaded, isSaved } = await readChat(this.store, tab, this.providers);
     const past = new Past();
-    const items = saved ? past.begin({ ...saved, items: withTasks(withoutNeeds(saved.items), tab) }) : [];
+    const items = loaded ? past.begin({ ...loaded, items: withTasks(withoutNeeds(loaded.items), tab) }) : [];
     const chat: Chat = {
-      ...{ provider, items, past, info: firstInfo(tab, provider, past.isLeft), saved: saved !== null },
+      ...{ provider, items, past, info: firstInfo(tab, provider, past.isLeft), saved: isSaved },
       ...{ changed: new Set<string>(), unsent: new Set<string>(), held: new Set<string>() },
     };
     keepTasks(this.store, tab.id, chat.items);
@@ -340,11 +335,31 @@ export class Chats {
     if (tab.last) this.store.update(() => (tab.last = undefined));
     // The agent had these, though the last run of the app has not learned of it.
     taken(this.store, tab, (id) => chat.items.some((item) => item.id === id));
+    recall(this.store, tab, chat.items);
     // The last run of the app has ended before the agent has taken them.
-    this.giveBack(tab.id, chat);
+    this.unsent.giveBack(tab.id, chat, this.isClosed(tab.id));
     // The history can be read without the agent, so a failed start is shown in the chat itself.
     this.inTurn(tab.id, () => this.wake(tab.id, chat)).catch((error: Error) => this.fail(tab.id, chat, error));
     return chat;
+  }
+
+  /** Another agent takes the chat over, or the one before comes back. Only within `exchange`: none runs now. */
+  async handTo(tabId: string, to: SessionWorker, name?: string): Promise<void> {
+    const chat = await this.chat(tabId);
+    const tab = this.tab(tabId);
+    const provider = this.provider(to.provider);
+    const fresh = { permissionMode: usualMode(this.store, to.provider) };
+    // One that cannot be shown is a conversation all the same.
+    const isEmpty = !tab.before && !chat.saved && !chat.items.some(isSaid);
+    this.store.update(() => {
+      if (isEmpty) beginWith(tab, { ...to, ...fresh }, chat.provider.name, provider.name);
+      else goOnWith(tab, to, fresh);
+    });
+    // Its own conversation is looked for when it starts: it may be gone by now.
+    Object.assign(chat, { provider, saved: false, account: undefined, carrier: undefined });
+    this.shown.setItems(tabId, chat, withDivider(tab, chat.items, name));
+    chat.info = firstInfo(tab, provider, chat.past.isLeft);
+    this.shown.setInfo(tabId, chat, {});
   }
 
   private fail(tabId: string, chat: Chat, error: Error): void {
@@ -364,22 +379,14 @@ export class Chats {
     });
   }
 
-  private showFound(tabId: string, chat: Chat, found: Loaded | null): void {
-    chat.saved = found !== null;
-    // An agent that gives the numbers itself has had this conversation.
-    if (!found && chat.provider.givesNumber) this.shown.setItem(tabId, chat, lostNote());
-    // Before there was nothing to show but the messages for this agent.
-    if (!found?.items.length || !chat.items.every(isQueued)) return;
-    this.shown.setItems(tabId, chat, [...chat.past.begin(found), ...chat.items]);
-    this.shown.setInfo(tabId, chat, { hasEarlier: chat.past.isLeft });
-  }
-
   private async start(tabId: string, chat: Chat): Promise<void> {
     const tab = this.tab(tabId);
     const { env, path } = this.store.project(tab.projectId);
+    if (!chat.saved && tab.sessionId) {
+      const { store, shown, providers } = this;
+      await findPresent({ store, shown, providers }, tab, chat, this.accountOf(tab));
+    }
     const sessionId = tab.sessionId ?? randomUUID();
-    if (!chat.saved && tab.sessionId)
-      this.showFound(tabId, chat, withProblem(await chat.provider.load(env, path, sessionId)));
     await this.jobs.ready();
     if (chat.agent || !this.chats.has(tabId)) return;
     if (chat.saved || !chat.provider.givesNumber) this.setSession(tab, chat, sessionId);
@@ -390,6 +397,7 @@ export class Chats {
     const note = accountNote(chat.items, chat.account, account);
     if (note) this.shown.setItem(tabId, chat, note);
     chat.account = account;
+    chat.carrier = undefined;
     chat.agent = agent = chat.provider.start(
       {
         ...{ env, path, sessionId, resume: chat.saved },
@@ -414,14 +422,23 @@ export class Chats {
   private agentEvents(tab: ChatTab, chat: Chat, account: Account | undefined, current: () => boolean): AgentEvents {
     const { id: tabId } = tab;
     let told: Partial<ChatInfo> = {};
+    const isPresent = presentPart(tab);
     return {
-      item: (item, isOld) =>
-        chat.past.takes(item) || this.shown.setItem(tabId, chat, isOld ? withoutNeeds([item])[0] : item, isOld),
+      item: (one, isOld) => {
+        const item = unwrapped(isOld ? withoutNeeds([one])[0] : one);
+        // It tells its older parts again, whose place is somewhere above.
+        const isElsewhere = isOld && !isPresent(item);
+        if (chat.past.takes(item)) return;
+        if (isElsewhere && !chat.items.some(({ id }) => id === item.id)) return;
+        this.shown.setItem(tabId, chat, item, isOld);
+        if (!isOld && current()) answered(this.store, tab, chat, item);
+      },
       info: ({ sessionId, ...patch }) => {
         // An agent that is being ended still says a few words; the state belongs to the next one.
         if (!current()) return;
         if (sessionId) this.setSession(tab, chat, sessionId);
         follow(this.store, tab, chat, patch, told);
+        if (patch.status === "idle") rested(chat);
         told = { ...told, ...patch };
         this.shown.setInfo(tabId, chat, patch);
       },
@@ -431,10 +448,13 @@ export class Chats {
         const item = chat.items.find(({ id }) => id === itemId);
         if (item && isQueued(item)) this.shown.setItem(tabId, chat, takenNow(item));
         taken(this.store, tab, (id) => id === itemId);
+        delivered(this.store, tab, chat, itemId);
       },
       reset: () => {
         // What waits in the queue belongs to the conversation that begins now.
         chat.past.clear();
+        rememberChains(this.store, [tab]);
+        this.store.update(() => Object.assign(tab, ALONE));
         this.shown.setItems(tabId, chat, chat.items.filter(isQueued));
         this.shown.setInfo(tabId, chat, { hasEarlier: false });
       },
@@ -443,7 +463,7 @@ export class Chats {
       ended: (problem) => {
         if (!current()) return;
         chat.agent = undefined;
-        this.giveBack(tabId, chat);
+        this.unsent.giveBack(tabId, chat, this.isClosed(tabId));
         if (problem) this.fail(tabId, chat, problem instanceof Error ? problem : new Error(problem));
         else this.shown.setInfo(tabId, chat, { status: "closed" });
       },
@@ -456,44 +476,15 @@ export class Chats {
     agent?.close();
     if (ended) await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, END_MS))]);
     await stopTab(this.jobs, tabId);
-    this.giveBack(tabId, chat);
+    this.unsent.giveBack(tabId, chat, this.isClosed(tabId));
     // It has not finished: the app has ended it.
     this.shown.setInfo(tabId, chat, { status: "closed" }, true);
-  }
-
-  /** What the agent has not taken goes back to the text field, so nothing the user has written is lost. */
-  private giveBack(tabId: string, chat: Chat): void {
-    const tab = this.store.state.tabs.find(({ id }) => id === tabId);
-    if (tab?.kind !== "chat") return;
-    // The next agent gets what no agent has had yet, unless there will be none.
-    const isKept = ({ id }: { id: string }) => chat.unsent.has(id) && !this.isClosed(tabId);
-    const kept = tab.waiting?.filter(isKept) ?? [];
-    const waiting = tab.waiting?.filter((message) => !isKept(message)) ?? [];
-    if (waiting.length === 0) return;
-    const text = joinTexts(...waiting.map((message) => message.text));
-    const isWaiting = ({ id }: ChatItem) => waiting.some((message) => message.id === id);
-    const images = chat.items.flatMap((item) => (item.type === "user" && isWaiting(item) && item.images) || []);
-    this.store.update(() => (tab.waiting = kept.length > 0 ? kept : undefined));
-    const rest = chat.items.filter((item) => !isWaiting(item));
-    const isShown = rest.length < chat.items.length;
-    if (isShown) this.shown.setItems(tabId, chat, rest);
-    if (isShown) this.takeBack(tabId, { text, images });
-    else this.store.update(() => (tab.draft = joinTexts(text, tab.draft)));
-  }
-
-  /** The message goes back to the text field. Until the new state comes, the window knows only its own draft. */
-  private takeBack(tabId: string, message: { text: string; images: ChatImage[] }): void {
-    const tab = this.tab(tabId);
-    this.events.returned(tabId, message);
-    this.store.update(() => (tab.draft = joinTexts(message.text, tab.draft)));
   }
 
   private setSession(tab: ChatTab, chat: Chat, sessionId: string): void {
     if (chat.info.sessionId !== sessionId && chat.info.sessionId) chat.saved = false;
     chat.info.sessionId = sessionId;
     if (tab.sessionId === sessionId) return;
-    this.store.update(() => {
-      tab.sessionId = sessionId;
-    });
+    this.store.update(() => renumber(tab, sessionId));
   }
 }

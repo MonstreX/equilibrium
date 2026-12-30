@@ -10,6 +10,34 @@ export interface SessionWorker {
   accountId?: string;
 }
 
+/** The conversation of one agent in a chat of several, see ADR-0014. */
+export interface ChatPart extends SessionWorker {
+  sessionId?: string;
+  model?: string;
+  effort?: string;
+  permissionMode?: string;
+  /** In the message with this mark the agent has got what was said before; there its part begins in its file. */
+  mark?: string;
+  /** The message that went to it before that one, if any: a command goes alone. */
+  first?: string;
+  /** It has not got that yet. `unused`: it has got nothing at all. */
+  due?: "unused" | "begun";
+}
+
+/** What went before a conversation in its chat, as long as no tab knows it. */
+export interface Chain extends Pick<ChatPart, "mark" | "first" | "due"> {
+  /** The conversation that went on last. */
+  sessionId: string;
+  before: ChatPart[];
+}
+
+/**
+ * The place of the last part in which an agent has learned what was said before it, or -1. `sessionId`: the conversation
+ * it goes on with now; in another one it knows nothing of that part.
+ */
+export const lastKnowing = (before: ChatPart[] | undefined, provider: ProviderId, sessionId?: string): number =>
+  before?.findLastIndex((part) => part.provider === provider && part.sessionId === sessionId && !part.due) ?? -1;
+
 /** What the user chooses for a new session. */
 export interface SessionChoice extends SessionWorker {
   view: SessionView;
@@ -66,6 +94,8 @@ export interface AgentCheck {
 
 /** Of sessions, and of the rest. More than are shown: some of them may be gone, as an account or a command. */
 const MOST_RECENT = 10;
+/** Without it a chat falls apart into its conversations, so there may be more of them than anybody makes. */
+const MOST_CHAINS = 2000;
 /** For older conversations the usual account is good enough. */
 const MOST_PAST = 300;
 
@@ -81,6 +111,12 @@ export function withRecent(known: Recent[], one: Recent): Recent[] {
     kind.slice(0, MOST_RECENT),
   );
   return all.filter((other) => kept.includes(other));
+}
+
+/** The newest first. A conversation that is a part of a longer chain has none of its own any more. */
+export function withChains(known: Chain[], chains: Chain[]): Chain[] {
+  const parts = chains.flatMap(({ sessionId, before }) => [sessionId, ...before.map((part) => part.sessionId)]);
+  return [...chains, ...known.filter(({ sessionId }) => !parts.includes(sessionId))].slice(0, MOST_CHAINS);
 }
 
 /** Each conversation once, the newest first. */

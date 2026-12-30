@@ -308,11 +308,22 @@ process that was killed.
     this tab; if the user is in another tab then, it opens when they come back. "Cancel" leaves only the login, and so does the end of the
     app. Where the end of the login is not seen, "I have logged in" asks the agent again.
   - A session opens as a chat or in a terminal. The window begins with the last choice in this project, so `Enter` repeats it.
-- **C23. The choice below the input field** shows at the left the accounts of the agent with their limits or what is missing, at the right models and efforts.
+- **C23. The choice below the input field** shows at the left the agents and their accounts with their limits or what is missing, at the right models and efforts of the present one.
   - Another account takes over with one click while the agent rests. While it works, the user chooses between "After this answer" and "Stop and switch".
     What waits is named above the input field and can be cancelled. It waits for work in the background, too. The agent begins with nothing
     new meanwhile: messages in the queue, and those the user writes while it waits, go to the next account, or to this one after "Cancel".
   - "Log in", "Add an account…" and "Refresh limits" are there; after the login this chat goes on under that account.
+- **C25. Several agents in one chat** (ADR-0014). Another agent takes a chat over in the same tab, by the choice below the input field or by the card of a used up limit.
+  - Before the change the app says what the next agent gets: with the next message of the user a shortened record of the chat, 60 000 letters at most. An agent that was in
+    the chat before goes on with its own part and gets only what was said since. The message shows the record folded. A command (`/…`) goes without it, and the record follows
+    with the next message. If the agent fails before it has answered, the next message brings the record again.
+  - A line names who goes on. Older parts are read when the user scrolls up; one that cannot be read, also the last one, leaves a note in its place.
+    If the conversation of an agent that comes back is gone, it begins a new one and gets the record of the whole chat.
+  - The chat stays one after its tab was closed and after a start of the app: one entry in the list, by its last part. The search finds it by words of all parts. Without its last part, or
+    in a list of one agent only, the other parts stand for themselves. Deleting names all of its conversations and deletes them; renaming and the archive are for the last part.
+    If the agent of the last part cannot delete, nothing is deleted; if that of an older one cannot, its conversation stays for itself, and the app says so.
+  - A terminal takes only the part of the present agent; back in a chat, all is there again. As long as the agent has not got the record, the chat cannot move there.
+  - An agent that was only chosen and got nothing leaves no part behind. As long as nothing was said, the chat simply becomes one with the other agent.
 - **C24.** If the agent of a chat is not installed, or its account has lost its login, a card below the conversation says so and offers "How to install" or "Log in". After
   the login the chat goes on; if the command of the login fails, its tab stays open. An agent without accounts (OpenCode, own ones) says in its own words what it needs.
 - **C15.** After every continuation the number of the conversation is taken from the answer of the agent, not from the app's memory: the agent may
@@ -340,7 +351,7 @@ process that was killed.
 4. The same conversation opens under the new account and goes on from the same place.
 
 When a limit is used up, the chat shows a card "Limit used up until 17:00" with buttons for the other accounts and what is left of their limits. One click
-does steps 3 and 4.
+does steps 3 and 4. Other agents that are ready stand there too (C25).
 
 ### Common conversations
 

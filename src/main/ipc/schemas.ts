@@ -322,7 +322,7 @@ export const schemas = {
   goneFolders: z.tuple([env, z.array(path).max(20_000)]),
   renameSession: z.tuple([session, z.string().trim().min(1).max(200)]),
   archiveSession: z.tuple([session, z.boolean()]),
-  deleteSession: z.tuple([session]),
+  deleteSession: z.union([z.tuple([session]), z.tuple([session, z.array(session).max(1000)])]),
   checkSession: z.tuple([session.safeExtend({ folder })]),
   lookInto: z.tuple([z.uuid(), session.safeExtend({ folder })]),
   lookEarlier: z.tuple([z.uuid()]),

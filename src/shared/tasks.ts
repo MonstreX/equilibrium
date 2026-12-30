@@ -77,6 +77,8 @@ export const isDone = ({ status }: AgentTask): boolean => status === "completed"
 export function allTasks(items: ChatItem[]): AgentTask[] {
   let tasks: AgentTask[] = [];
   for (const item of items) {
+    // Another agent has a list of its own.
+    if (item.type === "agent") tasks = [];
     if (item.type === "user" && !item.queued && tasks.every(isDone))
       tasks = tasks.map((task) => ({ ...task, past: true }));
     if (isTaskStep(item)) tasks = STEPS.get(item.name)?.(tasks, item) ?? tasks;

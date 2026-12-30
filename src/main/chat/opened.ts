@@ -50,4 +50,6 @@ export interface Chat {
   holding?: boolean;
   changed: Set<string>;
   timer?: NodeJS.Timeout;
+  /** The message that tells the agent what was said before it, until it has answered, see `carrying`. */
+  carrier?: { id: string; mark: string; handed: string; isTaken?: boolean };
 }

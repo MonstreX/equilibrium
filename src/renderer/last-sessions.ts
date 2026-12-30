@@ -1,6 +1,7 @@
 import type { SavedSession } from "@shared/api";
 import type { AppState, Project, ProviderId } from "@shared/types";
 import { useEffect, useState } from "react";
+import { folded } from "./chains";
 import { providersOf } from "./listing";
 import { bridge, useView } from "./state";
 
@@ -19,8 +20,8 @@ export function useLastSessions(app: AppState, { id, env }: Project): SavedSessi
     const lists = new Map<ProviderId, SavedSession[]>();
     const show = () => {
       if (!isCurrent) return;
-      const all = [...lists.values()].flat().filter(({ isArchived }) => !isArchived);
-      setFound(all.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MOST_SHOWN));
+      const all = [...lists.values()].flat();
+      setFound(all.sort((a, b) => b.updatedAt - a.updatedAt));
     };
     // These are only an offer, so a failure needs no message: the window "Session" tells what is wrong.
     const failed = (error: Error) => console.error(error.message);
@@ -43,5 +44,7 @@ export function useLastSessions(app: AppState, { id, env }: Project): SavedSessi
       isCurrent = false;
     };
   }, [id, env, asked, isFree]);
-  return found;
+  // The archived ones go only now: one of them may stand for a chat with several agents.
+  const { shown } = folded(app, found);
+  return shown.filter(({ isArchived }) => !isArchived).slice(0, MOST_SHOWN);
 }

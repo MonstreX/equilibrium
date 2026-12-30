@@ -1,11 +1,14 @@
-import { accountOfTab, accountsOf } from "@shared/accounts";
+import { accountOfTab } from "@shared/accounts";
+import { aboutAgent, agentsOn } from "@shared/agents";
 import { isTaskStep } from "@shared/tasks";
 import { t } from "@shared/texts";
-import type { Account, ChatItem, ChatTab, Project } from "@shared/types";
+import type { ChatItem, ChatTab, Project } from "@shared/types";
 import { memo, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { switchChat } from "../accounts";
+import { switchChat, whatItGets } from "../accounts";
 import { useStates } from "../agent-checks";
+import { canWork, keyOfWorker, type Worker, workersOf } from "../choices";
 import { Chevron } from "../components/Chevron";
+import { ProviderIcon } from "../components/ProviderIcon";
 import { UsageView } from "../components/UsageView";
 import { Icon } from "../icons/Icon";
 import { resetTime } from "../limits";
@@ -168,6 +171,15 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
       );
     case "tool":
       return <ToolCard item={item} folder={folder} nested={nested} onOpen={onOpen} />;
+    case "agent": {
+      const who = [aboutAgent(item.provider).name, item.account].filter(Boolean).join(", ");
+      return (
+        <p className="remark remark--account">
+          <ProviderIcon provider={item.provider} />
+          {t().chat.agentChanged(who)}
+        </p>
+      );
+    }
     case "account":
       return (
         <p className="remark remark--account">
@@ -220,6 +232,12 @@ function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>
       ))}
       <p className="question__text">{item.text}</p>
       {item.queued && <span className="question__queued">{t().chat.queued}</span>}
+      {item.handed && (
+        <details className="question__handed">
+          <summary>{t().chat.handed}</summary>
+          <p className="question__text">{item.handed}</p>
+        </details>
+      )}
     </article>
   );
 }
@@ -227,33 +245,36 @@ function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>
 const limitText = (resetsAt: number | null) =>
   resetsAt ? t().chat.limitUntil(resetTime(resetsAt, Date.now())) : t().chat.limitReached;
 
-/** One click moves the conversation to an account that still has a limit. */
+/** One click lets an account that still has a limit go on, or another agent. */
 function LimitCard({ resetsAt, project, tab }: Live & { resetsAt: number | null }) {
   const app = useView((view) => view.app);
   const { provider } = tab;
-  const all = app ? accountsOf(app, project, provider) : [];
-  const checkOf = useStates(
-    project,
-    all.map((account) => ({ provider, account })),
-  );
+  // The other accounts of the agent first: under them nothing of the conversation is lost.
+  const agents = app ? [...new Set([provider, ...agentsOn(app.settings)])] : [];
+  const all = app ? agents.flatMap((agent) => workersOf(app, project, agent)) : [];
+  const checkOf = useStates(project, all);
   if (!app) return null;
-  const current = accountOfTab(app, tab);
+  const current = keyOfWorker({ provider, account: accountOfTab(app, tab) });
   // Those that would only ask for a login are in the choice below the input field.
-  const isLoggedOut = (account: Account) => checkOf({ provider, account })?.state === "loggedOut";
-  const others = all.filter((account) => account !== current && !isLoggedOut(account));
+  const others = all
+    .filter((worker) => keyOfWorker(worker) !== current)
+    .filter((worker) => (worker.provider === provider ? canWork(checkOf(worker)) : checkOf(worker)?.state === "ready"));
+  const nameOf = ({ provider: agent, account }: Worker) =>
+    agent === provider ? account?.name : [aboutAgent(agent).name, account?.name].filter(Boolean).join(", ");
   return (
     <section className="ask" aria-label={t().chat.limitReached}>
       <h3 className="ask__title">{limitText(resetsAt)}</h3>
       <div className="ask__buttons">
-        {others.map((account) => (
+        {others.map((worker) => (
           <button
-            key={account.id}
+            key={keyOfWorker(worker)}
             type="button"
             className="button"
-            onClick={() => switchChat(project, tab.id, account).catch(showError)}
+            title={whatItGets(tab, worker.provider) || undefined}
+            onClick={() => switchChat(project, tab.id, worker).catch(showError)}
           >
-            {t().chat.continueAs(account.name)}
-            <UsageView accountId={account.id} look="line" />
+            {t().chat.continueAs(nameOf(worker) ?? "")}
+            {worker.account && <UsageView accountId={worker.account.id} look="line" />}
           </button>
         ))}
         {others.length === 0 && <span>{t().chat.noOtherAccounts}</span>}

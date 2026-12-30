@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ChatSwitch } from "../../src/main/ipc/chat-switch";
 import { Store } from "../../src/main/store";
 import type { SwitchResult } from "../../src/shared/api";
-import type { Account, ChatTab, TabState } from "../../src/shared/types";
+import type { Account, ChatTab, Project, TabState } from "../../src/shared/types";
 
 const root = mkdtempSync(join(tmpdir(), "ade-switch-"));
 const main: Account = { id: "main", provider: "claude", env: "win", name: "Main", dir: null };
@@ -20,6 +20,7 @@ const chats = {
   states: () => states,
   hold: vi.fn(async (_tabId: string) => undefined),
   release: vi.fn(async (_tabId: string) => undefined),
+  handTo: vi.fn(async (_tabId: string, _to: unknown, _name?: string) => undefined),
   exchange: vi.fn(async (tabId: string, change: () => Promise<void>) => {
     order.push(`end ${tabId}`);
     states[tabId] = "exited";
@@ -32,6 +33,7 @@ const chats = {
   }),
 };
 const desk = {
+  ownAccount: vi.fn((_project: unknown, accountId: string | undefined) => accountId),
   shareWith: vi.fn(async (): Promise<SwitchResult> => ({ status: "ok" })),
   whenFree: vi.fn((_projectId: string, _accountId: string, work: () => Promise<void>) => work()),
   switchTab: vi.fn(async (tabId: string): Promise<SwitchResult> => {
@@ -217,6 +219,36 @@ it("says so once if it does not work, and the agent goes on as before", async ()
   await settled();
   expect(order).toEqual(["end t", "start t"]);
   expect(tell.mock.calls).toEqual([[expect.stringContaining("“t”")]]);
+  expect(chat("t")).not.toHaveProperty("switchTo");
+});
+
+it("lets another agent take over, with its account or without any", async () => {
+  store.state.projects = [{ id: "p" } as Project];
+  store.state.accounts = [...accounts, { ...main, id: "cx", provider: "codex", name: "Codex work" }];
+  states.t = "idle";
+  await switches.handlers().chatSwitch("t", { provider: "codex", accountId: "cx" }, {});
+  expect(desk.shareWith).toHaveBeenCalledWith("p", "cx", undefined);
+  expect(chats.handTo).toHaveBeenLastCalledWith("t", { provider: "codex", accountId: "cx" }, "Codex work");
+  // One without accounts, and after the answer.
+  states.t = "working";
+  await switches.handlers().chatSwitch("t", { provider: "opencode" }, { later: true });
+  expect(chat("t").switchTo).toEqual({ provider: "opencode" });
+  expect(chats.handTo).toHaveBeenCalledOnce();
+  states.t = "idle";
+  switches.tabState("t", "idle");
+  await settled();
+  expect(chats.handTo).toHaveBeenLastCalledWith("t", { provider: "opencode" }, undefined);
+  expect(desk.switchTab).not.toHaveBeenCalled();
+  expect(chat("t")).not.toHaveProperty("switchTo");
+});
+
+it("refuses an agent whose conversation is open in another tab", async () => {
+  store.state.projects = [{ id: "p" } as Project];
+  states.t = "idle";
+  Object.assign(chat("t"), { before: [{ provider: "codex", sessionId: "c" }] });
+  Object.assign(chat("u"), { provider: "codex", sessionId: "c" });
+  await expect(switches.handlers().chatSwitch("t", { provider: "codex" }, {})).rejects.toThrow("“u”");
+  expect(chats.handTo).not.toHaveBeenCalled();
   expect(chat("t")).not.toHaveProperty("switchTo");
 });
 

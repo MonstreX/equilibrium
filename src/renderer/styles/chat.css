@@ -272,7 +272,7 @@
   white-space: pre-wrap;
 }
 
-/* Between the messages of two accounts. */
+/* Between the messages of two accounts or agents. */
 .remark--account {
   display: flex;
   gap: var(--space-2);

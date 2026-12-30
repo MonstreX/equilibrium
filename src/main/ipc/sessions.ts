@@ -1,4 +1,5 @@
 import { isOpenIn } from "@shared/accounts";
+import { aboutAgent } from "@shared/agents";
 import type { FoundSessions, SavedSession, SessionRef, SystemInfo } from "@shared/api";
 import { distroOf, isHost } from "@shared/env";
 import { t } from "@shared/texts";
@@ -82,6 +83,14 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
     const tab = store.state.tabs.find((one) => isOpenIn(one, sessionId));
     if (tab) throw new Error(t().conversation.isOpen(tab.title));
   };
+  const remove = async (session: SessionRef) => {
+    await chats.provider(session.provider).sessions.remove(session.env, session.sessionId, session.place);
+    listed.change(session, null);
+    store.update((state) => {
+      state.chains = state.chains.filter(({ sessionId }) => sessionId !== session.sessionId);
+    });
+    await forget(texts.remove(session));
+  };
   return {
     listSystems: async (): Promise<SystemInfo[]> => {
       const [all, running] = await Promise.all([listDistros(), runningDistros()]);
@@ -121,11 +130,18 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
       await chats.provider(session.provider).sessions.archive(session.env, session.sessionId, archived);
       listed.change(session, { isArchived: archived });
     },
-    deleteSession: async (session) => {
-      refuseOpen(session);
-      await chats.provider(session.provider).sessions.remove(session.env, session.sessionId, session.place);
-      listed.change(session, null);
-      await forget(texts.remove(session));
+    deleteSession: async (session, older = []) => {
+      for (const one of [...older, session]) refuseOpen(one);
+      // Not every agent can delete. If this one stays, the chat stays whole; an older one is then a conversation of its own.
+      await remove(session);
+      const left: { sessionId: string; reason: string }[] = [];
+      for (const one of older) {
+        await remove(one).catch(({ message }: Error) => {
+          const reason = `${aboutAgent(one.provider).name}: ${message}`;
+          if (message !== t().conversation.gone) left.push({ sessionId: one.sessionId, reason });
+        });
+      }
+      return left;
     },
   } satisfies Partial<Handlers>;
 }

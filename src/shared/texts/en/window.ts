@@ -146,6 +146,12 @@ export const window = {
     later: "After this answer",
     next: (who: string) => `When the agent has finished, ${who} goes on. New messages wait until then.`,
     afterLogin: "After the login this conversation goes on. Then send the message again.",
+    gets: (agent: string) =>
+      `${agent} was not here before. With your next message it gets a shortened record of this chat, at most 60,000 characters. You go on seeing everything.`,
+    takeOver: (agent: string) => `Let ${agent} go on with this chat after the login?`,
+    getsRest: (agent: string) =>
+      `${agent} goes on with its own part of this chat, and with your next message it gets a shortened record of what was said since.`,
+    change: "Switch",
     afterInstall: "If it is not found after the installation, restart the app.",
   },
   handOver: {
@@ -210,6 +216,9 @@ export const window = {
     unarchived: "The conversation is in the list again",
     delete: "Delete…",
     removeTitle: (title: string) => `Delete the conversation “${title}”?`,
+    removeAll: (count: number, agents: string) =>
+      `This chat consists of ${count} conversations (${agents}), and all of them will be deleted for good, for all accounts of these agents. If one of them is open in another program, close it there first. To only take the chat out of the list, put it into the archive.`,
+    notAllRemoved: (reasons: string) => `The chat is deleted, but not all of its conversations. ${reasons}`,
     removeText:
       "Its file will be deleted for good, for all accounts of the agent. If the conversation is open in another program, close it there first. To only take it out of the list, put it into the archive.",
     remove: "Delete for good",
@@ -423,6 +432,8 @@ export const window = {
     splitRight: "Split right (Ctrl+Shift+D)",
     splitDown: "Split down (Ctrl+Shift+E)",
     toTerminal: "Continue in a terminal",
+    onlyLast: (agent: string) =>
+      `Continue in a terminal: only the part with ${agent}. Back in a chat, everything is there again.`,
     toChat: "Continue in a chat",
     moveText: "The conversation opens in another place. An unfinished answer and work in the background are cut off.",
     moveAction: "Interrupt and move",

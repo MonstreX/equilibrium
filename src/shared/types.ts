@@ -2,7 +2,7 @@ import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
 import type { ProjectGroup } from "./groups";
-import type { AfterLogin, PastUse, Recent, SessionWorker } from "./session-choice";
+import type { AfterLogin, Chain, ChatPart, PastUse, Recent, SessionWorker } from "./session-choice";
 import type { UpdatePeriod } from "./updates";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
@@ -157,15 +157,12 @@ export interface AgentTask {
   past?: boolean;
 }
 
-export interface ChatTab extends WorkTab {
+export interface ChatTab extends WorkTab, ChatPart {
   /** The beginning of the last answer when its project was put aside, for the preview there. */
   last?: string;
   kind: "chat";
-  provider: ProviderId;
-  sessionId?: string;
-  model?: string;
-  effort?: string;
-  permissionMode?: string;
+  /** What other agents have done in it before; the part that goes on is the tab itself. */
+  before?: ChatPart[];
   /** Who goes on with the conversation as soon as the agent has finished. */
   switchTo?: SessionWorker;
   /** Text the user has typed but not sent yet. */
@@ -328,6 +325,8 @@ export interface AppState {
   newPlaces: Partial<Record<EnvId, string>>;
   /** Conversations whose tabs are closed, the newest first. */
   pastUses: PastUse[];
+  /** Of chats with several agents. */
+  chains: Chain[];
 }
 
 export interface ShellInfo {

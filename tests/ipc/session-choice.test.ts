@@ -117,6 +117,13 @@ describe("a conversation whose tab is closed", () => {
     ]);
   });
 
+  it("keeps its own account if another agent was only chosen after it", () => {
+    const before = [{ provider: "claude" as const, sessionId: "one", accountId: "work" }];
+    rememberPast(store, [chat({ provider: "codex", accountId: "cx", sessionId: "new", before, due: "unused" })]);
+    expect(store.state.pastUses).toEqual([{ sessionId: "one", accountId: "work", view: "chat" }]);
+    expect(store.state.chains).toEqual([]);
+  });
+
   it("does not make the state grow without end", () => {
     const uses = Array.from({ length: 400 }, (_, index): PastUse => ({ sessionId: `${index}`, view: "chat" }));
     const kept = withPast(uses.slice(100), uses.slice(0, 100));

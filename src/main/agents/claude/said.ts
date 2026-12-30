@@ -1,4 +1,5 @@
 import type { SessionStoreEntry } from "@anthropic-ai/claude-agent-sdk";
+import { withoutHistory } from "../../chat/earlier";
 import type { SaidText } from "../../chat/text-lines";
 import { commandIn, typedText } from "./archive";
 
@@ -24,6 +25,6 @@ export function saidToClaude(line: Buffer): SaidText | undefined {
   if (line.includes(RESULT) || !MESSAGES.some((mark) => line.includes(mark))) return undefined;
   const entry: SessionStoreEntry = JSON.parse(line.toString("utf8"));
   const isMine = entry.type !== "assistant";
-  const text = (isMine ? questionIn(entry) : answerIn(entry)).trim();
+  const text = (isMine ? withoutHistory(questionIn(entry)) : answerIn(entry)).trim();
   return text ? { text, isMine, at: Date.parse(String(entry.timestamp)) || undefined } : undefined;
 }
