@@ -2,7 +2,7 @@ import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
 import type { ProjectGroup } from "./groups";
-import type { PastUse, SessionChoice } from "./session-choice";
+import type { PastUse, Recent, SessionChoice } from "./session-choice";
 import type { UpdatePeriod } from "./updates";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
@@ -48,8 +48,8 @@ export interface Project {
   commands: SavedCommand[];
   /** Sites the agent may use in the built-in browser without asking. */
   allowedSites: string[];
-  /** The last choices for a new session, the newest first. */
-  recent?: SessionChoice[];
+  /** What the user has opened last, the newest first. */
+  recent?: Recent[];
   /** Without it the project is in no group. */
   groupId?: string;
   /** The user has put the project aside: nothing runs in it. */
@@ -127,6 +127,8 @@ export interface TerminalTab extends WorkTab {
   agentEnded?: boolean;
   /** Set when the tab was opened to log in to its account. */
   login?: boolean;
+  /** The session that opens in the place of this tab after the login. */
+  next?: SessionChoice;
   /** The saved command of the project the tab is for. It starts only when the user asks for it. */
   commandId?: string;
   /** This terminal is a pane of another tab. */

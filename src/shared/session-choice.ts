@@ -11,6 +11,11 @@ export interface SessionChoice {
   view: SessionView;
 }
 
+/** Something the user has opened in a project: a session, a shell that is not the usual one, or a saved command. */
+export type Recent = SessionChoice | { shell: string } | { commandId: string };
+
+export const isSession = (one: Recent): one is SessionChoice => "provider" in one;
+
 /** What a conversation had when its tab was closed. */
 export interface PastUse extends Omit<SessionChoice, "provider"> {
   sessionId: string;
@@ -35,6 +40,11 @@ export interface OpenChat extends Conversation {
   insteadOf?: string;
 }
 
+/** What the agent says after a login, and the account it is for: the first login of an agent makes one. */
+export interface LoginResult extends AgentCheck {
+  accountId?: string;
+}
+
 /** Whether a new session of an agent can begin under an account. */
 export interface AgentCheck {
   /** `asleep`: its system of WSL does not run, and it is not started only to look. `failed`: the agent did not say. */
@@ -42,16 +52,24 @@ export interface AgentCheck {
   reason?: string;
 }
 
-const MOST_CHOICES = 3;
+/** Of sessions, and of the rest. More than are shown: some of them may be gone, as an account or a command. */
+const MOST_RECENT = 10;
 /** For older conversations the usual account is good enough. */
 const MOST_PAST = 300;
 
-const isSame = (one: SessionChoice, other: SessionChoice): boolean =>
-  one.provider === other.provider && one.accountId === other.accountId && one.view === other.view;
+export function keyOfRecent(one: Recent): string {
+  if (isSession(one)) return `session ${one.provider} ${one.accountId ?? ""} ${one.view}`;
+  return "shell" in one ? `shell ${one.shell}` : `command ${one.commandId}`;
+}
 
-/** The last different choices, the newest first. */
-export const withChoice = (choices: SessionChoice[], choice: SessionChoice): SessionChoice[] =>
-  [choice, ...choices.filter((one) => !isSame(one, choice))].slice(0, MOST_CHOICES);
+/** The last different ones, the newest first. Many commands do not push out the sessions: a new one begins as the last. */
+export function withRecent(known: Recent[], one: Recent): Recent[] {
+  const all = [one, ...known.filter((other) => keyOfRecent(other) !== keyOfRecent(one))];
+  const kept = [all.filter(isSession), all.filter((other) => !isSession(other))].flatMap((kind): Recent[] =>
+    kind.slice(0, MOST_RECENT),
+  );
+  return all.filter((other) => kept.includes(other));
+}
 
 /** Each conversation once, the newest first. */
 export function withPast(known: PastUse[], uses: PastUse[]): PastUse[] {

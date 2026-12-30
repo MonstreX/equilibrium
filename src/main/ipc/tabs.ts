@@ -55,7 +55,7 @@ export function openTerminalTab(
   projectId: string,
   shell: string,
   name: string,
-  purpose: Pick<TerminalTab, "agent" | "accountId" | "login" | "commandId" | "titled"> = {},
+  purpose: Pick<TerminalTab, "agent" | "accountId" | "login" | "next" | "commandId" | "titled"> = {},
 ): Tab {
   store.project(projectId);
   const siblings = store.state.tabs.filter((tab) => tab.projectId === projectId);

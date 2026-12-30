@@ -53,9 +53,12 @@ export async function linkFile(env: EnvId, target: string, path: string): Promis
 export async function surePath(env: EnvId, path: string): Promise<string | null> {
   const found = await realPath(env, path);
   if (found !== null || isHost(env)) return found;
-  const { stdout } = await runIn(env, "sh", ["-c", '[ -e "$0" ] || echo none', path]);
-  if (stdout.trim() !== "none") throw new Error(t().disk.distroSilent(String(distroOf(env))));
-  return null;
+  const { stdout } = await runIn(env, "sh", ["-c", '[ -e "$0" ] && echo there || echo none', path]);
+  if (stdout.trim() === "none") return null;
+  // It has been made between the two questions.
+  const made = stdout.trim() === "there" ? await realPath(env, path) : null;
+  if (made === null) throw new Error(t().disk.distroSilent(String(distroOf(env))));
+  return made;
 }
 
 /** A drive of Windows that is not connected leaves an empty folder behind, or none at all. */

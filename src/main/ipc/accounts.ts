@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { accountFor, accountOf, accountOfTab, agentOf, ownAccounts, shellEnv } from "@shared/accounts";
+import { accountFor, accountOf, accountOfTab, accountsOf, agentOf, ownAccounts, shellEnv } from "@shared/accounts";
 import { aboutAgent, agentsOn, agentsWithAccounts, usualAgent } from "@shared/agents";
 import type { SwitchResult } from "@shared/api";
 import { isHost, usualShell } from "@shared/env";
+import type { LoginResult } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, ChatTab, EnvId, Project, ProviderId, Tab, TabState, TerminalTab } from "@shared/types";
 import type { LimitReader } from "../accounts/limits";
@@ -14,6 +15,7 @@ import { host } from "../env/host";
 import { listDistros } from "../env/run";
 import type { Store } from "../store";
 import type { Terminals } from "../terminal/terminals";
+import { checkAgent } from "./agent-checks";
 import type { Handlers } from "./dispatch";
 import { isAwake } from "./searches";
 import { openTerminalTab } from "./tabs";
@@ -127,16 +129,24 @@ export class AccountDesk {
         });
       },
       removeAccount: (id) => this.remove(id),
-      loginAccount: async (id, projectId) => {
-        const account = store.account(id);
-        const shell = usualShell(account.env);
-        const tab = openTerminalTab(store, projectId, shell, t().accounts.login(account.name), {
-          accountId: id,
-          login: true,
+      loginAccount: (id, projectId) => {
+        const { env, name } = store.account(id);
+        return this.login(projectId, env, name, { accountId: id });
+      },
+      loginFor: (projectId, next) => {
+        const project = store.project(projectId);
+        const { provider, accountId } = next;
+        const account = accountId === undefined ? undefined : store.account(accountId);
+        if (account && account.provider !== provider) throw new Error(t().common.otherAgent);
+        if (account && account.env !== project.env) throw new Error(t().common.otherEnv);
+        return this.login(projectId, project.env, account?.name ?? aboutAgent(provider).name, { accountId, next });
+      },
+      checkLogin: (tabId) => this.checkLogin(tabId),
+      forgetNext: (tabId) => {
+        const tab = store.tab(tabId);
+        store.update(() => {
+          if (tab.kind === "terminal") delete tab.next;
         });
-        this.logins.add(tab.id);
-        this.terminals.runFirstCommand(tab.id);
-        return tab;
       },
       accountStatus: (id) => {
         const account = store.account(id);
@@ -156,6 +166,30 @@ export class AccountDesk {
         return shared;
       },
     } satisfies Partial<Handlers>;
+  }
+
+  /** Without an account the agent logs in to its usual profile, which becomes one by that. */
+  private login(projectId: string, env: EnvId, name: string, own: Pick<TerminalTab, "accountId" | "next">): Tab {
+    const purpose = { ...own, login: true };
+    const tab = openTerminalTab(this.store, projectId, usualShell(env), t().accounts.login(name), purpose);
+    this.logins.add(tab.id);
+    this.terminals.runFirstCommand(tab.id);
+    return tab;
+  }
+
+  private async checkLogin(tabId: string): Promise<LoginResult> {
+    const { store } = this;
+    const tab = store.tab(tabId);
+    // The user may cancel it while the agent is being asked.
+    const next = tab.kind === "terminal" ? tab.next : undefined;
+    if (!next) throw new Error(t().common.notTerminal);
+    const { provider } = next;
+    const project = store.project(tab.projectId);
+    if (!next.accountId) await discoverOnce(store, project.env, [provider]);
+    const { state } = store;
+    const found = accountOf(state, project, provider) ?? accountsOf(state, project, provider)[0];
+    const accountId = next.accountId ?? found?.id;
+    return { ...(await checkAgent(store, project.env, provider, accountId)), accountId };
   }
 
   private async search(): Promise<{ found: number; skipped: EnvId[] }> {

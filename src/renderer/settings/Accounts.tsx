@@ -1,13 +1,12 @@
-import { aboutAgent, agentsOn, FIRST_AGENT } from "@shared/agents";
+import { aboutAgent, agentsOn } from "@shared/agents";
 import { t } from "@shared/texts";
-import type { Account, AccountStatus, EnvId, ProviderId } from "@shared/types";
-import { type FormEvent, useEffect, useState } from "react";
+import type { Account, AccountStatus } from "@shared/types";
+import { useEffect, useState } from "react";
 import { envName } from "../accounts";
-import { AgentSelect } from "../components/AgentSelect";
 import { IconButton } from "../components/IconButton";
+import { NewAccount } from "../components/NewAccount";
 import { UsageView } from "../components/UsageView";
-import { useEnvs } from "../envs";
-import { bridge, send, settingsNow, showError, useSettings, useView } from "../state";
+import { bridge, send, showError, useSettings, useView } from "../state";
 
 /** The accounts of the agents: their logins, names and limits. */
 export function Accounts() {
@@ -112,70 +111,5 @@ function FindAccounts() {
         </span>
       </div>
     </div>
-  );
-}
-
-const hasAccounts = (id: ProviderId) => aboutAgent(id).profile !== undefined;
-
-function NewAccount({ canLogin, onAdded }: { canLogin: boolean; onAdded(account: Account): void }) {
-  const envs = useEnvs();
-  const [env, setEnv] = useState<EnvId>(bridge.host);
-  const [provider, setProvider] = useState<ProviderId>(agentsOn(settingsNow()).find(hasAccounts) ?? FIRST_AGENT);
-  const [name, setName] = useState("");
-  const [note, setNote] = useState("");
-  const [adding, setAdding] = useState(false);
-  const isAnyOn = agentsOn(useSettings()).some(hasAccounts);
-
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    setAdding(true);
-    setNote(t().profiles.creating);
-    bridge
-      .invoke("addAccount", { provider, env, name: name.trim() })
-      .then(onAdded, showError)
-      .finally(() => {
-        setAdding(false);
-        setNote("");
-      });
-  };
-  return (
-    <form className="form form__group" noValidate onSubmit={add}>
-      <div className="form__line">
-        <input
-          className="field"
-          aria-label={t().profiles.newName}
-          placeholder={t().profiles.newNameHint}
-          required
-          maxLength={60}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <AgentSelect value={provider} onChange={setProvider} isFor={hasAccounts} />
-        <select
-          className="field"
-          aria-label={t().profiles.environment}
-          value={env}
-          onChange={(event) => setEnv(event.target.value as EnvId)}
-        >
-          {envs.map((id) => (
-            <option key={id} value={id}>
-              {envName(id)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="form__line">
-        <button
-          type="submit"
-          className="button button--main"
-          disabled={!canLogin || !isAnyOn || adding || !name.trim()}
-        >
-          {t().profiles.addAndLogin}
-        </button>
-        <span className="account__status" aria-live="polite">
-          {canLogin ? note : t().profiles.needTerminal}
-        </span>
-      </div>
-    </form>
   );
 }

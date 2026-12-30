@@ -51,8 +51,7 @@ it("talks to an agent in Linux, never to the user's own one", async () => {
 });
 
 it("shows the answer with its code and names the tab by the first message", async () => {
-  await button("New tab").click();
-  await button("Claude chat").click();
+  await stage.newSession("Claude Code");
   await say("hello there");
   await until("the answer", async () => (await log()).includes("profile .claude got: hello there"));
   await page.locator(".code__text span[style*=color]").first().waitFor();
@@ -355,16 +354,14 @@ it("follows a conversation changed inside the terminal", async () => {
 });
 
 it("opens a past conversation only once", async () => {
-  await button("New tab").click();
-  await button("Past conversations…").click();
+  await stage.sessions("Continue");
   await page.getByRole("dialog").getByLabel("Agent", { exact: true }).waitFor();
   await page.getByRole("searchbox").fill("hello");
   await page.getByRole("button", { name: /^hello there/ }).click();
   await button("Go on").click();
   await until("the past conversation", async () => (await log()).includes("typed in the terminal"));
   const { tabs } = await stage.call("getState");
-  await button("New tab").click();
-  await button("Past conversations…").click();
+  await stage.sessions("Continue");
   await page.getByRole("button", { name: /^hello there/ }).click();
   await button("Show the tab").click();
   await page.waitForTimeout(300);
@@ -374,8 +371,7 @@ it("opens a past conversation only once", async () => {
 it("opens a past conversation with /resume in the place of an unused chat", async () => {
   const past = await chatTab();
   await stage.call("closeTab", past.id);
-  await button("New tab").click();
-  await page.getByRole("button", { name: /^Claude chat/ }).click();
+  await stage.newSession("Claude Code");
   await page.getByText("Continue a past conversation…").waitFor();
   const { tabs } = await stage.call("getState");
   const unused = await chatTab();

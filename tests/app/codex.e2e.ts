@@ -39,10 +39,6 @@ async function say(text: string): Promise<void> {
   await stage.page.keyboard.press("Enter");
 }
 const saved = async <T extends Tab>(tab: T) => (await stage.call("getState")).tabs.find(({ id }) => id === tab.id) as T;
-const active = async () => {
-  const { tabs, activeTabs, activeProjectId } = await stage.call("getState");
-  return tabs.find(({ id }) => id === activeTabs[activeProjectId ?? ""]) as Tab;
-};
 /** What a look into the saved conversation shows. */
 async function seen(sessionId: string): Promise<string[]> {
   const ref = { env: host.env, folder: stage.folder, provider: "codex", sessionId } as const;
@@ -93,9 +89,7 @@ it("never starts under the profile of the user", () => {
 });
 
 it("talks in a chat and acts only after a permission", async () => {
-  await button("New tab").click();
-  await button("Codex chat").click();
-  chat = (await active()) as ChatTab;
+  chat = (await stage.newSession("Codex")) as ChatTab;
   assert.equal(chat.provider, "codex");
   await say("hello there");
   await until("the answer", async () => (await log()).includes("echo: hello there"), 25_000);
@@ -351,9 +345,7 @@ it("renames a conversation, has it in the archive and deletes it", async () => {
 });
 
 it("knows the conversation in a terminal and goes on with it after a failure", async () => {
-  await button("New tab").click();
-  await button("Codex in a terminal").click();
-  const tab = (await active()) as TerminalTab;
+  const tab = (await stage.newSession("Codex", "Terminal")) as TerminalTab;
   await until("the title", async () => (await saved(tab)).context !== undefined, 25_000);
   await stage.showTab(tab);
   await tell(tab, "in the terminal");

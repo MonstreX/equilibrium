@@ -2,7 +2,7 @@ import { aboutAgent } from "@shared/agents";
 import type { SavedSession, SessionRef } from "@shared/api";
 import type { SessionChoice, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { EnvId, Project, ProviderId } from "@shared/types";
+import type { EnvId, Project, ProviderId, Tab } from "@shared/types";
 import { useEffect, useMemo, useState } from "react";
 import { openUnder } from "./accounts";
 import type { From, Worker } from "./choices";
@@ -71,15 +71,23 @@ async function projectFor(session: SavedSession): Promise<Project | undefined> {
   return agreed ? bridge.invoke("addProject", { env, path: folder }) : undefined;
 }
 
-/** Opens a new session with an agent, whose tab is then the one that is shown. */
-export async function openNew(project: Project, { provider, account, view }: Worker & { view: SessionView }) {
+/** Opens a new session with an agent, whose tab is then the one that is shown. There is none if the user refuses. */
+export async function openNew(
+  project: Project,
+  { provider, account, view }: Worker & { view: SessionView },
+  /** Asked right before the tab opens: connecting the conversations of another account may take a while. */
+  isWanted = () => true,
+): Promise<Tab | undefined> {
   const accountId = account?.id;
+  let tab: Tab | undefined;
   await openUnder(project, account, async () => {
-    await (view === "chat"
+    if (!isWanted()) return;
+    tab = await (view === "chat"
       ? bridge.invoke("openChat", project.id, { provider, accountId })
       : bridge.invoke("openTerminal", project.id, { agent: provider, accountId }));
     await bridge.invoke("setActiveProject", project.id);
   });
+  return tab;
 }
 
 /** Goes on with a conversation as the user has chosen, or else as it is usual in the chat that has asked for it. */

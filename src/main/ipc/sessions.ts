@@ -67,7 +67,7 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
   /** All that an agent has kept in a system, or only what belongs to a project. */
   const search = ({ env, provider, project, mayStart }: Asked): Promise<FoundSessions> =>
     searches.run(env, async (signal) => {
-      if (!project && !mayStart && !(await isAwake(env))) return { sessions: [], isWhole: false, isStopped: true };
+      if (!mayStart && !(await isAwake(env))) return { sessions: [], isWhole: false, isStopped: true };
       const { sessions: keeper } = chats.provider(provider);
       const place = project && (await conversationsKey(env, project.path).catch(() => undefined));
       const where = { env, provider, path: project?.path, place };
@@ -106,7 +106,7 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
     listSessions: async (where, provider, mayStart?: boolean) => {
       if ("env" in where) return search({ env: where.env, provider, mayStart });
       const project = store.project(where.projectId);
-      return search({ env: project.env, provider, project });
+      return search({ env: project.env, provider, project, mayStart });
     },
     stopListing: (env?: EnvId) => searches.stop(env),
     goneFolders: async (env, folders) => ((await isAwake(env)) ? goneFolders(env, folders) : []),

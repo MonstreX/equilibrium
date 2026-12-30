@@ -23,25 +23,33 @@ it.runIf(!isLinux)("offers the shells and opens the chosen one", async () => {
   const { page } = stage;
   const distros = (await stage.call("listShells")).filter(({ env }) => env !== "win");
   await page.getByRole("button", { name: "New tab" }).click();
-  const item = (name: string) => page.locator(".menu__item").getByText(name, { exact: true });
+  // Nothing was opened here yet.
+  assert.equal(await page.getByRole("group", { name: "Recent" }).count(), 0);
+  await page.locator(".menu:popover-open").getByRole("button", { name: "Terminal", exact: true }).hover();
+  const item = (name: string) => page.locator(".menu--side .menu__item").getByText(name, { exact: true });
   for (const name of ["PowerShell", "Git Bash"]) await item(name).waitFor();
-  // Several systems stand in a menu of their own.
-  if (distros.length > 1) await item("WSL").hover();
-  await item(DISTRO).waitFor();
+  await page.getByRole("group", { name: "WSL" }).waitFor();
+  for (const { name } of distros) await item(name).waitFor();
   await stage.shot("menu");
   await item("cmd").click();
   await page.locator(".tab-bar").getByText("cmd").waitFor();
   await page.locator(".terminal-view:not([hidden])").waitFor();
+  // The next time it is one click away.
+  await page.getByRole("button", { name: "New tab" }).click();
+  await page.getByRole("group", { name: "Recent" }).getByRole("button", { name: "cmd", exact: true }).click();
+  await page.locator(".tab-bar").getByText("cmd 2").waitFor();
 });
 
 it.runIf(!isLinux)("does not offer cmd in a project of WSL, neither for a tab nor for a command", async () => {
   const { page } = stage;
   await stage.call("setActiveProject", stage.linuxProject.id);
   await page.getByRole("button", { name: "New tab" }).click();
-  const item = (name: string) => page.locator(".menu__item").getByText(name, { exact: true });
-  await item(DISTRO).waitFor();
+  const item = (name: string) => page.locator(".menu--side .menu__item").getByText(name, { exact: true });
+  const terminal = page.locator('.menu__action[aria-haspopup="true"]', { hasText: "Terminal" });
+  // A click opens the usual shell of the project, which is named at its side.
+  await terminal.locator(".menu__note", { hasText: DISTRO }).waitFor();
   // With the arrow keys as well.
-  await page.getByRole("button", { name: "Windows", exact: true }).focus();
+  await terminal.focus();
   await page.keyboard.press("ArrowRight");
   await page.locator(".menu--side button:focus").waitFor();
   for (const name of ["PowerShell", "Git Bash"]) await item(name).waitFor();
@@ -52,7 +60,7 @@ it.runIf(!isLinux)("does not offer cmd in a project of WSL, neither for a tab no
   assert.equal(await item("cmd").count(), 0);
   // One closes the menu at the side and goes back to its item, the other closes the menu itself.
   await page.keyboard.press("Escape");
-  await page.locator('.menu__action[aria-haspopup="true"]:focus', { hasText: "Windows" }).waitFor();
+  await page.locator('.menu__action[aria-haspopup="true"]:focus', { hasText: "Terminal" }).waitFor();
   await page.keyboard.press("Escape");
   await page.locator(".project", { hasText: "/tmp/" }).click({ button: "right" });
   await page.getByRole("button", { name: "Project commands…" }).click();

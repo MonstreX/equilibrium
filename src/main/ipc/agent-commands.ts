@@ -96,7 +96,7 @@ export async function firstCommand(
   return agentCommand(store, tab, tell, asked);
 }
 
-function loginCommand(store: Store, { accountId }: TerminalTab): string {
+function loginCommand(store: Store, { accountId, next }: TerminalTab): string {
   const account = store.state.accounts.find(({ id }) => id === accountId);
-  return moduleOf(account?.provider ?? FIRST_AGENT).terminal.login;
+  return moduleOf(account?.provider ?? next?.provider ?? FIRST_AGENT).terminal.login;
 }

@@ -40,10 +40,7 @@ it("takes an agent by its command and talks to it in a chat", async () => {
   await stage.shot("settings-own-agents");
   await stage.page.keyboard.press("Escape");
 
-  await button("New tab").click();
-  await button("Helper chat").waitFor();
-  await stage.shot("new-tab-own-agent");
-  await button("Helper chat").click();
+  await stage.newSession("Helper");
   await say("hello there");
   await until("the answer", async () => (await log()).includes("echo (fake/small, low, build): hello there"));
   await rests();
@@ -95,20 +92,17 @@ it("goes on after a restart of the app", async () => {
 it("lists its conversations and deletes them, but does not rename them", async () => {
   const { id } = await active();
   await stage.call("closeTab", id);
-  await button("New tab").click();
-  await button("Past conversations…").click();
+  await stage.sessions("Continue");
   const past = dialog("Session");
   // Opened again, the list shows at once what it had, and a click does not wait for the agent.
   await past.locator(".conversation").waitFor();
   await stage.page.keyboard.press("Escape");
-  await button("New tab").click();
-  await button("Past conversations…").click();
+  await stage.sessions("Continue");
   await past.locator(".conversation button").first().dblclick();
   await until("the conversation", async () => (await log()).includes("after the restart"));
   await rests();
   await stage.call("closeTab", (await active()).id);
-  await button("New tab").click();
-  await button("Past conversations…").click();
+  await stage.sessions("Continue");
   await button("Actions for the conversation “hello there”").click();
   const actions = stage.page.locator(".conversation .menu:popover-open").first();
   await actions.getByRole("button", { name: "Delete…" }).waitFor();
@@ -123,9 +117,7 @@ it("lists its conversations and deletes them, but does not rename them", async (
 });
 
 it("starts the agent in a terminal, also from a path in quotes", async () => {
-  await button("New tab").click();
-  await button("Helper in a terminal").click();
-  const tab = await active();
+  const tab = await stage.newSession("Helper", "Terminal");
   await until("the program", async () => (await stage.output(tab)).includes("Welcome to Node.js"), 15_000);
   await stage.call("closeTab", tab.id);
 });
@@ -143,9 +135,14 @@ it("keeps the tabs of an agent that was removed and says that it is unknown", as
   expect((await stage.call("getState")).tabs.map(({ id }) => id)).toContain(tab.id);
   await stage.page.getByText("was removed from the settings").first().waitFor();
   await stage.shot("acp-removed");
+  const window = await stage.sessions("New");
+  await window.locator(".worker", { hasText: "Claude Code" }).first().waitFor();
+  expect(await window.locator(".worker", { hasText: "Helper" }).count()).toBe(0);
+  await stage.page.keyboard.press("Escape");
+  // Nor is it among what was opened last.
   await button("New tab").click();
-  await button("Claude chat").waitFor();
-  expect(await button("Helper chat").count()).toBe(0);
+  await stage.page.locator(".menu:popover-open").getByRole("button", { name: "Browser", exact: true }).waitFor();
+  expect(await stage.page.locator(".menu:popover-open", { hasText: "Helper" }).count()).toBe(0);
   await stage.page.keyboard.press("Escape");
   expect(stage.problems).toEqual([]);
 });

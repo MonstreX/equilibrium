@@ -54,6 +54,8 @@ interface View {
   /** The page of the settings that is open. */
   settingsPage: keyof Texts["settings"]["pages"] | null;
   session: SessionWindow | null;
+  /** The project in which the user looks for a file. */
+  findFile: string | null;
   /** Projects whose account is being switched; it may take seconds. */
   switching: string[];
 }
@@ -66,10 +68,12 @@ export const useView = create<View>(() => ({
   question: null,
   settingsPage: null,
   session: null,
+  findFile: null,
   switching: [],
 }));
 
 export const closeSession = () => useView.setState({ session: null });
+export const closeFindFile = () => useView.setState({ findFile: null });
 
 export function showError(error: unknown): void {
   const text = error instanceof Error ? error.message : String(error);

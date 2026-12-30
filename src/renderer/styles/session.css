@@ -27,6 +27,74 @@
   margin-inline-end: auto;
 }
 
+/* Above a login: what comes after it. */
+.login-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.login-next__text {
+  flex: 1 1 calc(20 * var(--rem));
+  overflow-wrap: anywhere;
+}
+
+.login-next__state {
+  color: var(--color-warning);
+}
+
+/* The one that Enter opens. */
+.find-file__one[aria-current] {
+  background: var(--color-active);
+}
+
+/* A project without tabs. In a low window it scrolls. */
+.empty-project {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: calc(2 * var(--rem));
+  align-content: safe center;
+  justify-content: center;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.empty-project__entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.empty-project__entry {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.empty-project__last {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+
+  & > ul {
+    inline-size: 100%;
+  }
+}
+
+.empty-project__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A few choices of which one is always taken. */
 .segments {
   display: flex;

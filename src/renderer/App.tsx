@@ -7,6 +7,9 @@ import { BrowserView } from "./browser/BrowserView";
 import { SiteRequests } from "./browser/SiteRequests";
 import { ChatView } from "./chat/ChatView";
 import { Dialogs } from "./components/Dialogs";
+import { EmptyProject } from "./components/EmptyProject";
+import { FindFile } from "./components/FindFile";
+import { LoginNext } from "./components/LoginNext";
 import { SessionDialog } from "./components/SessionDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar } from "./components/TabBar";
@@ -34,6 +37,7 @@ export function App() {
       <SettingsDialog />
       <AboutDialog />
       <SessionDialog />
+      <FindFile />
       <Dialogs />
     </>
   );
@@ -76,13 +80,14 @@ function Workspace() {
       >
         <TabBar projectId={activeProjectId} />
         <SiteRequests />
+        <LoginNext />
         <div className="workspace__content">
           <div className="section" data-section="terminal">
             <Terminals />
           </div>
           <ActivePage />
           {!activeProjectId && <p className="hint">{t().project.noneYet}</p>}
-          {activeProjectId && !hasTabs && <p className="hint">{t().project.noTabs}</p>}
+          {activeProjectId && !hasTabs && <WithoutTabs />}
         </div>
         <BottomLine />
       </main>
@@ -93,6 +98,12 @@ function Workspace() {
 
 function useActiveProject() {
   return useView(({ app }) => app?.projects.find(({ id }) => id === app.activeProjectId));
+}
+
+function WithoutTabs() {
+  const app = useView((view) => view.app);
+  const project = useActiveProject();
+  return app && project ? <EmptyProject key={project.id} app={app} project={project} /> : null;
 }
 
 function ActiveFiles() {

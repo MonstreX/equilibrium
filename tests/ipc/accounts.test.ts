@@ -13,11 +13,12 @@ import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LimitReader } from "../../src/main/accounts/limits";
 import { TabFolders } from "../../src/main/accounts/status";
-import { statusTellers } from "../../src/main/agents";
+import { moduleOf, statusTellers } from "../../src/main/agents";
 import type { Chats } from "../../src/main/chat/chats";
 import { claudeProjectKey } from "../../src/main/env/paths";
 import { AccountDesk } from "../../src/main/ipc/accounts";
 import { firstCommand } from "../../src/main/ipc/agent-commands";
+import { restCommands } from "../../src/main/ipc/commands";
 import { Store } from "../../src/main/store";
 import type { Terminals } from "../../src/main/terminal/terminals";
 import type { Project, TabState, TerminalTab } from "../../src/shared/types";
@@ -179,6 +180,77 @@ describe("AccountDesk", () => {
       [[id], true],
       [[id], false],
     ]);
+  });
+
+  it("opens the login that a session needs, and tells when the session can begin", async () => {
+    const { loginFor, checkLogin, forgetNext } = desk.handlers();
+    const claude = moduleOf("claude");
+    vi.spyOn(claude, "isInstalled").mockResolvedValue(true);
+    if (!claude.accounts) throw new Error("no accounts");
+    const accountId = idOf("acc2");
+    const status = vi.spyOn(claude.accounts, "status").mockResolvedValue({ accountId, loggedIn: false });
+    const next = { provider: "claude", accountId, view: "chat" } as const;
+    const tab = (await loginFor("p", next)) as TerminalTab;
+    expect(tab).toMatchObject({ login: true, accountId, next, title: "Login: acc2" });
+    expect(await firstCommand(store, tab, vi.fn(), true)).toBe("claude auth login");
+    expect(await checkLogin(tab.id)).toEqual({ state: "loggedOut", accountId });
+    status.mockResolvedValue({ accountId, loggedIn: true });
+    expect(await checkLogin(tab.id)).toEqual({ state: "ready", accountId });
+    await forgetNext(tab.id);
+    expect(store.tab(tab.id)).not.toHaveProperty("next");
+    await expect(checkLogin(tab.id)).rejects.toThrow();
+    vi.restoreAllMocks();
+  });
+
+  it("can be cancelled while the account is still being looked for", async () => {
+    const claude = moduleOf("claude");
+    vi.spyOn(claude, "isInstalled").mockResolvedValue(false);
+    store.state.accounts = [];
+    store.state.searched = [];
+    const { loginFor, checkLogin, forgetNext } = desk.handlers();
+    const tab = await loginFor("p", { provider: "claude", view: "chat" });
+    const checked = checkLogin(tab.id);
+    await forgetNext(tab.id);
+    expect(await checked).toMatchObject({ state: "missing" });
+    vi.restoreAllMocks();
+  });
+
+  it("does not wait for a session any more after a new start of the app", async () => {
+    const next = { provider: "claude", view: "chat" } as const;
+    store.state.tabs.push(
+      shellTab("t", { login: true, next }),
+      shellTab("other", { projectId: "q", login: true, next }),
+    );
+    restCommands(store, "p");
+    expect(store.tab("t")).not.toHaveProperty("next");
+    expect(store.tab("other")).toHaveProperty("next");
+    restCommands(store);
+    expect(store.tab("other")).not.toHaveProperty("next");
+  });
+
+  it("finds the account that the first login of an agent makes", async () => {
+    const claude = moduleOf("claude");
+    vi.spyOn(claude, "isInstalled").mockResolvedValue(true);
+    if (!claude.accounts) throw new Error("no accounts");
+    vi.spyOn(claude.accounts, "status").mockResolvedValue({ accountId: "", loggedIn: true });
+    store.state.accounts = [];
+    store.state.searched = [];
+    const { loginFor, checkLogin } = desk.handlers();
+    const tab = (await loginFor("p", { provider: "claude", view: "terminal" })) as TerminalTab;
+    expect(tab).toMatchObject({ login: true, title: "Login: Claude" });
+    expect(await firstCommand(store, tab, vi.fn(), true)).toBe("claude auth login");
+    expect(await checkLogin(tab.id)).toEqual({ state: "ready", accountId: idOf("Main") });
+    vi.restoreAllMocks();
+  });
+
+  it("refuses a login under an account of another agent or system", async () => {
+    store.state.accounts.push({ id: "far", provider: "claude", env: "wsl:Asleep", name: "far", dir: null });
+    const { loginFor } = desk.handlers();
+    const under = (provider: string, accountId: string) => async () =>
+      loginFor("p", { provider: provider as "claude", accountId, view: "chat" });
+    await expect(under("codex", idOf("Main"))()).rejects.toThrow("another agent");
+    await expect(under("claude", "far")()).rejects.toThrow("another environment");
+    expect(store.state.tabs).toEqual([]);
   });
 
   it("switches the account, and merges conversations only into the place it has named", async () => {

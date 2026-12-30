@@ -160,9 +160,13 @@ it("looks into a system that is not running only if the user starts it", async (
   const where = { env: "wsl:Old" } as const;
   expect(await desk.listSessions(where, "claude")).toEqual({ sessions: [], isWhole: false, isStopped: true });
   expect(await desk.goneFolders("wsl:Old", ["/home/me/shop"])).toEqual([]);
+  state.projects = [{ id: "far", env: "wsl:Old", path: "/home/me/shop" }];
+  const own = await desk.listSessions({ projectId: "far" }, "claude");
+  expect(own).toEqual({ sessions: [], isWhole: false, isStopped: true });
   expect(sessions.list).not.toHaveBeenCalled();
   expect(run.runIn).not.toHaveBeenCalled();
   expect(await desk.listSessions(where, "claude", true)).toEqual({ sessions: [], isWhole: true });
+  expect(await desk.listSessions({ projectId: "far" }, "claude", true)).toEqual({ sessions: [], isWhole: true });
   expect(await desk.listSessions({ env: "wsl:New" }, "claude")).toEqual({ sessions: [], isWhole: true });
 });
 

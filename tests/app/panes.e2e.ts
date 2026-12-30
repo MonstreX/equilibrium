@@ -115,6 +115,7 @@ it("saves a command of the project and runs, stops and starts it again", async (
   await stage.shot("commands");
   await button("Close").click();
   await button("New tab").click();
+  await page.locator(".menu:popover-open").getByRole("button", { name: "Commands of the project" }).hover();
   await button("Сервер").click();
   const pings = () => running(WAITER, `6${mark}`);
   await until("the server runs", async () => pings() === 1);

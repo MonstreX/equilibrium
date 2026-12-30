@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { host } from "../../src/main/env/host";
@@ -25,8 +25,7 @@ const opened = async () => {
   return { kind: tab.kind, id: tab.id, account: accountOfTab(app, tab)?.name };
 };
 async function openWindow(): Promise<void> {
-  await button("New tab").click();
-  await button("Session with an agent…").click();
+  await stage.sessions("New");
   await dialog().waitFor();
 }
 
@@ -78,20 +77,81 @@ it("opens what is chosen, and begins with it the next time", async () => {
   await until("the chat", async () => (await opened()).kind === "chat");
   assert.equal((await opened()).account, "Main");
   const { projects } = await stage.call("getState");
-  expect(projects.find(({ id }) => id === project.id)?.recent?.map(({ view }) => view)).toEqual(["chat", "terminal"]);
+  expect(projects.find(({ id }) => id === project.id)?.recent).toMatchObject([{ view: "chat" }, { view: "terminal" }]);
+
+  // The menu begins with both, and one click opens the same again.
+  await button("New tab").click();
+  const recent = page.getByRole("group", { name: "Recent" }).getByRole("button");
+  await recent.first().waitFor();
+  expect(await recent.allInnerTexts()).toEqual([
+    expect.stringMatching(/Claude Code, Main\s+chat/),
+    expect.stringMatching(/Claude Code, acc2\s+terminal/),
+  ]);
+  await stage.shot("new-tab-recent");
+  const { id } = await opened();
+  await recent.nth(1).click();
+  await until("the same terminal", async () => (await opened()).id !== id);
+  expect(await opened()).toMatchObject({ kind: "terminal", account: "acc2" });
 });
 
-it("logs in where it is needed", async () => {
+const login = () => page.getByRole("region", { name: "Log in" });
+const barTitles = () => page.locator(".tab-bar .tab-label__title").allInnerTexts();
+/** The tab of the login is under the same account: only when it is gone, the session is there. */
+async function loginIsOver(): Promise<void> {
+  const hasLogin = async () => (await stage.call("getState")).tabs.some((tab) => tab.kind === "terminal" && tab.login);
+  await until("the end of the login", async () => !(await hasLogin()), 20_000);
+  await login().waitFor({ state: "detached" });
+}
+
+it("logs in where it is needed, and then opens the session in the place of the login", async () => {
+  const before = (await barTitles()).length;
   await openWindow();
   await row("fresh").getByRole("button", { name: "Log in" }).click();
   await dialog().waitFor({ state: "detached" });
-  const tab = await until("the login", async () => {
-    const { tabs } = await stage.call("getState");
-    return tabs.find((one) => one.kind === "terminal" && one.login);
-  });
-  await until("its end", async () => (await stage.output(tab)).includes("logged in"), 15_000);
+  await login().getByText("After the login: Claude, fresh, terminal.").waitFor();
+  await loginIsOver();
+  expect(await opened()).toMatchObject({ kind: "terminal", account: "fresh" });
+  await until("one tab more", async () => (await barTitles()).length === before + 1);
   await openWindow();
   await row("fresh").getByText("ready", { exact: true }).waitFor();
+});
+
+it("adds an account on the way to a session", async () => {
+  await radio("Terminal").check();
+  await dialog().getByRole("button", { name: "Add an account…" }).click();
+  await until("the focus in the name", () =>
+    dialog()
+      .getByLabel("Name of the new account")
+      .evaluate((one) => one === document.activeElement),
+  );
+  await dialog().getByRole("button", { name: "Back", exact: true }).click();
+  await radio("Terminal").check();
+  await dialog().getByRole("button", { name: "Add an account…" }).click();
+  await dialog().getByLabel("Name of the new account").fill("later");
+  await stage.shot("session-add-account");
+  await page.keyboard.press("Enter");
+  await dialog().waitFor({ state: "detached" });
+  await loginIsOver();
+  expect(await opened()).toMatchObject({ kind: "terminal", account: "later" });
+});
+
+it("keeps the tab of a login if the user does not want the session any more", async () => {
+  const next = { provider: "claude", view: "chat" } as const;
+  const { accounts } = await stage.call("getState");
+  const account = accounts.find(({ name }) => name === "later");
+  if (!account?.dir) assert.fail("no profile");
+  // The login has not worked: the agent says so again.
+  rmSync(join(account.dir, ".credentials.json"));
+  const tab = await stage.call("loginFor", project.id, { ...next, accountId: account.id });
+  await stage.showTab(tab);
+  await login().waitFor();
+  await stage.shot("login-next");
+  await login().getByRole("button", { name: "Cancel" }).click();
+  await login().waitFor({ state: "detached" });
+  await until("the login itself", async () => (await stage.output(tab)).includes("logged in"), 15_000);
+  await page.waitForTimeout(1500);
+  assert.equal((await opened()).id, tab.id);
+  await openWindow();
 });
 
 it("goes from the new sessions to those there are, and to another project", async () => {

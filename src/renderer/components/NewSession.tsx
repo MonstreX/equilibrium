@@ -1,13 +1,15 @@
 import { aboutAgent } from "@shared/agents";
 import type { AgentCheck, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { AppState, Project } from "@shared/types";
+import type { Account, AppState, Project } from "@shared/types";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { useChecks, useRenewedChecks } from "../agent-checks";
 import { canWork, firstChoice, keyOfWorker, tellCheck, type Worker, workersIn } from "../choices";
+import { loginFor } from "../login";
 import { openNew } from "../sessions";
-import { bridge, send, showError, useView } from "../state";
+import { send, showError, useView } from "../state";
 import { AccountSign } from "./AccountSign";
+import { NewAccount } from "./NewAccount";
 import { ProviderIcon } from "./ProviderIcon";
 import { UsageView, useNow } from "./UsageView";
 import { ViewChoice } from "./ViewChoice";
@@ -90,15 +92,54 @@ export function NewSession({ app, projectId, onClose }: Props) {
           </select>
         </label>
       )}
-      <Choice key={project.id} {...{ app, project, onClose }} />
+      <Steps key={project.id} {...{ app, project, onClose }} />
     </>
   );
 }
 
-interface ChoiceProps {
+interface StepProps {
   app: AppState;
   project: Project;
   onClose(): void;
+}
+
+/** Who works, or first a new account for it. */
+function Steps(props: StepProps) {
+  const [adding, setAdding] = useState<SessionView>();
+  if (!adding) return <Choice {...props} onAdd={setAdding} />;
+  return <AddFirst {...props} view={adding} onBack={() => setAdding(undefined)} />;
+}
+
+interface AddProps extends StepProps {
+  /** How the session opens after the login. */
+  view: SessionView;
+  onBack(): void;
+}
+
+function AddFirst({ project, view, onClose, onBack }: AddProps) {
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => form.current?.querySelector<HTMLElement>("[data-first-focus]")?.focus(), []);
+  const login = (account: Account) => {
+    // The user may have closed the window while the profile was being made.
+    if (!form.current) return;
+    onClose();
+    loginFor(project, { provider: account.provider, account }, view).catch(showError);
+  };
+  return (
+    <div ref={form} className="form">
+      <p className="remark">{t().session.newAccount}</p>
+      <NewAccount env={project.env} canLogin onAdded={login}>
+        <button type="button" className="button" onClick={onBack}>
+          {t().session.back}
+        </button>
+      </NewAccount>
+    </div>
+  );
+}
+
+interface ChoiceProps extends StepProps {
+  /** Wants another account, for a session in this view. */
+  onAdd(view: SessionView): void;
 }
 
 /** The limits of these accounts are brought up to date, too. */
@@ -121,7 +162,7 @@ function useKeptFocus(chosen: string | undefined) {
   return list;
 }
 
-function Choice({ app, project, onClose }: ChoiceProps) {
+function Choice({ app, project, onClose, onAdd }: ChoiceProps) {
   const group = useId();
   const [chosen, setChosen] = useState<string>();
   const [chosenView, setView] = useState<SessionView>();
@@ -131,13 +172,9 @@ function Choice({ app, project, onClose }: ChoiceProps) {
   const worker = workers.find((one) => keyOfWorker(one) === chosen) ?? first.worker;
   const view = chosenView ?? first.view;
   const list = useKeptFocus(worker && keyOfWorker(worker));
-  const login = async ({ provider, account }: Worker) => {
+  const login = (one: Worker) => {
     onClose();
-    // Without any account the agent itself asks for the login when it starts.
-    await (account
-      ? bridge.invoke("loginAccount", account.id, project.id)
-      : bridge.invoke("openTerminal", project.id, { agent: provider }));
-    await bridge.invoke("setActiveProject", project.id);
+    loginFor(project, one, view).catch(showError);
   };
   const open = (event: FormEvent) => {
     event.preventDefault();
@@ -156,16 +193,12 @@ function Choice({ app, project, onClose }: ChoiceProps) {
             isChosen={worker !== undefined && keyOfWorker(one) === keyOfWorker(worker)}
             group={group}
             onChoose={() => setChosen(keyOfWorker(one))}
-            onLogin={() => login(one).catch(showError)}
+            onLogin={() => login(one)}
           />
         ))}
       </ul>
       <div className="session__way">
-        <button
-          type="button"
-          className="button"
-          onClick={() => useView.setState({ session: null, settingsPage: "accounts" })}
-        >
+        <button type="button" className="button" onClick={() => onAdd(view)}>
           {t().session.addAccount}
         </button>
         <span className="session__end">

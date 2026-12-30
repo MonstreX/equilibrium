@@ -106,11 +106,15 @@ A thin line below the work area; it can be hidden in the settings.
   restart of the app. The hint shows its tabs and what is in them: the last answer, a draft, a folder, an address.
 - **P6g. Menus.** In all menus the entries are in groups with separators, and every entry has an icon. Long lists (groups, accounts,
   systems of WSL) open beside their entry: by pointing, a click or the right arrow.
-- **P6h. The "+" menu above the tabs** begins with "Session with an agent…" (C16). Below it goes from the kind of the tab to what is started
-  in it, and the account is chosen at the side:
-  "Chat" (the agents, past conversations), "Terminal" (the same agents, then the shells), the browser, the commands of the project. A
-  click on the entry itself opens the tab under the usual account, which is named at its right. A shell needs no account. If there
-  is nothing to choose, there is no side menu.
+- **P6h. The "+" menu above the tabs** begins with "Recent": the last three different things opened in this project, which are a session with its
+  agent, account and view, a shell that is not the usual one, or a command. One click opens the same again. What is not there any more
+  is left out, and without anything there is no such part.
+  - Below it stand "Session with an agent…" (C22), "Terminal", the browser, "Open file…" and the commands of the project.
+  - "Terminal" opens the usual shell of the project, which is named at its right; the other ones stand beside it.
+  - Agents and accounts are chosen only in the window "Session". An ordinary terminal has none.
+  - "Open file…" looks for a file of the project by its name or a part of its path, also in WSL. The arrows choose, `Enter` opens.
+- **P6i. A project without tabs** has these entries as buttons, and its last conversations: a click goes on with one as it was left. No system of
+  WSL is started to show them.
 - **P7.** Removing takes the project only out of the list. Files and conversations stay on the disk.
 - **P8.** After a restart projects, tabs, arrangement and sessions come back, see "Restoring".
 
@@ -179,7 +183,7 @@ process that was killed.
 
 ## 5. Terminal
 
-- **T1.** The "+" menu shows PowerShell, cmd, Git Bash and all installed systems of WSL; on Linux the shells of the user. Service systems can
+- **T1.** The "+" menu shows, beside "Terminal", PowerShell, cmd, Git Bash and all installed systems of WSL; on Linux the shells of the user. Service systems can
   be hidden. In projects of WSL cmd is not offered: it cannot work in such folders.
 - **T2.** A terminal opens in the folder of the project; paths are converted between Windows and WSL.
 - **T3.** Full-screen programs, 24-bit colour, mouse, all alphabets, resizing without damage to the screen.
@@ -224,8 +228,8 @@ process that was killed.
 - **C7.** Model, effort and permission mode are chosen below the input field. Levels have the names the agent gives them, untranslated.
 - **C8.** The answer can be stopped. A message sent during the work waits in a queue.
 - **C9.** Every text in a chat can be selected and copied, also code and output.
-- **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Continue" of the window "Session" (C16). For
-  one project it opens from the "+" menu, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
+- **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Continue" of the window "Session" (C22). For
+  one project it opens from a project without tabs, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
   and the list shows only those of the agent of this chat. The size of a conversation does not matter. If one does not open, the
   reason and other ways are shown in the chat.
 - **C10a.** A conversation opens with what was said after it was compacted last. Older messages are loaded by scrolling up or by a button, part by
@@ -294,11 +298,15 @@ process that was killed.
 - **C12.** "Continue in the terminal" ends the process of the chat and opens the same conversation in a terminal tab.
 - **C13.** "Continue in the chat" does the opposite.
 - **C14.** A conversation is open in one place at a time. The app does not start a second process for it.
-- **C16. The window "Session"** is the one place where work with an agent begins or goes on. Its page "New" lists every agent with each of its
+- **C22. The window "Session"** is the one place where work with an agent begins or goes on. Its page "New" lists every agent with each of its
   accounts in the system of the project:
   - Beside them stand the limits and what is to be known: ready, not logged in, not installed, limit reached until a time, or that the system
     of WSL is not running; it is not started only for this. The states known last are shown at once and are renewed then.
-  - What is missing can be done there: "Log in" opens the login of this account, "How to install" the page of the maker.
+  - What is missing can be done there: "Log in" opens the login of this account, "How to install" the page of the maker, "Add an account…" asks
+    for agent and name and goes on with the login.
+  - A line above the tab of such a login says which session comes after it. When the agent is logged in, the session opens in the place of
+    this tab; if the user is in another tab then, it opens when they come back. "Cancel" leaves only the login, and so does the end of the
+    app. Where the end of the login is not seen, "I have logged in" asks the agent again.
   - A session opens as a chat or in a terminal. The window begins with the last choice in this project, so `Enter` repeats it.
 - **C15.** After every continuation the number of the conversation is taken from the answer of the agent, not from the app's memory: the agent may
   make a copy with a new number.

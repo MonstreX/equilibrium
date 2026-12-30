@@ -271,6 +271,35 @@ export class Stage {
     await this.focusTerminal();
   }
 
+  /** Opens the menu "+" and chooses in it; a project without tabs has buttons with the same words. */
+  async plus(name: string): Promise<void> {
+    await this.page.getByRole("button", { name: "New tab", exact: true }).click();
+    await this.page.locator(".menu:popover-open").getByRole("button", { name, exact: true }).click();
+  }
+
+  /** The window in which a session begins or goes on. */
+  async sessions(page: "New" | "Continue"): Promise<Locator> {
+    await this.plus("Session with an agent…");
+    const dialog = this.page.getByRole("dialog", { name: "Session" });
+    if (page === "Continue") await dialog.getByRole("button", { name: page, exact: true }).click();
+    return dialog;
+  }
+
+  /** Begins a session as the user does, and waits for its tab. */
+  async newSession(agent: string, view: "Chat" | "Terminal" = "Chat", account = ""): Promise<Tab> {
+    const known = new Set((await this.call("getState")).tabs.map(({ id }) => id));
+    const dialog = await this.sessions("New");
+    const row = dialog.locator(".worker", { hasText: agent }).filter({ hasText: account }).first();
+    await row.getByRole("radio").check();
+    await dialog.getByRole("radio", { name: view, exact: true }).check();
+    await dialog.getByRole("button", { name: "Open", exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+    return until(`the session of ${agent}`, async () => {
+      const { tabs, activeTabs } = await this.call("getState");
+      return tabs.find(({ id, projectId }) => !known.has(id) && activeTabs[projectId] === id);
+    });
+  }
+
   /** The input field if the shell waits for a command, otherwise the program in the terminal. */
   async focusTerminal(): Promise<void> {
     const view = this.page.locator(".terminal-view--current:not([hidden])");

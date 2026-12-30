@@ -150,9 +150,9 @@ it("offers no agent that is switched off, and has all of it back later", async (
   await dialog().getByRole("region", { name: "Accounts" }).waitFor();
   expect(await dialog().locator(".account").count()).toBe(0);
   await press("Escape");
-  await button("New tab").click();
-  await button("Codex chat").waitFor();
-  expect(await button("Claude chat").count()).toBe(0);
+  const window = await stage.sessions("New");
+  await window.locator(".worker", { hasText: "Codex" }).first().waitFor();
+  expect(await window.locator(".worker", { hasText: "Claude Code" }).count()).toBe(0);
   await press("Escape");
   await button("Settings").click();
   await page("Agents");

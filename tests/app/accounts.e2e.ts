@@ -71,11 +71,7 @@ it("continues the conversation under another account and leaves the other tabs r
   await page.getByRole("button", { name: "Project commands…" }).waitFor();
   assert.equal(await page.locator(".account-choice").count(), 0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "New tab" }).click();
-  await page.getByRole("button", { name: "Claude in a terminal" }).click();
-  agent = await until("the tab of the agent", async () =>
-    (await stage.call("getState")).tabs.find((tab) => tab.kind === "terminal" && tab.agent),
-  );
+  agent = await stage.newSession("Claude Code", "Terminal", "Main");
   await until("the agent starts", async () => (await text(agent)).includes("profile=[] messages=0"));
   await until("the agent rests", async () => (await stage.tabState(agent)) === "idle");
   await stage.showTab(agent);
@@ -103,45 +99,37 @@ it("asks before it stops an answer", async () => {
   await until("the first account", async () => (await text(agent)).includes("profile=[] messages=2"));
 });
 
-it.runIf(!isLinux)("offers the accounts for every shell in the menu", async () => {
-  // A shell does without an account.
-  const shell = await beside("cmd");
-  await shell.getByRole("button", { name: "Without an account" }).waitFor();
-  await stage.shot("new-tab-shell");
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  // On the way into the menu at the side the pointer crosses the next item, whose own menu has to wait.
-  const powershell = await beside("PowerShell");
+it.runIf(!isLinux)("offers the shells and the commands beside their entries, and no accounts", async () => {
+  await stage.call("updateProject", project.id, {
+    commands: [{ id: "one", name: "Server", command: "echo ready", shell: "cmd" }],
+  });
+  // On the way into the menu at the side the pointer crosses the next items, whose own menu has to wait.
+  const terminal = await beside("Terminal");
+  assert.equal(await page.locator(".menu:popover-open", { hasText: "acc2" }).count(), 0);
   const sideOf = (name: string) =>
     page
       .locator(".menu__more", { has: page.getByRole("button", { name, exact: true }) })
       .locator(".menu--side:popover-open");
   const [from, to] = [
-    await page.getByRole("button", { name: "PowerShell", exact: true }).boundingBox(),
-    await powershell.getByText("acc2").boundingBox(),
+    await page.getByRole("button", { name: "Terminal", exact: true }).boundingBox(),
+    await terminal.getByRole("button").last().boundingBox(),
   ];
   if (!from || !to) assert.fail("not seen");
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
   await page.waitForTimeout(500);
-  assert.equal(await sideOf("PowerShell").count(), 1);
-  assert.equal(await sideOf("cmd").count(), 0);
+  assert.equal(await sideOf("Terminal").count(), 1);
+  assert.equal(await sideOf("Commands of the project").count(), 0);
   // But it opens if the pointer rests there.
-  await page.getByRole("button", { name: "cmd", exact: true }).hover();
-  await sideOf("cmd").waitFor();
+  await page.getByRole("button", { name: "Commands of the project", exact: true }).hover();
+  await sideOf("Commands of the project").getByRole("button", { name: "Server", exact: true }).waitFor();
+  await stage.shot("new-tab");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 });
 
 it("opens a tab under another account and shows what every tab has used", async () => {
-  const accounts = await beside("Claude in a terminal");
-  await accounts.locator('[aria-current="true"]', { hasText: "Main" }).waitFor();
-  await stage.shot("new-tab");
-  await accounts.getByText("acc2").click();
-  const own = await until("the tab of its own", async () => {
-    const { tabs, activeTabs } = await stage.call("getState");
-    return tabs.find(({ id }) => id === activeTabs[project.id] && id !== agent.id && id !== server.id);
-  });
+  const own = await stage.newSession("Claude Code", "Terminal", "acc2");
   await until("the other account", async () => (await text(own)).includes(`profile=[${second}] messages=0`));
   await until("the agent rests", async () => (await stage.tabState(own)) === "idle");
   await stage.showTab(own);
@@ -197,8 +185,10 @@ it("asks before it merges two sets of conversations and keeps a copy", async () 
     mkdirSync(join(conversations(profile, added), "memory"), { recursive: true });
     writeFileSync(join(conversations(profile, added), file), content);
   }
-  const accounts = await beside("Claude in a terminal");
-  await accounts.getByText("acc2").click();
+  const window = await stage.sessions("New");
+  await window.locator(".worker", { hasText: "acc2" }).getByRole("radio").check();
+  await window.getByRole("radio", { name: "Terminal", exact: true }).check();
+  await window.getByRole("button", { name: "Open", exact: true }).click();
   await page.getByText("Files: 2").waitFor();
   await stage.shot("merge");
   const opened = async () => (await stage.call("getState")).tabs.find(({ projectId }) => projectId === added.id);
@@ -250,16 +240,14 @@ it.runIf(!isLinux)(
     assert.equal(inLinux(`cat ${account.dir}/CLAUDE.md`), "@~/.claude/CLAUDE.md");
     assert.equal(inLinux(`cat ${account.dir}/skills/one/SKILL.md`), "skill");
 
-    // The only account there is, although not the default one: the menu says that a new tab starts under it.
+    // The only account there is, although not the default one: the window begins with it.
     const { activeProjectId } = await stage.call("getState");
     await stage.call("setActiveProject", linuxProject.id);
     await page.locator(".project", { hasText: "/tmp/" }).locator(".project__select").waitFor();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "New tab" }).click();
-    await until(
-      "the account",
-      async () => (await page.locator(".menu__note").allInnerTexts()).join() === "Linux,Linux",
-    );
+    const window = await stage.sessions("New");
+    await window.locator(".worker:has(:checked)", { hasText: "Linux" }).waitFor();
+    assert.equal(await window.locator(".worker", { hasText: "Claude Code" }).count(), 1);
     await page.keyboard.press("Escape");
     await stage.call("setActiveProject", activeProjectId ?? project.id);
 

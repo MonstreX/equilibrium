@@ -1,6 +1,6 @@
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { NewProject } from "./new-project";
-import type { AgentCheck, OpenChat, OpenTerminal } from "./session-choice";
+import type { AgentCheck, LoginResult, OpenChat, OpenTerminal, SessionChoice } from "./session-choice";
 import type {
   Account,
   AccountStatus,
@@ -325,7 +325,7 @@ export interface Api {
   /** What has been found before. No system is started for it. */
   keptSessions(): KeptSessions[];
   /**
-   * Saved conversations of a project, or all of an environment. The latter starts a system that is not running only with
+   * Saved conversations of a project, or all of an environment. A system that is not running is started only with
    * `mayStart`.
    */
   listSessions(where: { projectId: string } | { env: EnvId }, provider: ProviderId, mayStart?: boolean): FoundSessions;
@@ -367,6 +367,11 @@ export interface Api {
   /** The profile folder stays on disk. */
   removeAccount(id: string): void;
   loginAccount(id: string, projectId: string): Tab;
+  /** Opens a tab for the login that this session needs. */
+  loginFor(projectId: string, next: SessionChoice): Tab;
+  checkLogin(tabId: string): LoginResult;
+  /** The session is not wanted any more, and the tab is only for the login. */
+  forgetNext(tabId: string): void;
   accountStatus(id: string): AccountStatus;
   checkAgent(env: EnvId, provider: ProviderId, accountId?: string): AgentCheck;
   refreshLimits(accountIds: string[], force?: boolean): void;

@@ -7,9 +7,9 @@ import type { AccountDesk } from "../../src/main/ipc/accounts";
 import { checkAgent } from "../../src/main/ipc/agent-checks";
 import { dispatch, type Handlers } from "../../src/main/ipc/dispatch";
 import { createHandlers, type Parts } from "../../src/main/ipc/handlers";
-import { rememberChoice, rememberPast } from "../../src/main/ipc/uses";
+import { rememberChoice, rememberPast, rememberRecent } from "../../src/main/ipc/uses";
 import { Store } from "../../src/main/store";
-import { type PastUse, type SessionChoice, withChoice, withPast } from "../../src/shared/session-choice";
+import { type PastUse, type Recent, type SessionChoice, withPast, withRecent } from "../../src/shared/session-choice";
 import type { Account, Project, Tab } from "../../src/shared/types";
 
 // The systems of the person at the computer have nothing to do with it.
@@ -59,25 +59,41 @@ describe("the last choices", () => {
     view,
   });
 
-  it("are three different ones, the newest first", () => {
+  it("are different ones, the newest first", () => {
     const all = [
       choice("claude", "chat"),
       choice("codex", "chat"),
       choice("claude", "terminal"),
       choice("claude", "chat"),
       choice("opencode", "chat"),
-    ].reduce(withChoice, [] as SessionChoice[]);
-    expect(all).toEqual([choice("opencode", "chat"), choice("claude", "chat"), choice("claude", "terminal")]);
+    ].reduce(withRecent, [] as Recent[]);
+    expect(all).toEqual([
+      choice("opencode", "chat"),
+      choice("claude", "chat"),
+      choice("claude", "terminal"),
+      choice("codex", "chat"),
+    ]);
+  });
+
+  it("may be shells and commands as well, and do not grow without end", () => {
+    const all: Recent[] = [{ shell: "cmd" }, { commandId: "cmd" }, choice("claude", "chat"), { shell: "cmd" }];
+    for (const one of all) rememberRecent(store, "p", one);
+    expect(project().recent).toEqual([{ shell: "cmd" }, choice("claude", "chat"), { commandId: "cmd" }]);
+    for (let number = 0; number < 30; number++) rememberRecent(store, "p", { commandId: `${number}` });
+    // The window begins with the last session, however many commands came after it.
+    expect(project().recent).toHaveLength(11);
+    expect(project().recent?.at(-1)).toEqual(choice("claude", "chat"));
   });
 
   it("are kept in the project with the account the tab has", () => {
     rememberChoice(store, chat());
     rememberChoice(store, terminal({ agent: { provider: "claude", sessionId: "s" }, accountId: "work" }));
-    // An ordinary terminal is no session, and one opened for the first login is no choice.
+    // An ordinary terminal is no session. An agent may work without an account, as with a key of the API.
     rememberChoice(store, terminal());
     store.state.accounts = store.state.accounts.filter(({ provider }) => provider !== "codex");
     rememberChoice(store, terminal({ agent: { provider: "codex" } }));
     expect(project().recent).toEqual([
+      { provider: "codex", view: "terminal" },
       { provider: "claude", accountId: "work", view: "terminal" },
       { provider: "claude", accountId: "main", view: "chat" },
     ]);
@@ -158,7 +174,12 @@ describe("checkAgent", () => {
 
   it("wants a login where there is no account yet, but not of an agent without accounts", async () => {
     isInstalled();
+    const status = says({ loggedIn: false });
     expect(await checkAgent(store, "win", "claude")).toEqual({ state: "loggedOut" });
+    // A key of the API is enough for the agent, and makes no account.
+    status.mockResolvedValue({ accountId: "", loggedIn: true });
+    expect(await checkAgent(store, "win", "claude")).toEqual({ state: "ready" });
+    expect(status.mock.lastCall?.[0]).toMatchObject({ provider: "claude", env: "win", dir: null });
     vi.spyOn(moduleOf("opencode"), "isInstalled").mockResolvedValue(true);
     expect(await checkAgent(store, "win", "opencode")).toEqual({ state: "ready" });
   });

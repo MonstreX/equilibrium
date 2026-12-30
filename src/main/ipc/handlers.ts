@@ -36,7 +36,7 @@ import { Searches } from "./searches";
 import { sessionHandlers } from "./sessions";
 import { openTerminalTab, removeProject, reorderTabs, setActiveTab } from "./tabs";
 import { textHandlers } from "./texts";
-import { rememberChoice, rememberPast } from "./uses";
+import { rememberChoice, rememberPast, rememberRecent } from "./uses";
 
 function terminalTab(store: Store, tabId: string): TerminalTab {
   const tab = store.tab(tabId);
@@ -189,9 +189,16 @@ function tabHandlers(
       }
       const env = shell === undefined ? project.env : shellEnv(shell);
       if (accountId && env !== project.env) throw new Error(t().common.otherEnv);
-      return openTerminal(store, projectId, shell, accounts.ownAccount(project, accountId));
+      const tab = await openTerminal(store, projectId, shell, accounts.ownAccount(project, accountId));
+      // The usual one is a click away in any case.
+      if (shell && shell !== usualShell(project.env)) rememberRecent(store, projectId, { shell });
+      return tab;
     },
-    openCommand: (projectId, commandId) => openCommand(store, terminals, projectId, commandId),
+    openCommand: async (projectId, commandId) => {
+      const tab = await openCommand(store, terminals, projectId, commandId);
+      rememberRecent(store, projectId, { commandId });
+      return tab;
+    },
     closeTab: async (tabId) => {
       // A second click may come before the window has learnt about the first one.
       if (!store.state.tabs.some(({ id }) => id === tabId)) return;

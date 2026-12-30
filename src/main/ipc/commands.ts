@@ -14,15 +14,19 @@ export function commandOf(store: Store, tab: Tab): SavedCommand | undefined {
 
 /**
  * At the start of the app a saved command waits for the user, and so its tab does not go on with an agent that has been
- * used there: the conversation is free for another tab. With `projectId` only for the tabs of a project that comes back.
+ * used there: the conversation is free for another tab. A login that was not done has ended with the app as well, so no
+ * session waits for it any more. With `projectId` only for the tabs of a project that comes back.
  */
 export function restCommands(store: Store, projectId?: string): void {
   const tabs = store.state.tabs
     .filter((tab) => tab.kind === "terminal")
-    .filter((tab) => tab.commandId && tab.running && (projectId === undefined || tab.projectId === projectId));
-  if (tabs.length === 0) return;
+    .filter((tab) => projectId === undefined || tab.projectId === projectId);
+  const commands = tabs.filter((tab) => tab.commandId && tab.running);
+  const logins = tabs.filter((tab) => tab.next);
+  if (commands.length + logins.length === 0) return;
   store.update(() => {
-    for (const tab of tabs) {
+    for (const tab of logins) delete tab.next;
+    for (const tab of commands) {
       delete tab.running;
       delete tab.context;
     }

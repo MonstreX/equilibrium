@@ -1,13 +1,14 @@
 import { offeredShells, shellEnv } from "@shared/accounts";
-import { aboutAgent, agentsOn } from "@shared/agents";
-import { isHost } from "@shared/env";
+import { aboutAgent } from "@shared/agents";
+import { isHost, usualShell } from "@shared/env";
 import { t } from "@shared/texts";
-import type { Project, ShellInfo } from "@shared/types";
+import type { AppState, Project, ShellInfo } from "@shared/types";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "../icons/Icon";
-import { bridge, type SessionPage, send, showError, useView } from "../state";
+import { type RecentItem, recentOf } from "../recent";
+import { openNew } from "../sessions";
+import { bridge, send, showError, useView } from "../state";
 import { Menu, MenuGroup, MenuItem, SubMenu } from "./Menu";
-import { OpenUnder } from "./OpenUnder";
 import { ProviderIcon } from "./ProviderIcon";
 
 export function NewTabMenu({ project }: { project: Project }) {
@@ -27,103 +28,144 @@ const SHELL_ICONS: Record<string, IconName | undefined> = {
 
 const shellIcon = (shell: string): IconName => SHELL_ICONS[shell] ?? "linux";
 
-/** Systems other than that of the project. Several of them would fill the menu, so they stand in one beside it. */
-function OtherShells({ title, shells, onOpen }: { title: string; shells: ShellInfo[]; onOpen(shell: string): void }) {
-  const items = shells.map(({ id, name }) => (
-    <MenuItem key={id} icon={shellIcon(id)} onSelect={() => onOpen(id)}>
-      {name}
-    </MenuItem>
-  ));
-  if (shells.length < 2) return items;
+/** The same thing as before with one click. */
+function RecentEntry({ project, item }: { project: Project; item: RecentItem }) {
+  const { id } = project;
+  if (item.kind === "shell") {
+    const { id: shell, name } = item.shell;
+    return (
+      <MenuItem icon={shellIcon(shell)} onSelect={() => send("openTerminal", id, { shell })}>
+        {name}
+      </MenuItem>
+    );
+  }
+  if (item.kind === "command") {
+    const { id: commandId, name } = item.command;
+    return (
+      <MenuItem icon="play" onSelect={() => send("openCommand", id, commandId)}>
+        {name}
+      </MenuItem>
+    );
+  }
+  const { worker, view } = item;
+  const words = [aboutAgent(worker.provider).longName, worker.account?.name].filter(Boolean).join(", ");
+  const way = t().session.views[view].toLowerCase();
   return (
-    <SubMenu icon={title === "WSL" ? "linux" : "windows"} text={title}>
-      <MenuGroup>{items}</MenuGroup>
+    <MenuItem
+      icon={<ProviderIcon provider={worker.provider} />}
+      label={`${words}, ${way}`}
+      note={way}
+      onSelect={() => void openNew(project, { ...worker, view }).catch(showError)}
+    >
+      {words}
+    </MenuItem>
+  );
+}
+
+const keyOf = (item: RecentItem): string => {
+  if (item.kind === "shell") return item.shell.id;
+  if (item.kind === "command") return item.command.id;
+  return `${item.worker.provider} ${item.worker.account?.id} ${item.view}`;
+};
+
+function Recent({ app, project, shells }: { app: AppState; project: Project; shells: ShellInfo[] }) {
+  const items = recentOf(app, project, shells);
+  if (items.length === 0) return null;
+  return (
+    <MenuGroup title={t().newTab.recent}>
+      {items.map((item) => (
+        <RecentEntry key={keyOf(item)} project={project} item={item} />
+      ))}
+    </MenuGroup>
+  );
+}
+
+/** A click opens the usual shell of the project; the others stand beside it. */
+function TerminalEntry({ project, shells }: { project: Project; shells: ShellInfo[] }) {
+  const text = t().newTab.terminal;
+  const open = (shell?: string) => send("openTerminal", project.id, { shell });
+  const usual = shells.find(({ id }) => id === usualShell(project.env));
+  const others = shells.filter((shell) => shell !== usual);
+  if (others.length === 0) {
+    return (
+      <MenuItem icon="terminal" label={text} note={usual?.name} onSelect={() => open()}>
+        {text}
+      </MenuItem>
+    );
+  }
+  const isOwn = ({ id }: ShellInfo) => shellEnv(id) === project.env;
+  const groups = [
+    { title: undefined, own: [...(usual ? [usual] : []), ...others.filter(isOwn)] },
+    { title: "Windows", own: others.filter((shell) => !isOwn(shell) && isHost(shell.env)) },
+    { title: "WSL", own: others.filter((shell) => !isOwn(shell) && !isHost(shell.env)) },
+  ].filter(({ own }) => own.length > 0);
+  return (
+    <SubMenu icon="terminal" text={text} label={text} note={usual?.name} onSelect={() => open()}>
+      {groups.map(({ title, own }) => (
+        <MenuGroup key={title ?? ""} title={title}>
+          {own.map(({ id, name }) => (
+            <MenuItem key={id} icon={shellIcon(id)} onSelect={() => open(id)}>
+              {name}
+            </MenuItem>
+          ))}
+        </MenuGroup>
+      ))}
     </SubMenu>
   );
 }
 
-/** First what kind of tab, then what runs in it, and beside it under which account. */
+/** The shells as they were at the last look, so that the menu does not change under the pointer. */
+let lastShells: ShellInfo[] | undefined;
+
+function useShells(): ShellInfo[] | undefined {
+  const [found, setFound] = useState(lastShells);
+  useEffect(() => {
+    const show = (shells: ShellInfo[]) => {
+      lastShells = shells;
+      setFound(shells);
+    };
+    bridge.invoke("listShells").then(show, (error) => {
+      setFound((before) => before ?? []);
+      showError(error);
+    });
+  }, []);
+  return found;
+}
+
+/** What was opened last, then everything there is. Who works in a session is chosen in its window and nowhere else. */
 function NewTabItems({ project }: { project: Project }) {
   const app = useView((view) => view.app);
-  const [found, setShells] = useState<ShellInfo[]>([]);
-  useEffect(() => {
-    bridge.invoke("listShells").then(setShells, showError);
-  }, []);
+  const found = useShells();
   if (!app) return null;
-  const { id } = project;
-  const agents = agentsOn(app.settings);
-  const shells = offeredShells(found, project);
-  const other = shells.filter((shell) => shellEnv(shell.id) !== project.env);
-  const openShell = (shell: string, accountId?: string) => send("openTerminal", id, { shell, accountId });
-  const openSessionWindow = (page: SessionPage) => useView.setState({ session: { page, projectId: id } });
-  const place = { app, project };
+  const { id, commands } = project;
+  const shells = offeredShells(found ?? [], project);
   return (
     <>
+      {/* A shell of which nothing is known yet would come into the rows later. */}
+      {found && <Recent {...{ app, project, shells }} />}
       <MenuGroup>
-        <MenuItem icon="chat" onSelect={() => openSessionWindow("new")}>
+        <MenuItem icon="chat" onSelect={() => useView.setState({ session: { page: "new", projectId: id } })}>
           {t().newTab.session}
         </MenuItem>
-      </MenuGroup>
-      <MenuGroup title={t().newTab.chats}>
-        {agents.map((provider) => (
-          <OpenUnder
-            {...place}
-            key={provider}
-            icon={<ProviderIcon provider={provider} />}
-            text={aboutAgent(provider).longName}
-            label={t().agents.chatWith(aboutAgent(provider).name)}
-            providers={[provider]}
-            onOpen={(account) => send("openChat", id, { provider, accountId: account?.id })}
-          />
-        ))}
-        <MenuItem icon="clock" onSelect={() => openSessionWindow("continue")}>
-          {t().newTab.past}
-        </MenuItem>
-      </MenuGroup>
-      <MenuGroup title={t().newTab.terminals}>
-        {agents.map((provider) => (
-          <OpenUnder
-            {...place}
-            key={provider}
-            icon={<ProviderIcon provider={provider} />}
-            text={aboutAgent(provider).longName}
-            label={t().newTab.inTerminal(aboutAgent(provider).name)}
-            providers={[provider]}
-            onOpen={(account) => send("openTerminal", id, { agent: provider, accountId: account?.id })}
-          />
-        ))}
-      </MenuGroup>
-      <MenuGroup>
-        {shells
-          .filter((shell) => !other.includes(shell))
-          .map((shell) => (
-            <OpenUnder
-              {...place}
-              key={shell.id}
-              icon={shellIcon(shell.id)}
-              text={shell.name}
-              providers={agents}
-              isFree
-              onOpen={(account) => openShell(shell.id, account?.id)}
-            />
-          ))}
-        <OtherShells title="Windows" shells={other.filter(({ env }) => isHost(env))} onOpen={openShell} />
-        <OtherShells title="WSL" shells={other.filter(({ env }) => !isHost(env))} onOpen={openShell} />
-      </MenuGroup>
-      <MenuGroup>
+        <TerminalEntry project={project} shells={shells} />
         <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>
           {t().browser.name}
         </MenuItem>
+        <MenuItem icon="file" onSelect={() => useView.setState({ findFile: id })}>
+          {t().newTab.openFile}
+        </MenuItem>
+        {commands.length > 0 && (
+          <SubMenu icon="play" text={t().newTab.commands}>
+            <MenuGroup>
+              {commands.map((command) => (
+                <MenuItem key={command.id} icon="play" onSelect={() => send("openCommand", id, command.id)}>
+                  {command.name}
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </SubMenu>
+        )}
       </MenuGroup>
-      {project.commands.length > 0 && (
-        <MenuGroup title={t().newTab.commands}>
-          {project.commands.map((command) => (
-            <MenuItem key={command.id} icon="play" onSelect={() => send("openCommand", id, command.id)}>
-              {command.name}
-            </MenuItem>
-          ))}
-        </MenuGroup>
-      )}
     </>
   );
 }

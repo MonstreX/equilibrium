@@ -26,7 +26,6 @@ Last whole runs: 1361 unit tests, 454 tests of the built app on Windows, 340 on 
   saved it.
 - A 51st own agent is refused by the schema without a clear message.
 - A stopped subagent with a nested one leaves the inner card "running".
-- The "+" menu of a WSL project has two separators in a row at one place.
 - In a chat `Ctrl` + `F` searches only the loaded part.
 - On Linux and in WSL a program that clears its environment (`env -i setsid …`) or runs through `sudo` outlives its tab: it is found by the variable `ADE_TAB`.
 
@@ -47,7 +46,7 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 
 - **Next: the first release.** It waited for the updates, which are done (ADR-0013).
 - Opening sessions, the choice of agent and account, and the settings of both are being made anew in steps. Done: creating a project (P1a), the choice where
-  limits are shown (L1), the window "Session" (C16). Next: the "+" menu, the choice of agent and account inside of a chat, the settings of both.
+  limits are shown (L1), the window "Session" (C22), the "+" menu (P6h, P6i). Next: the choice of agent and account inside of a chat, the settings of both.
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 

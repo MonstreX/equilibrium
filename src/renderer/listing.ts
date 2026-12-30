@@ -217,7 +217,8 @@ export class Listing {
     }));
     try {
       const where = project ? { projectId: project.id } : { env };
-      const answer = await bridge.invoke("listSessions", where, provider, mayStart);
+      // Whoever looks for the conversations of one project wants them also if its system has to be started.
+      const answer = await bridge.invoke("listSessions", where, provider, mayStart || project !== undefined);
       if (this.asked.get(name) !== question) return;
       const sessions = question.reduce(changed, answer.sessions);
       this.setRunning(env, !answer.isStopped);

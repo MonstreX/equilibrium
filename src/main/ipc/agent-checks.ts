@@ -1,7 +1,7 @@
-import type { ProviderId } from "@shared/agents";
+import { aboutAgent, type ProviderId } from "@shared/agents";
 import type { AgentCheck } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { EnvId } from "@shared/types";
+import type { Account, EnvId } from "@shared/types";
 import { moduleOf } from "../agents";
 import type { Store } from "../store";
 import { isAwake } from "./searches";
@@ -19,9 +19,10 @@ export async function checkAgent(
   const { isInstalled, accounts } = moduleOf(provider);
   if (!(await isAwake(env))) return { state: "asleep" };
   if (!(await isInstalled(env))) return { state: "missing" };
-  // An agent whose accounts the app knows makes the first one with its login.
-  if (!account || !accounts) return { state: accounts ? "loggedOut" : "ready" };
-  const { loggedIn, error } = await accounts.status(account);
+  if (!accounts) return { state: "ready" };
+  // Without an account on the list the agent may still work, as with a key of the API: then it says so itself.
+  const usual: Account = { id: "", provider, env, name: aboutAgent(provider).name, dir: null };
+  const { loggedIn, error } = await accounts.status(account ?? usual);
   if (error) return { state: "failed", reason: error };
   return { state: loggedIn ? "ready" : "loggedOut" };
 }

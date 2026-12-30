@@ -1,7 +1,7 @@
 import { accountFor, accountsOf, isOpenIn } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
-import type { AgentCheck, SessionView } from "@shared/session-choice";
+import { type AgentCheck, isSession, type SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, Limits, LimitWindow, Project, ProviderId, Tab } from "@shared/types";
 import { startAccount } from "./accounts";
@@ -38,7 +38,7 @@ export function firstChoice(
   const find = (provider: ProviderId, accountId: string | undefined) =>
     workers.find((one) => one.provider === provider && one.account?.id === accountId);
   const usual = usualAgent(project, app.settings);
-  const recent = project.recent ?? [];
+  const recent = (project.recent ?? []).filter(isSession);
   const wanted = [
     ...recent.map(({ provider, accountId, view }) => ({ worker: find(provider, accountId), view })),
     ...[find(usual, startAccount(app, project, usual)?.id), ...workers].map((worker) => ({ worker, view: undefined })),

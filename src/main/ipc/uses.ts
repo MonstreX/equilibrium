@@ -1,6 +1,6 @@
 import { accountFor } from "@shared/accounts";
-import { aboutAgent, FIRST_AGENT } from "@shared/agents";
-import { type PastUse, withChoice, withPast } from "@shared/session-choice";
+import { FIRST_AGENT } from "@shared/agents";
+import { type PastUse, type Recent, withPast, withRecent } from "@shared/session-choice";
 import type { ProviderId, Tab } from "@shared/types";
 import type { Store } from "../store";
 
@@ -21,18 +21,20 @@ function heldIn(tab: Tab): Held[] {
 
 const viewOf = (tab: Tab) => (tab.kind === "chat" ? "chat" : "terminal");
 
+export function rememberRecent(store: Store, projectId: string, one: Recent): void {
+  const project = store.project(projectId);
+  store.update(() => {
+    project.recent = withRecent(project.recent ?? [], one);
+  });
+}
+
 /** The tab has been opened for a new session. */
 export function rememberChoice(store: Store, tab: Tab): void {
   const [held] = heldIn(tab);
   if (!held || (tab.kind !== "chat" && tab.kind !== "terminal")) return;
-  const project = store.project(tab.projectId);
   const account = accountFor(store.state, tab, held.provider);
-  // It has been opened only for the first login.
-  if (!account && aboutAgent(held.provider).profile) return;
-  const choice = { provider: held.provider, ...(account ? { accountId: account.id } : {}), view: viewOf(tab) } as const;
-  store.update(() => {
-    project.recent = withChoice(project.recent ?? [], choice);
-  });
+  const accountId = account ? { accountId: account.id } : {};
+  rememberRecent(store, tab.projectId, { provider: held.provider, ...accountId, view: viewOf(tab) });
 }
 
 /** The tabs go away, and their conversations can be gone on with later. */

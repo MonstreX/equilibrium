@@ -63,6 +63,8 @@ beforeAll(async () => {
   writeFileSync(join(home, "tools", "only-at-login"), "#!/bin/sh\necho found\n", { mode: 0o755 });
   // The files of the system may set PATH anew, so the agent, too, is where a user has it: in the own file.
   writeFileSync(join(home, ".profile"), `PATH="${AGENTS_DIR}:$HOME/tools:$PATH"\n`);
+  mkdirSync(join(home, ".claude"));
+  writeFileSync(join(home, ".claude", ".credentials.json"), "{}");
   writeFileSync(join(folder, "a.txt"), "hello\n");
   execFileSync("git", ["init", "-q", folder]);
   await start();
@@ -171,7 +173,9 @@ it("shows a file and the settings", async () => {
 
 it("talks to an agent, and shows what has changed in git", async () => {
   await button("New tab").click();
-  await button("Claude chat").click();
+  await page.locator(".menu:popover-open").getByRole("button", { name: "Session with an agent…" }).click();
+  await page.locator(".worker", { hasText: "Claude Code" }).first().getByRole("radio").check();
+  await button("Open").click();
   const field = page.locator(".composer textarea:visible");
   await field.fill("hello there");
   await field.press("Enter");

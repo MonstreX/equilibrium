@@ -27,9 +27,13 @@ async function walk(folder: string): Promise<string[]> {
 
 async function listFiles(env: EnvId, path: string): Promise<string[]> {
   // Not the folder of the call: `wsl.exe` would start git elsewhere if there is no such folder.
-  const listed = await runIn(env, "git", ["-C", path, "ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
-  if (listed.code === 0) return [...new Set(listed.stdout.split("\0").filter(Boolean))];
-  return walk(hostPath(env, path));
+  const list = (...kinds: string[]) => runIn(env, "git", ["-C", path, "ls-files", "-z", ...kinds]);
+  // The index still has files that are gone from the disk.
+  const [listed, gone] = await Promise.all([list("--cached", "--others", "--exclude-standard"), list("--deleted")]);
+  if (listed.code !== 0) return walk(hostPath(env, path));
+  const namesOf = ({ stdout }: { stdout: string }) => new Set(stdout.split("\0").filter(Boolean));
+  const missing = namesOf(gone);
+  return [...namesOf(listed)].filter((name) => !missing.has(name));
 }
 
 /** The smaller, the better: the name of the file counts more than its folder, a short path more than a long one. */
