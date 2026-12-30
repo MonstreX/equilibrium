@@ -33,6 +33,9 @@ async function switchTo(agent: string, says: RegExp): Promise<void> {
   await list.getByRole("group", { name: agent }).locator(".chooser__worker > .menu__item").first().click();
   await list.getByText(says).waitFor();
   await stage.shot(`agents-switch-${agent.split(" ")[0].toLowerCase()}`);
+  // One that goes on with its own part has nothing to be looked for elsewhere.
+  const isNew = says.source.includes("not been");
+  expect(await list.getByRole("button", { name: /^Open a conversation of/ }).count()).toBe(isNew ? 1 : 0);
   await list.getByRole("button", { name: "Switch", exact: true }).click();
   await list.waitFor({ state: "detached" });
 }
@@ -51,7 +54,7 @@ it("lets another agent go on in the same chat, and the first one come back", asy
   await stage.newSession("Claude Code");
   await talk("first question", "got: first question");
   const { id, sessionId } = await active();
-  await switchTo("Helper", /Helper was not here before/);
+  await switchTo("Helper", /Helper has not been in this chat yet/);
   await until("the other agent", async () => (await active()).provider === HELPER);
   await page.getByText("From here on: Helper").waitFor();
   await talk("second question", "echo (fake/small, low, build): second question");
@@ -107,6 +110,34 @@ it("deletes all of its conversations, and says so before", async () => {
   await page.keyboard.press("Escape");
 });
 
+it("leads to what the agent has talked about in another chat", async () => {
+  await stage.newSession("Claude Code");
+  await talk("only with Claude", "got: only with Claude");
+  const claude = await active();
+  await stage.newSession("Helper");
+  await talk("only with Helper", "only with Helper");
+  const helper = await active();
+  const openOwn = async () => {
+    const list = await stage.chooser();
+    await list.getByRole("group", { name: "Claude" }).locator(".chooser__worker > .menu__item").first().click();
+    await list.getByRole("button", { name: "Open a conversation of Claude", exact: true }).click();
+    await list.waitFor({ state: "detached" });
+  };
+  await openOwn();
+  await until("the open tab", async () => (await active()).id === claude.id);
+  await stage.call("closeTab", claude.id);
+  await stage.call("setActiveTab", project.id, helper.id);
+  await openOwn();
+  const dialog = page.getByRole("dialog", { name: "Session" });
+  await dialog.locator(".conversation", { hasText: "only with Claude" }).waitFor();
+  expect(await dialog.locator(".conversation", { hasText: "only with Helper" }).count()).toBe(0);
+  await stage.shot("agents-own");
+  await page.keyboard.press("Escape");
+  // Nothing has changed in the chat the user has come from.
+  expect(await active()).toMatchObject({ id: helper.id, provider: HELPER });
+  await stage.call("closeTab", helper.id);
+});
+
 it("says before a login what the next agent gets, and goes on with it after the login", async () => {
   await stage.call("addAccount", { provider: "claude", env: host.env, name: "fresh" });
   await stage.newSession("Helper");
@@ -116,7 +147,7 @@ it("says before a login what the next agent gets, and goes on with it after the 
     const list = await stage.chooser();
     await list.locator(".chooser__worker", { hasText: "fresh" }).getByRole("button", { name: "Log in" }).click();
     const question = page.getByRole("dialog", { name: "Let Claude go on with this chat after the login?" });
-    await question.getByText("Claude was not here before").waitFor();
+    await question.getByText("Claude has not been in this chat yet").waitFor();
     return question;
   };
   await (await login()).getByRole("button", { name: "Cancel" }).click();

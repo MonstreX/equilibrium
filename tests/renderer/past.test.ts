@@ -6,7 +6,7 @@ const { invoke } = vi.hoisted(() => {
   return { invoke };
 });
 
-import { goOnUnder } from "../../src/renderer/past";
+import { goOnUnder, openOwn } from "../../src/renderer/past";
 import { useView } from "../../src/renderer/state";
 import type { Account, AppState, Project, Tab } from "../../src/shared/types";
 
@@ -50,4 +50,25 @@ it.each([
 ])("says that the account cannot be changed in a terminal where %s", async (_, tab) => {
   await expect(goOnIn({ kind: "terminal", ...tab })).rejects.toThrow("“PowerShell”");
   expect(invoke.mock.calls.map(([method]) => method)).not.toContain("switchAccount");
+});
+
+it("shows the one open tab of an agent in the project, and otherwise the list of its conversations", async () => {
+  const chat = (id: string, more: object = {}) => ({ id, projectId: "p", kind: "chat", provider: "claude", ...more });
+  const lead = async (...tabs: object[]) => {
+    invoke.mockClear();
+    useView.setState({ app: { tabs } as unknown as AppState, session: null });
+    await openOwn("p", "claude");
+    return invoke.mock.calls.at(-1)?.at(-1) ?? useView.getState().session;
+  };
+  const list = { page: "continue", projectId: "p", provider: "claude" };
+  const [one, two] = ["one", "two"].map((id) => chat(id, { sessionId: id }));
+  const others = [
+    chat("unused"),
+    chat("codex", { provider: "codex", sessionId: "c" }),
+    chat("far", { projectId: "q", sessionId: "f" }),
+  ];
+  expect(await lead(...others, one)).toBe("one");
+  expect(await lead({ ...one, id: "shell", kind: "terminal", agent: { provider: "claude" } })).toBe("shell");
+  expect(await lead(one, two)).toEqual(list);
+  expect(await lead(...others)).toEqual(list);
 });

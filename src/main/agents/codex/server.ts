@@ -7,6 +7,7 @@ import { joinEnv } from "../../env/paths";
 import { type AgentProcess, homeOf, spawnIn } from "../../env/run";
 import { ANSWER_MS, JsonRpc, type Params, type RpcEvents } from "../rpc";
 import { codexCommand } from "./program";
+import { withHolder } from "./writer";
 
 const PAGE = 100;
 
@@ -36,8 +37,14 @@ export async function codexMain(env: EnvId): Promise<string> {
 export class CodexServer {
   version: string | undefined;
   private readonly rpc: JsonRpc;
+  private readonly env: EnvId;
 
-  private constructor({ env, cwd, vars, signal, options = [] }: CodexStart, home: string, events: RpcEvents) {
+  private constructor(
+    { env, cwd, vars, signal, options = [] }: CodexStart,
+    private readonly home: string,
+    events: RpcEvents,
+  ) {
+    this.env = env;
     const args = [...options.flatMap((option) => ["-c", option]), "app-server"];
     // The folder is always named: a test that forgot it would work with the user's own profile.
     const child = spawnIn({ env, command: codexCommand(env), args, cwd, signal, vars: { ...vars, CODEX_HOME: home } });
@@ -73,8 +80,12 @@ export class CodexServer {
     return server;
   }
 
-  request<T>(method: string, params?: Params): Promise<T> {
-    return this.rpc.request<T>(method, params);
+  async request<T>(method: string, params?: Params): Promise<T> {
+    try {
+      return await this.rpc.request<T>(method, params);
+    } catch (error) {
+      throw await withHolder(error as Error, this.env, this.home, params?.threadId);
+    }
   }
 
   /** The server ends when nobody can ask it anything more. */

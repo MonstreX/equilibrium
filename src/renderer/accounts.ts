@@ -77,14 +77,18 @@ export async function switchAccount(project: Project, account: Account, tabId: s
   );
 }
 
+/** Whether the agent has a part of this chat to go on with. */
+export function wasIn(tab: ChatTab, provider: ProviderId): boolean {
+  const own = [...(tab.before ?? [])].findLast((part) => part.provider === provider);
+  return provider === tab.provider || (own !== undefined && lastKnowing(tab.before, provider, own.sessionId) >= 0);
+}
+
 /** What another agent gets when it takes the chat over; nothing if it goes on as if it had never stopped. */
 export function whatItGets(tab: ChatTab, provider: ProviderId): string {
   const { gets, getsRest } = t().chooser;
   const isBack = tab.due === "unused" && tab.before?.at(-1)?.provider === provider;
   if (provider === tab.provider || isBack) return "";
-  const own = [...(tab.before ?? [])].findLast((part) => part.provider === provider);
-  const wasHere = own !== undefined && lastKnowing(tab.before, provider, own.sessionId) >= 0;
-  return (wasHere ? getsRest : gets)(aboutAgent(provider).name);
+  return (wasIn(tab, provider) ? getsRest : gets)(aboutAgent(provider).name);
 }
 
 /** Asks before a login after which another agent goes on with this chat. */

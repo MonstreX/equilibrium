@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { t } from "@shared/texts";
 import { run } from "./exec";
 import type { Host } from "./host-contract";
+import { heldBy } from "./windows-holder";
 import { Jobs } from "./windows-jobs";
 import { findEditor, findProgram, startOf } from "./windows-programs";
 import { launch, shells } from "./windows-shells";
@@ -27,6 +28,7 @@ export const windows: Host = {
   home: () => process.env.USERPROFILE ?? "C:\\",
   tabProcesses: (scripts) => new Jobs(join(scripts, "jobs.ps1")),
   commandLine,
+  heldBy,
   endTree: (child) => {
     if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null) return;
     const args = ["/T", "/F", "/PID", String(child.pid)];

@@ -65,6 +65,9 @@ The same error in `project-sign` (2026-12-30) came from WSL: its own relay, `/in
   one that waits and refuses one that has begun. Tried with the real program and a pretended API.
 - Codex answers `turn/steer` at once, but the message is safe only when it comes back as a `userMessage` with our `clientId`: after an interrupt before that it is lost, so
   the app keeps it in its queue until then.
+- Codex locks a conversation for the program that has it open (`thread-writer-locks/<id>.lock` in the profile, a lock of the system). `codex` in a terminal leaves it to a
+  service (`--managed-daemon`), which lets go 60 seconds after the last window. With options of its own (`-c`), as in our terminals, it works without the service.
+  Windows names the holder by the Restart Manager (`env/windows-holder.ts`), Linux by `/proc/locks`.
 - Limits of Claude come from `/usage` on a schedule; an agent in a terminal tells them also through `statusLine`.
 - The state of an agent in a terminal is read from the title of the window that it sets itself, without hooks: `✳` waits, running dots of Braille work.
 - Closing a tab ends all that was started from it, also programs with windows (ADR-0002).

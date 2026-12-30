@@ -5,7 +5,9 @@ import { basename, isAbsolute, join } from "node:path";
 import { LINUX_SHELLS } from "@shared/env";
 import { t } from "@shared/texts";
 import type { ShellInfo } from "@shared/types";
+import { run } from "./exec";
 import type { Host } from "./host-contract";
+import { heldInLinux } from "./linux-holder";
 import { commandLine, endTree, MarkedProcesses } from "./linux-processes";
 import { START_LOGIN_SHELL } from "./login-shell";
 import { loginVariables } from "./login-variables";
@@ -47,6 +49,11 @@ export const linux: Host = {
   home: homedir,
   tabProcesses: () => new MarkedProcesses(),
   commandLine,
+  heldBy: async (file, timeout) => {
+    const holder = await heldInLinux(file, (command, args, input) => run(command, args, { input, timeout }));
+    // What the core starts for itself, for example to ask an agent for its list, has no mark of a tab.
+    return holder && { ...holder, isOwn: holder.isOwn || holder.programs.some(({ pid }) => pid === process.pid) };
+  },
   endTree,
   // The name of an abstract socket ends with its server, as that of a pipe in Windows: no file stays after a failure.
   channel: (name) => `\0${name}`,

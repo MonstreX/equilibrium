@@ -1,4 +1,4 @@
-import { accountFor, canSwitch } from "@shared/accounts";
+import { accountFor, agentOf, canSwitch } from "@shared/accounts";
 import type { OpenChat, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, Project, ProviderId, Tab } from "@shared/types";
@@ -29,6 +29,15 @@ async function changeIn(from: string, projectId: string, chat: PastChat): Promis
 export async function showOpenTab({ id, projectId }: Tab, from?: string): Promise<void> {
   await bridge.invoke("setActiveTab", projectId, id);
   if (from && from !== id && isUnused(from)) await bridge.invoke("closeTab", from);
+}
+
+/** Shows the tab of the project in which the agent has a conversation, or all it had there if that is not one tab. */
+export async function openOwn(projectId: string, provider: ProviderId): Promise<void> {
+  const { app } = useView.getState();
+  const isTalk = (tab: Tab) => agentOf(tab) === provider && (tab.kind !== "chat" || tab.sessionId !== undefined);
+  const [tab, ...more] = app?.tabs.filter((one) => one.projectId === projectId && isTalk(one)) ?? [];
+  if (tab && more.length === 0) await showOpenTab(tab);
+  else useView.setState({ session: { page: "continue", projectId, provider } });
 }
 
 interface Way {

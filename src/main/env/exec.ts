@@ -27,6 +27,10 @@ export interface RunResult {
   cut?: boolean;
 }
 
+/** Why a program has not answered. If it said nothing itself, `stderr` holds only the whole command, maybe a long one. */
+export const whyFailed = ({ stderr }: RunResult): string =>
+  stderr.startsWith("Command failed:") ? "it said nothing, or not in time" : stderr.trim().slice(0, 500);
+
 export function run(
   file: string,
   args: string[],

@@ -2,7 +2,7 @@ import type { Host } from "./host-contract";
 import { linux } from "./linux";
 import { windows } from "./windows";
 
-export type { Host, Launch, ProgramStart, TabProcesses } from "./host-contract";
+export type { Holder, Host, Launch, ProgramStart, TabProcesses } from "./host-contract";
 
 export { TAB_VARIABLE } from "./host-contract";
 

@@ -41,6 +41,24 @@ export interface TabProcesses {
   dispose(): void;
 }
 
+export interface RunningProgram {
+  pid: number;
+  /** The name of its file. */
+  file: string;
+  /** What it calls itself, or empty. */
+  title: string;
+  /** With its arguments. */
+  line: string;
+}
+
+/** Who has locked a file. */
+export interface Holder {
+  /** That program, and those that have started it, the nearest first; never empty. */
+  programs: RunningProgram[];
+  /** It was started by the app, mostly from a tab. */
+  isOwn: boolean;
+}
+
 /**
  * The computer the app runs on (ADR-0010). Everything that is done in another way in Windows and in Linux stands here;
  * `tests/env/host.test.ts` says what every host has to keep to.
@@ -58,6 +76,8 @@ export interface Host {
   tabProcesses(scripts: string): TabProcesses;
   /** The program of a process with its arguments, `null` if there is no such process. Fails if nobody can tell. */
   commandLine(pid: number): Promise<string | null>;
+  /** The program that has locked a file; nothing if there is none. Fails if nobody can tell, or not in time. */
+  heldBy(file: string, timeout: number): Promise<Holder | undefined>;
   /** Ends a process this one has started, with everything below it. */
   endTree(child: ChildProcess): void;
   /** Where a server listens that only programs of this computer can reach. Only one can listen there at a time. */

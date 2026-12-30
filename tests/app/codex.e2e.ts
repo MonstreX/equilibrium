@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -67,6 +67,28 @@ async function tell(tab: Tab, message: string): Promise<void> {
     },
     25_000,
   );
+}
+
+/** Another Codex, not of the app, opens the conversation and keeps it until its input ends. */
+async function holdThread(threadId: string): Promise<ChildProcess> {
+  const script = join(stage.dataDir, "codex", "node_modules", "@openai", "codex", "bin", "codex.js");
+  const other = spawn(process.execPath, [script, "app-server"], {
+    env: { ...process.env, CODEX_HOME: join(stage.home, ".codex") },
+    cwd: stage.folder,
+    windowsHide: true,
+  });
+  const send = (message: object) => other.stdin.write(`${JSON.stringify(message)}\n`);
+  let answers = "";
+  other.stdout.on("data", (text) => {
+    answers += text;
+  });
+  send({ id: 1, method: "initialize", params: { clientInfo: { name: "other", version: "1" } } });
+  await until("the other Codex", async () => answers.includes('"id":1'));
+  send({ method: "initialized" });
+  send({ id: 2, method: "thread/resume", params: { threadId } });
+  await until("its answer", async () => answers.includes('"id":2'));
+  assert(answers.includes('"id":2,"result"'), answers);
+  return other;
 }
 
 let chat: ChatTab;
@@ -201,6 +223,26 @@ it("goes on with the conversation after a failure", async () => {
   await idle(chat);
   await say("once more");
   await until("the next answer", async () => (await log()).includes("echo: once more"), 25_000);
+  assert.equal((await saved(chat)).sessionId, sessionId);
+  await idle(chat);
+});
+
+it("says that another program has the conversation open, and goes on after its end", async () => {
+  const { sessionId = "" } = await saved(chat);
+  await stage.call("closeTab", chat.id);
+  const other = await holdThread(sessionId);
+  chat = (await stage.call("openChat", project.id, { provider: "codex", sessionId })) as ChatTab;
+  const note = stage.page.getByText(/^This conversation is open in another program/);
+  await note.waitFor({ timeout: 30_000 });
+  assert(!(await log()).includes("active writer"));
+  await stage.shot("codex-held");
+  const end = new Promise((done) => other.once("exit", done));
+  other.stdin?.end();
+  await end;
+  await button("Start again").click();
+  await idle(chat);
+  await say("free again");
+  await until("the answer", async () => (await log()).includes("echo: free again"), 25_000);
   assert.equal((await saved(chat)).sessionId, sessionId);
   await idle(chat);
 });

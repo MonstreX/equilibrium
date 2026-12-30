@@ -143,7 +143,8 @@ export const window = {
     next: (who: string) => `When the agent has finished, ${who} goes on. New messages wait until then.`,
     afterLogin: "After the login this conversation goes on. Then send the message again.",
     gets: (agent: string) =>
-      `${agent} was not here before. With your next message it gets a shortened record of this chat, at most 60,000 characters. You go on seeing everything.`,
+      `${agent} has not been in this chat yet. With your next message it gets a shortened record of this chat, at most 60,000 characters. You go on seeing everything.`,
+    openOwn: (agent: string) => `Open a conversation of ${agent}`,
     takeOver: (agent: string) => `Let ${agent} go on with this chat after the login?`,
     getsRest: (agent: string) =>
       `${agent} goes on with its own part of this chat, and with your next message it gets a shortened record of what was said since.`,

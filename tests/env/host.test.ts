@@ -124,7 +124,12 @@ describe("a process", { timeout: 60_000 }, () => {
     const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)", mark], { windowsHide: true });
     const pid = child.pid ?? 0;
     pids.push(pid);
-    const line = await host.commandLine(pid);
+    // On Linux it has none for the first milliseconds.
+    const line = await vi.waitFor(async () => {
+      const told = await host.commandLine(pid);
+      expect(told).not.toBeNull();
+      return told;
+    }, 10_000);
     expect(line).toContain(mark);
     // Nothing but a quote stands before the program.
     expect([0, 1]).toContain(line?.indexOf(process.execPath));

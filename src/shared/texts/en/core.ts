@@ -136,6 +136,14 @@ export const core = {
     otherFolder: (folder: string) =>
       `The agent works in the folder ${folder}, but a chat opens only in the project folder.`,
     openElsewhere: (tab: string) => `This conversation is already open in the tab “${tab}”.`,
+    /** Another program works with the conversation. */
+    heldBy: {
+      service: (agent: string) =>
+        `${agent} still keeps this conversation open, most likely in another terminal. Close it there, wait about a minute and try again.`,
+      tab: "This app itself still has the conversation open, most likely in another tab. End the agent there and try again.",
+      program: (name: string) => `This conversation is open in another program: ${name}. Close it there and try again.`,
+      unknown: "This conversation is open in another program or terminal. Close it there and try again.",
+    },
     folderGone: (folder: string) => `the folder ${folder} no longer exists`,
     folderAway: (folder: string) => `the folder ${folder} is not available now`,
     notContinued: (tab: string, reason: string, command: string) =>

@@ -331,6 +331,7 @@ process that was killed.
   - Before the change the app says what the next agent gets: with the next message of the user a shortened record of the chat, 60 000 letters at most. An agent that was in
     the chat before goes on with its own part and gets only what was said since. The message shows the record folded. A command (`/…`) goes without it, and the record follows
     with the next message. If the agent fails before it has answered, the next message brings the record again.
+  - Of an agent that was not in this chat the app says so, and a button leads to what it has talked about in the project: to its open tab, or to the list of its conversations.
   - A line names who goes on. Older parts are read when the user scrolls up; one that cannot be read, also the last one, leaves a note in its place.
     If the conversation of an agent that comes back is gone, it begins a new one and gets the record of the whole chat.
   - The chat stays one after its tab was closed and after a start of the app: one entry in the list, by its last part. The search finds it by words of all parts. Without its last part, or
@@ -340,6 +341,9 @@ process that was killed.
   - An agent that was only chosen and got nothing leaves no part behind. As long as nothing was said, the chat simply becomes one with the other agent.
 - **C24.** If the agent of a chat is not installed, or its account has lost its login, a card below the conversation says so and offers "How to install" or "Log in". After
   the login the chat goes on; if the command of the login fails, its tab stays open. An agent without accounts (OpenCode, own ones) says in its own words what it needs.
+- **C26.** Only one program can work with a conversation of Codex. If another one has it open, the chat says which and what to do: another tab of the app, a program by its name
+  (Visual Studio Code, a terminal), or Codex itself, which keeps a conversation for about a minute after its terminal was closed. If that cannot be found out in a few
+  seconds, the same is said without a name. "Start again" goes on after its end.
 - **C15.** After every continuation the number of the conversation is taken from the answer of the agent, not from the app's memory: the agent may
   make a copy with a new number.
 

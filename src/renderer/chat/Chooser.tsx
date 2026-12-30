@@ -5,7 +5,7 @@ import type { AgentCheck } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, ChatInfo, ChatTab, Project } from "@shared/types";
 import { type RefObject, useRef, useState } from "react";
-import { askTakeOver, switchChat, whatItGets } from "../accounts";
+import { askTakeOver, switchChat, wasIn, whatItGets } from "../accounts";
 import { useStates } from "../agent-checks";
 import { canWork, keyOfWorker, tellCheck, type Worker, workersOf } from "../choices";
 import { AccountSign } from "../components/AccountSign";
@@ -15,6 +15,7 @@ import { ProviderIcon } from "../components/ProviderIcon";
 import { UsageView, useNow } from "../components/UsageView";
 import { Icon } from "../icons/Icon";
 import { loginFor } from "../login";
+import { openOwn } from "../past";
 import { bridge, send, showError, useView } from "../state";
 import { DEFAULT_SIGN, UNKNOWN } from "./ChatOptions";
 import { useChats } from "./store";
@@ -175,11 +176,13 @@ interface WhenProps {
   wanted: Worker;
   rests: boolean;
   onChange(how: SwitchHow): void;
+  /** Goes to what the agent has talked about in other chats. */
+  onOpenOwn(): void;
 }
 
 /** What the user has to know or to decide before somebody else takes over. */
-function When({ tab, wanted, rests, onChange }: WhenProps) {
-  const { stillWorks, later, change } = t().chooser;
+function When({ tab, wanted, rests, onChange, onOpenOwn }: WhenProps) {
+  const { stillWorks, later, change, openOwn } = t().chooser;
   const agent = aboutAgent(wanted.provider).name;
   const about = whatItGets(tab, wanted.provider);
   const words = [rests ? "" : stillWorks(wanted.account?.name ?? agent), about].filter(Boolean).join(" ");
@@ -192,6 +195,11 @@ function When({ tab, wanted, rests, onChange }: WhenProps) {
       {!rests && (
         <button type="button" className="button" onClick={() => onChange({ stop: true })}>
           {t().switching.busyAction}
+        </button>
+      )}
+      {about && !wasIn(tab, wanted.provider) && (
+        <button type="button" className="button" onClick={onOpenOwn}>
+          {openOwn(agent)}
         </button>
       )}
     </div>
@@ -273,7 +281,16 @@ function Body(props: BodyProps) {
           <Models info={info} />
         </div>
       </div>
-      {wanted && <When {...{ tab, wanted, rests }} onChange={(how) => change(wanted, how)} />}
+      {wanted && (
+        <When
+          {...{ tab, wanted, rests }}
+          onChange={(how) => change(wanted, how)}
+          onOpenOwn={() => {
+            close();
+            openOwn(project.id, wanted.provider).catch(showError);
+          }}
+        />
+      )}
     </div>
   );
 }
