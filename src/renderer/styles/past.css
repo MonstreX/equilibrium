@@ -3,7 +3,7 @@
   inline-size: min(calc(50 * var(--rem)), 92vw);
 
   & .folder-list {
-    block-size: 60vh;
+    block-size: min(60vh, 100vh - 22 * var(--rem));
   }
 }
 
@@ -67,6 +67,10 @@
 
   &:hover {
     background: var(--color-hover);
+  }
+
+  &:has(> [aria-pressed="true"]) {
+    background: var(--color-active);
   }
 
   & > .menu__item {

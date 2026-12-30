@@ -40,7 +40,7 @@ function save(folder: string, sessionId: string, text: string): void {
   writeFileSync(join(place, `${sessionId}.jsonl`), `${written}\n`);
 }
 
-const dialog = () => stage.page.getByRole("dialog", { name: "Past conversations" });
+const dialog = () => stage.page.getByRole("dialog", { name: "Session" });
 const row = (text: string) => dialog().locator(".conversation", { hasText: text });
 const log = () => stage.page.getByRole("log").innerText();
 const question = (name: RegExp) => stage.page.getByRole("dialog", { name });
@@ -204,7 +204,8 @@ it("has the list and the choice of the systems again after a failure", async () 
 });
 
 it("goes on with a conversation of a folder that was no project", async () => {
-  await row("paint the shop").getByRole("button").first().click();
+  // One click only chooses it.
+  await row("paint the shop").getByRole("button").first().dblclick();
   const adding = question(/^Add the folder as a project/);
   await adding.getByText(stray).waitFor();
   await adding.getByRole("button", { name: "Add and go on" }).click();

@@ -6,9 +6,8 @@ import { AboutDialog } from "./about/AboutDialog";
 import { BrowserView } from "./browser/BrowserView";
 import { SiteRequests } from "./browser/SiteRequests";
 import { ChatView } from "./chat/ChatView";
-import { ConversationsDialog } from "./components/ConversationsDialog";
 import { Dialogs } from "./components/Dialogs";
-import { HandOverDialog } from "./components/HandOverDialog";
+import { SessionDialog } from "./components/SessionDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar } from "./components/TabBar";
 import { FileView } from "./files/FileView";
@@ -34,8 +33,7 @@ export function App() {
       {loaded && <Workspace />}
       <SettingsDialog />
       <AboutDialog />
-      <ConversationsDialog />
-      <HandOverDialog />
+      <SessionDialog />
       <Dialogs />
     </>
   );

@@ -3,6 +3,7 @@ import type { Api, Bridge, PastConversation } from "@shared/api";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
 import { restingTabs } from "@shared/inactive";
 import { tabsInOrder } from "@shared/order";
+import type { SessionChoice } from "@shared/session-choice";
 import { setLanguage, type Texts, t } from "@shared/texts";
 import type { AppState, ProviderId, Settings, TabState } from "@shared/types";
 import { create } from "zustand";
@@ -33,6 +34,15 @@ export interface PastConversations {
   from?: string;
 }
 
+export type SessionPage = "new" | "continue";
+
+/** The window in which a session with an agent begins or goes on. */
+export interface SessionWindow extends PastConversations {
+  page: SessionPage;
+  /** The conversation that is being handed over, and to whom if the user has chosen it already. */
+  handOver?: { past: PastConversation; to?: Pick<SessionChoice, "provider" | "accountId"> };
+}
+
 interface View {
   app: AppState | null;
   tabStates: Record<string, TabState>;
@@ -43,10 +53,7 @@ interface View {
   question: Question | null;
   /** The page of the settings that is open. */
   settingsPage: keyof Texts["settings"]["pages"] | null;
-  /** The past conversations that are shown, and the account to open one of them under. */
-  conversationsOf: PastConversations | null;
-  /** The conversation that is being handed over to another agent. */
-  handOverOf: PastConversation | null;
+  session: SessionWindow | null;
   /** Projects whose account is being switched; it may take seconds. */
   switching: string[];
 }
@@ -58,10 +65,11 @@ export const useView = create<View>(() => ({
   notice: null,
   question: null,
   settingsPage: null,
-  conversationsOf: null,
-  handOverOf: null,
+  session: null,
   switching: [],
 }));
+
+export const closeSession = () => useView.setState({ session: null });
 
 export function showError(error: unknown): void {
   const text = error instanceof Error ? error.message : String(error);

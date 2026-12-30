@@ -58,7 +58,7 @@ save(folder, "22222222-2222-4222-8222-222222222222", [
   { text: CODE, at: FIRST_DAY },
 ]);
 
-const list = () => page.getByRole("dialog", { name: "Past conversations" });
+const list = () => page.getByRole("dialog", { name: "Session" });
 const viewer = (name: string) => page.getByRole("dialog", { name, exact: true });
 const lens = (name: string) => list().getByRole("button", { name: `Look into the conversation “${name}”` });
 const plain = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -153,6 +153,51 @@ it("goes to the next conversation, and opens a file from there in its project", 
   await second.getByRole("link", { name: "the notes" }).click();
   await until("both dialogs are gone", async () => (await page.locator("dialog[open]").count()) === 0);
   await page.getByRole("heading", { name: "The notes" }).waitFor();
+});
+
+it("chooses with the arrows from the search and from the list", async () => {
+  await openList();
+  const row = (name: string) => list().getByRole("button", { name: new RegExp(`^${name}`) });
+  const chosen = async () => (await list().locator(".conversation > [aria-pressed=true]").innerText()).split("\n")[0];
+  assert.equal(await chosen(), "the long talk");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await chosen(), "the long talk");
+  await page.keyboard.press("ArrowDown");
+  await until("the next one", async () => (await chosen()) === "a short talk");
+  await page.keyboard.press("ArrowUp");
+  await until("the one before", async () => (await chosen()) === "the long talk");
+  // From a row that has the focus but is not chosen.
+  await row("a short talk").focus();
+  await page.keyboard.press("ArrowUp");
+  await until("the focus", () => row("the long talk").evaluate((one) => document.activeElement === one));
+  await page.keyboard.press("Escape");
+  await list().waitFor({ state: "detached" });
+});
+
+it("hands a conversation over to the agent chosen below the list", async () => {
+  const command = `"${process.execPath}" "${join(import.meta.dirname, "fake-acp.mjs")}"`;
+  await stage.call("updateSettings", {
+    ownAgents: [{ id: "own:33333333-3333-4333-8333-333333333333", name: "Helper", command }],
+  });
+  await openList();
+  await list()
+    .getByRole("button", { name: /^a short talk/ })
+    .click();
+  await list().getByLabel("Agent and account", { exact: true }).selectOption({ label: "Helper" });
+  // The magnifier says the same as the button below the list.
+  await lens("a short talk").click();
+  await viewer("a short talk").getByRole("button", { name: "Hand over…", exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await list().getByRole("button", { name: "Hand over…", exact: true }).click();
+  const handing = page.getByRole("dialog", { name: "Hand the work over" });
+  await handing.locator(".form__site", { hasText: "a short talk" }).waitFor();
+  assert.equal(
+    await handing.getByRole("combobox", { name: "Agent", exact: true }).locator("option:checked").innerText(),
+    "Helper",
+  );
+  await page.keyboard.press("Escape");
+  await handing.waitFor({ state: "detached" });
+  await stage.call("updateSettings", { ownAgents: [] });
 });
 
 it("goes on with the conversation, and hands it over", async () => {

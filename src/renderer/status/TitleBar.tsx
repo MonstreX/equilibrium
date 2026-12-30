@@ -13,7 +13,11 @@ export function TitleBar() {
   return (
     <header className="title-bar">
       <PanelButtons side="left" />
-      <IconButton icon="clock" label={t().past.all} onClick={() => useView.setState({ conversationsOf: {} })} />
+      <IconButton
+        icon="clock"
+        label={t().past.all}
+        onClick={() => useView.setState({ session: { page: "continue" } })}
+      />
       <span className="title-bar__space" />
       {projectId && <ChangedLines projectId={projectId} />}
       <AgentParts />

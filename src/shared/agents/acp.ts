@@ -9,4 +9,7 @@ export const describeAcp = (name: string, own: Partial<AgentDescription> = {}): 
 });
 
 /** The free one: it works without a login. */
-export const opencode = describeAcp("OpenCode", { resumesInTerminal: true });
+export const opencode = describeAcp("OpenCode", {
+  resumesInTerminal: true,
+  installPage: "https://opencode.ai/docs/",
+});

@@ -58,6 +58,8 @@ export interface AccountsPart {
 
 /** Everything the app can do with an agent. What the window has to know beforehand is in `@shared/agents`. */
 export interface AgentModule {
+  /** Looks only for the program and does not start it. */
+  isInstalled(env: EnvId): Promise<boolean>;
   terminal: TerminalPart;
   chat: ChatProvider;
   /** Missing if the app knows no accounts of the agent, and then no limits either. */

@@ -3,6 +3,7 @@ import type { AgentDescription } from "./description";
 export const claude: AgentDescription = {
   name: "Claude",
   longName: "Claude Code",
+  installPage: "https://code.claude.com/docs/en/setup",
   modes: ["default", "acceptEdits", "plan", "auto", "bypassPermissions"],
   followsSettings: false,
   modeSetting: "claudeMode",

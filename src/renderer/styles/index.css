@@ -10,6 +10,7 @@
 @import "./groups.css" layer(blocks);
 @import "./inactive.css" layer(blocks);
 @import "./past.css" layer(blocks);
+@import "./session.css" layer(blocks);
 @import "./terminal.css" layer(blocks);
 @import "./chat.css" layer(blocks);
 @import "./info.css" layer(blocks);

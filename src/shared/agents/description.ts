@@ -17,6 +17,8 @@ export interface AgentDescription {
   name: string;
   /** Of the program itself. */
   longName: string;
+  /** The page of its maker that tells how to install it. */
+  installPage?: string;
   /** Permission modes of its chats, the usual one first. Empty if only the running agent tells them. */
   modes: readonly string[];
   /** Whether that usual mode stands for the settings of the agent, whatever they say. */

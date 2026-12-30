@@ -108,6 +108,8 @@ interface Props {
   index: number;
   count: number;
   onStep(index: number): void;
+  /** What going on means for this one, in the words of the button. */
+  action: string;
   onGoOn(): void;
   /** Without it there is no project that could take the work. */
   onHandOver?(): void;
@@ -143,7 +145,7 @@ export function ConversationViewer({ app, one, project, index, count, onStep, on
             </button>
           )}
           <button type="button" className="button button--main" onClick={ways.onGoOn}>
-            {words.goOn}
+            {ways.action}
           </button>
         </div>
       </div>

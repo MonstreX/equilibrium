@@ -5,7 +5,7 @@ import { t } from "@shared/texts";
 import type { Project, ShellInfo } from "@shared/types";
 import { useEffect, useState } from "react";
 import { Icon, type IconName } from "../icons/Icon";
-import { bridge, send, showError, useView } from "../state";
+import { bridge, type SessionPage, send, showError, useView } from "../state";
 import { Menu, MenuGroup, MenuItem, SubMenu } from "./Menu";
 import { OpenUnder } from "./OpenUnder";
 import { ProviderIcon } from "./ProviderIcon";
@@ -55,9 +55,15 @@ function NewTabItems({ project }: { project: Project }) {
   const shells = offeredShells(found, project);
   const other = shells.filter((shell) => shellEnv(shell.id) !== project.env);
   const openShell = (shell: string, accountId?: string) => send("openTerminal", id, { shell, accountId });
+  const openSessionWindow = (page: SessionPage) => useView.setState({ session: { page, projectId: id } });
   const place = { app, project };
   return (
     <>
+      <MenuGroup>
+        <MenuItem icon="chat" onSelect={() => openSessionWindow("new")}>
+          {t().newTab.session}
+        </MenuItem>
+      </MenuGroup>
       <MenuGroup title={t().newTab.chats}>
         {agents.map((provider) => (
           <OpenUnder
@@ -70,7 +76,7 @@ function NewTabItems({ project }: { project: Project }) {
             onOpen={(account) => send("openChat", id, { provider, accountId: account?.id })}
           />
         ))}
-        <MenuItem icon="clock" onSelect={() => useView.setState({ conversationsOf: { projectId: id } })}>
+        <MenuItem icon="clock" onSelect={() => openSessionWindow("continue")}>
           {t().newTab.past}
         </MenuItem>
       </MenuGroup>

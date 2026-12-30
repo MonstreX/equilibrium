@@ -224,7 +224,14 @@ export const schemas = {
 
   openTerminal: z.tuple([
     id,
-    z.strictObject({ shell: text.optional(), agent: provider.optional(), accountId: id.optional() }),
+    z
+      .strictObject({
+        ...{ shell: text.optional(), agent: provider.optional(), accountId: id.optional() },
+        ...{ sessionId: sessionId.optional(), title: text.optional() },
+      })
+      .refine(
+        ({ agent, sessionId }) => sessionId === undefined || (agent && isNumberOf({ provider: agent, sessionId })),
+      ),
   ]),
   openCommand: z.tuple([id, id]),
   closeTab: z.tuple([id]),
@@ -350,6 +357,7 @@ export const schemas = {
   removeAccount: z.tuple([id]),
   loginAccount: z.tuple([id, id]),
   accountStatus: z.tuple([id]),
+  checkAgent: z.union([z.tuple([env, provider]), z.tuple([env, provider, id])]),
   refreshLimits: z.union([z.tuple([z.array(id).max(100)]), z.tuple([z.array(id).max(100), z.boolean()])]),
   switchAccount: z.union([z.tuple([id, id]), z.tuple([id, id, switchOptions])]),
   shareAccount: z.union([z.tuple([id, id]), z.tuple([id, id, switchOptions.pick({ merge: true })])]),

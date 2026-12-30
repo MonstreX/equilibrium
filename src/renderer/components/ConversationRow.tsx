@@ -5,8 +5,6 @@ import { perLanguage, t } from "@shared/texts";
 import { useRef } from "react";
 import { Icon } from "../icons/Icon";
 import { splitPath } from "../paths";
-import { openSession } from "../sessions";
-import { showError } from "../state";
 import { piecesOf } from "../texts";
 import { ConversationItems, type ItemsProps } from "./ConversationItems";
 import { IconButton } from "./IconButton";
@@ -49,7 +47,12 @@ function Quote({ one, match, query }: QuoteProps) {
   );
 }
 
-type Props = ItemsProps & Omit<QuoteProps, "one"> & { isGone: boolean };
+interface Props extends ItemsProps, Omit<QuoteProps, "one"> {
+  isGone: boolean;
+  isChosen: boolean;
+  onChoose(): void;
+  onGoOn(): void;
+}
 
 /** The agent, where it was held, and what is to be known before a click. */
 function Note({ app, project, one, isGone }: Pick<Props, "app" | "project" | "one" | "isGone">) {
@@ -65,9 +68,9 @@ function Note({ app, project, one, isGone }: Pick<Props, "app" | "project" | "on
   );
 }
 
-/** A saved conversation: a click goes on with it, the magnifier shows it. */
+/** A saved conversation: a click chooses it, `Enter` or a double click goes on with it, the magnifier shows it. */
 export function ConversationRow(props: Props) {
-  const { app, project, one, isGone, match, query, from, accountId, onLook, onDone } = props;
+  const { app, project, one, isGone, match, query, isChosen, onChoose, onGoOn, onLook } = props;
   const menu = useRef<HTMLDivElement>(null);
   const name = one.title || t().agents.untitled;
   return (
@@ -75,9 +78,14 @@ export function ConversationRow(props: Props) {
       <button
         type="button"
         className="menu__item"
-        onClick={() => {
-          openSession(one, { from, accountId }).catch(showError);
-          onDone();
+        aria-pressed={isChosen}
+        onClick={onChoose}
+        onDoubleClick={onGoOn}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          // Not the button under the list: this may be another conversation than the chosen one.
+          event.preventDefault();
+          onGoOn();
         }}
         onContextMenu={(event) => {
           event.preventDefault();

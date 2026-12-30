@@ -107,6 +107,14 @@ export class AccountDesk {
     this.limits.refresh(ids.filter(isOn), force).catch((error: Error) => console.error(error.message));
   }
 
+  /** Without those in systems of WSL that do not run: only the user starts such a system. */
+  private async awake(ids: string[]): Promise<string[]> {
+    const accounts = this.store.state.accounts.filter(({ id }) => ids.includes(id));
+    const envs = [...new Set(accounts.map(({ env }) => env))];
+    const running = await Promise.all(envs.map(async (env) => ((await isAwake(env)) ? [env] : [])));
+    return accounts.filter(({ env }) => running.flat().includes(env)).map(({ id }) => id);
+  }
+
   handlers() {
     const { store } = this;
     return {
@@ -136,7 +144,7 @@ export class AccountDesk {
       },
       refreshLimits: async (ids, force) => {
         if (force) await this.limits.refresh(ids, force);
-        else this.refresh(ids);
+        else this.refresh(await this.awake(ids));
       },
       switchAccount: async (projectId, accountId, options) => {
         return this.alone(projectId, accountId, () => this.switch(projectId, accountId, options ?? {}));
@@ -193,14 +201,16 @@ export class AccountDesk {
     await Promise.race([Promise.allSettled(this.switching.values()), limit]);
   }
 
-  openAgent(project: Project, provider: ProviderId, accountId?: string) {
+  /** Opens the agent in a terminal, with a new conversation or with `past`. */
+  openAgent(project: Project, provider: ProviderId, accountId?: string, past?: { sessionId: string; title?: string }) {
     if (accountId && this.store.account(accountId).provider !== provider) throw new Error(t().common.otherAgent);
     const shell = usualShell(project.env);
     const { name, takesNumber } = aboutAgent(provider);
-    const agent = takesNumber ? { provider, sessionId: randomUUID() } : { provider };
+    const sessionId = past?.sessionId ?? (takesNumber ? randomUUID() : undefined);
+    const agent = sessionId ? { provider, sessionId } : { provider };
     const own = this.ownAccount(project, accountId);
-    const purpose = { agent, ...(own ? { accountId: own } : {}) };
-    const tab = openTerminalTab(this.store, project.id, shell, name, purpose);
+    const purpose = { agent, ...(own ? { accountId: own } : {}), ...(past?.title ? { titled: true } : {}) };
+    const tab = openTerminalTab(this.store, project.id, shell, past?.title ?? name, purpose);
     this.terminals.runFirstCommand(tab.id);
     return tab;
   }

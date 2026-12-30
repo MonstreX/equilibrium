@@ -2,6 +2,7 @@ import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
 import type { ProjectGroup } from "./groups";
+import type { PastUse, SessionChoice } from "./session-choice";
 import type { UpdatePeriod } from "./updates";
 
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
@@ -47,6 +48,8 @@ export interface Project {
   commands: SavedCommand[];
   /** Sites the agent may use in the built-in browser without asking. */
   allowedSites: string[];
+  /** The last choices for a new session, the newest first. */
+  recent?: SessionChoice[];
   /** Without it the project is in no group. */
   groupId?: string;
   /** The user has put the project aside: nothing runs in it. */
@@ -319,6 +322,8 @@ export interface AppState {
   skippedSystems: EnvId[];
   /** Where the last project was created, for every environment. */
   newPlaces: Partial<Record<EnvId, string>>;
+  /** Conversations whose tabs are closed, the newest first. */
+  pastUses: PastUse[];
 }
 
 export interface ShellInfo {

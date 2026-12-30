@@ -1,5 +1,6 @@
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { NewProject } from "./new-project";
+import type { AgentCheck, OpenChat, OpenTerminal } from "./session-choice";
 import type {
   Account,
   AccountStatus,
@@ -240,20 +241,10 @@ export interface Api {
   setActiveProject(id: string): void;
 
   /** Without `accountId` a tab follows the account of its project. */
-  openTerminal(projectId: string, options: { shell?: string; agent?: ProviderId; accountId?: string }): Tab;
+  openTerminal(projectId: string, options: OpenTerminal): Tab;
   /** Shows the tab of a saved command and starts the command, unless it runs. */
   openCommand(projectId: string, commandId: string): Tab;
-  openChat(
-    projectId: string,
-    options: {
-      provider?: ProviderId;
-      sessionId?: string;
-      title?: string;
-      accountId?: string;
-      /** The chat whose place in the bar the new one takes, with its draft; refused while its agent answers. */
-      insteadOf?: string;
-    },
-  ): Tab;
+  openChat(projectId: string, options: OpenChat): Tab;
   openBrowser(projectId: string, url?: string): Tab;
   openFile(projectId: string, path: string): Tab;
   openDiff(projectId: string, commit: string | null, file?: string): Tab;
@@ -377,6 +368,7 @@ export interface Api {
   removeAccount(id: string): void;
   loginAccount(id: string, projectId: string): Tab;
   accountStatus(id: string): AccountStatus;
+  checkAgent(env: EnvId, provider: ProviderId, accountId?: string): AgentCheck;
   refreshLimits(accountIds: string[], force?: boolean): void;
   /** Changes the account of the project, or with `tabId` only that of one tab. */
   switchAccount(

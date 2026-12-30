@@ -3,6 +3,7 @@ import type { AgentDescription } from "./description";
 export const codex: AgentDescription = {
   name: "Codex",
   longName: "Codex",
+  installPage: "https://developers.openai.com/codex/cli",
   modes: ["default", "readOnly", "workspaceWrite", "bypassPermissions"],
   followsSettings: true,
   modeSetting: "codexMode",

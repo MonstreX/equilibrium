@@ -17,7 +17,7 @@ const handoff = join(stage.folder, "HANDOFF.md");
 const field = () => page.getByRole("textbox", { name: "Message", exact: true });
 const log = () => page.getByRole("log").innerText();
 const button = (name: string) => page.getByRole("button", { name, exact: true });
-const dialog = () => page.getByRole("dialog", { name: "Past conversations" });
+const dialog = () => page.getByRole("dialog", { name: "Session" });
 const row = () => dialog().locator(".conversation", { hasText: "hello there" });
 const active = async () => {
   const { tabs, activeTabs } = await stage.call("getState");
@@ -36,6 +36,12 @@ async function openList(): Promise<void> {
   await button("New tab").click();
   await button("Past conversations…").click();
   await row().waitFor();
+}
+const under = () => dialog().getByLabel("Agent and account", { exact: true });
+const chosenAccount = () => under().locator("option:checked").innerText();
+async function chooseAccount(name: string): Promise<void> {
+  const value = await under().locator("option", { hasText: name }).first().getAttribute("value");
+  await under().selectOption(value);
 }
 async function openActions() {
   await openList();
@@ -77,26 +83,74 @@ it("looks into a conversation that is open in a tab, and a rest of the pointer o
 it("goes on with it under another account, also when it is open in a tab", async () => {
   const before = await active();
   assert.equal(await accountName(), "Main");
-  const actions = await openActions();
+  await openActions();
   await stage.shot("past-actions");
-  await actions.locator(".account-choice", { hasText: "acc2" }).click();
+  await page.keyboard.press("Escape");
+  await button("Look into the conversation “hello there”").click();
+  await page.getByRole("dialog", { name: "hello there" }).getByRole("button", { name: "Show the tab" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog", { name: "hello there" }).waitFor({ state: "detached" });
+  // As long as nothing else is chosen, the tab is only shown.
+  await button("Show the tab").waitFor();
+  await chooseAccount("acc2");
+  await stage.shot("session-continue");
+  await button("Go on").click();
   await until("the other account", async () => (await accountName()) === "acc2");
   assert.equal((await active()).id, before.id);
   await until("the agent rests", async () => (await stage.tabState(await active())) === "idle");
   await say("under the other");
   expect(await log()).toContain("profile .claude-acc2 got: under the other");
-  // The menu marks the account it has now.
-  const marked = (await openActions()).locator("[aria-current=true]");
-  await marked.waitFor();
-  expect(await marked.innerText()).toContain("acc2");
+  // The window names the account it has now.
+  await openList();
+  expect(await chosenAccount()).toBe("Claude, acc2");
   await button("Close").click();
   await dialog().waitFor({ state: "detached" });
 
   await stage.call("closeTab", before.id);
-  await (await openActions()).locator(".account-choice", { hasText: "Main" }).click();
+  await openList();
+  // And the last one, when the tab is closed.
+  expect(await chosenAccount()).toBe("Claude, acc2");
+  await chooseAccount("Main");
+  await button("Go on").click();
   await until("a tab of its own", async () => (await log()).includes("got: under the other"));
   assert.equal(await accountName(), "Main");
   assert.equal((await active()).sessionId, before.sessionId);
+});
+
+it("goes on directly in a terminal, and remembers it", async () => {
+  const before = await active();
+  await stage.call("closeTab", before.id);
+  await openList();
+  await dialog().getByRole("radio", { name: "Terminal" }).check();
+  await row().getByRole("button").first().press("Enter");
+  const tab = await until("the terminal", async () => {
+    const { tabs } = await stage.call("getState");
+    return tabs.find((one) => one.kind === "terminal" && one.agent?.sessionId === before.sessionId);
+  });
+  assert.equal(tab.title, "hello there");
+  await until("the saved messages", async () => /messages=[1-9]/.test(await stage.output(tab)), 15_000);
+  await openList();
+  // An open one stays what it is.
+  assert(await dialog().getByRole("radio", { name: "Chat" }).isDisabled());
+  await button("Close").click();
+  await stage.call("closeTab", tab.id);
+  await openList();
+  assert(await dialog().getByRole("radio", { name: "Terminal" }).isChecked());
+  await dialog().getByRole("radio", { name: "Chat" }).check();
+  await row().getByRole("button").first().dblclick();
+  await until("the chat again", async () => (await log()).includes("got: under the other"));
+  assert.equal((await active()).sessionId, before.sessionId);
+});
+
+it("leads back from handing over to the list as it was", async () => {
+  await (await openActions()).getByRole("button", { name: "Hand over to another agent…" }).click();
+  const handing = page.getByRole("dialog", { name: "Hand the work over" });
+  await handing.getByRole("button", { name: "Back" }).click();
+  await row().waitFor();
+  await until("the focus", () => page.evaluate(() => document.activeElement?.getAttribute("type") === "search"));
+  assert.equal(await page.locator("dialog[open]").count(), 1);
+  await page.keyboard.press("Escape");
+  await dialog().waitFor({ state: "detached" });
 });
 
 it("hands it over to another account in a file", async () => {

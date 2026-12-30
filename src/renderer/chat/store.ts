@@ -129,7 +129,7 @@ export function showEarlier(tabId: string, older: { items: ChatItem[]; hasEarlie
 /** Shows the past conversations of the agent of this chat. */
 export function showConversations({ id, projectId, provider, accountId }: ChatTab, query = ""): void {
   useView.setState({
-    conversationsOf: { projectId, provider, query, from: id, ...(accountId ? { accountId } : {}) },
+    session: { page: "continue", projectId, provider, query, from: id, ...(accountId ? { accountId } : {}) },
   });
 }
 

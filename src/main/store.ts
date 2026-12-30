@@ -22,6 +22,7 @@ const EMPTY: AppState = {
   searched: [],
   skippedSystems: [],
   newPlaces: {},
+  pastUses: [],
 };
 
 /** The state in a file, `null` if there is no file, or `"broken"`. */

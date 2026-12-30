@@ -2,7 +2,7 @@ import { aboutAgent, type OwnAgent } from "@shared/agents";
 import { isWindows } from "@shared/env";
 import { powershellQuote } from "@shared/quote";
 import type { EnvId } from "@shared/types";
-import { programStart } from "../../env/find";
+import { isThere, programStart } from "../../env/find";
 import { host, type ProgramStart } from "../../env/host";
 import type { AgentModule, TerminalPart } from "../module";
 import { AcpAgent } from "./chat";
@@ -10,8 +10,9 @@ import type { AcpProgram } from "./server";
 import { acpSessions, loadAcp } from "./sessions";
 
 /** An agent without anything of its own: the protocol gives the chat, and accounts are not in it. */
-function acpModule(program: AcpProgram, terminal: TerminalPart): AgentModule {
+function acpModule(program: AcpProgram, isInstalled: AgentModule["isInstalled"], terminal: TerminalPart): AgentModule {
   return {
+    isInstalled,
     terminal,
     chat: {
       name: program.name,
@@ -34,6 +35,7 @@ export const opencode = acpModule(
     ...{ id: "opencode", name: OPENCODE },
     command: (env) => programStart(env, OPENCODE, ["opencode", "acp"], findOpencode),
   },
+  (env) => isThere(env, "opencode", () => findOpencode() ?? host.startOf(["opencode"])),
   {
     login: "opencode auth login",
     start: () => "opencode",
@@ -58,6 +60,7 @@ export function ownModule({ id, name, command, inTerminal }: OwnAgent): AgentMod
   const inPowershell = terminal.replace(/^"([^"]*)"/, (_all, path: string) => `& ${powershellQuote(path)}`);
   return acpModule(
     { id, name, command: start },
+    (env) => isThere(env, wordsOf(command)[0] ?? "", () => host.startOf(wordsOf(command))),
     {
       ...{ login: terminal, resume: () => terminal, has: async () => false },
       start: (env) => (isWindows(env) ? inPowershell : terminal),

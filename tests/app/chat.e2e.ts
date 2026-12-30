@@ -357,14 +357,16 @@ it("follows a conversation changed inside the terminal", async () => {
 it("opens a past conversation only once", async () => {
   await button("New tab").click();
   await button("Past conversations…").click();
-  await page.getByRole("dialog").getByLabel("Agent").waitFor();
+  await page.getByRole("dialog").getByLabel("Agent", { exact: true }).waitFor();
   await page.getByRole("searchbox").fill("hello");
   await page.getByRole("button", { name: /^hello there/ }).click();
+  await button("Go on").click();
   await until("the past conversation", async () => (await log()).includes("typed in the terminal"));
   const { tabs } = await stage.call("getState");
   await button("New tab").click();
   await button("Past conversations…").click();
   await page.getByRole("button", { name: /^hello there/ }).click();
+  await button("Show the tab").click();
   await page.waitForTimeout(300);
   assert.equal((await stage.call("getState")).tabs.length, tabs.length);
 });
@@ -418,9 +420,13 @@ it("opens a past conversation with /resume in the place of an unused chat", asyn
   await page.getByRole("dialog").waitFor();
   expect(await page.getByRole("searchbox").inputValue()).toBe("hello");
   // A conversation of another agent could not go on in this chat.
-  expect(await page.getByRole("dialog").getByLabel("Agent").count()).toBe(0);
+  expect(await page.getByRole("dialog").getByLabel("Agent", { exact: true }).count()).toBe(0);
+  // Nor is it the place for a new one, or for a terminal.
+  expect(await page.getByRole("dialog").getByRole("radio").count()).toBe(0);
+  expect(await page.getByRole("dialog").getByRole("button", { name: "New", exact: true }).count()).toBe(0);
   await stage.shot("resume");
-  await page.getByRole("button", { name: /^hello there/ }).click();
+  // The best one is chosen already, and the search has the focus.
+  await page.keyboard.press("Enter");
   await until("the past conversation", async () => (await log()).includes("typed in the terminal"));
   const shown = await chatTab();
   await stage.call("closeTab", last.id);
@@ -433,7 +439,7 @@ it("changes the conversation of the tab with /resume as a terminal does", async 
   const all = async () => (await stage.call("getState")).tabs.map(({ id }) => id);
   const pick = async (title: RegExp) => {
     await page.getByRole("dialog").waitFor();
-    await page.getByRole("button", { name: title }).click();
+    await page.getByRole("button", { name: title }).dblclick();
   };
   const first = await chatTab();
   const second = await stage.call("openChat", project.id, {});

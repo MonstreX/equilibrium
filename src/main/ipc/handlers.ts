@@ -19,9 +19,10 @@ import type { Store } from "../store";
 import { listShells, pathForShell } from "../terminal/shells";
 import type { Terminals } from "../terminal/terminals";
 import type { AccountDesk } from "./accounts";
+import { checkAgent } from "./agent-checks";
 import type { AgentWatch } from "./agent-watch";
 import type { BrowserDesk } from "./browser";
-import { ChatDesk } from "./chats";
+import { ChatDesk, showOpen } from "./chats";
 import { openCommand, runCommand } from "./commands";
 import type { CoreHandlers } from "./dispatch";
 import type { EditDesk } from "./edits";
@@ -35,6 +36,7 @@ import { Searches } from "./searches";
 import { sessionHandlers } from "./sessions";
 import { openTerminalTab, removeProject, reorderTabs, setActiveTab } from "./tabs";
 import { textHandlers } from "./texts";
+import { rememberChoice, rememberPast } from "./uses";
 
 function terminalTab(store: Store, tabId: string): TerminalTab {
   const tab = store.tab(tabId);
@@ -155,6 +157,75 @@ function savedHandlers(parts: Parts): Pick<CoreHandlers, SavedMethod> {
   };
 }
 
+type TabMethod =
+  | "openTerminal"
+  | "openCommand"
+  | "closeTab"
+  | "splitPane"
+  | "closePane"
+  | "setActivePane"
+  | "resizePanes"
+  | "setActiveTab"
+  | "reorderTabs"
+  | "renameTab";
+
+/** `end` stops what runs in a tab that has already been taken away. */
+function tabHandlers(
+  { store, terminals, accounts, browser }: Parts,
+  inactive: InactiveProjects,
+  end: (tabId: string) => Promise<void>,
+): Pick<CoreHandlers, TabMethod> {
+  return {
+    openTerminal: async (projectId, { shell, agent, accountId, sessionId, title }) => {
+      const project = store.project(projectId);
+      if (agent && sessionId) {
+        const open = await showOpen(store, inactive, sessionId);
+        return open ?? accounts.openAgent(project, agent, accountId, { sessionId, title });
+      }
+      if (agent) {
+        const tab = accounts.openAgent(project, agent, accountId);
+        rememberChoice(store, tab);
+        return tab;
+      }
+      const env = shell === undefined ? project.env : shellEnv(shell);
+      if (accountId && env !== project.env) throw new Error(t().common.otherEnv);
+      return openTerminal(store, projectId, shell, accounts.ownAccount(project, accountId));
+    },
+    openCommand: (projectId, commandId) => openCommand(store, terminals, projectId, commandId),
+    closeTab: async (tabId) => {
+      // A second click may come before the window has learnt about the first one.
+      if (!store.state.tabs.some(({ id }) => id === tabId)) return;
+      // The tab disappears at once; ending its processes may take seconds.
+      const removed = removeWholeTab(store, tabId);
+      rememberPast(store, removed);
+      await Promise.all(removed.map(({ id }) => end(id)));
+    },
+    splitPane: async (tabId, side) => splitPane(store, tabId, side, await shellName(terminalTab(store, tabId).shell)),
+    closePane: async (tabId) => {
+      // As in `closeTab`.
+      if (!store.state.tabs.some(({ id }) => id === tabId)) return;
+      const pane = terminalTab(store, tabId);
+      rememberPast(store, [pane]);
+      removePane(store, pane.id);
+      await end(tabId);
+    },
+    setActivePane: (tabId) => setActivePane(store, tabId),
+    resizePanes: (tabId, path, share) => resizePanes(store, tabId, path, share),
+    setActiveTab: async (projectId, tabId) => {
+      await inactive.bringBack(projectId);
+      setActiveTab(store, projectId, tabId);
+      browser.shown(store.tab(tabId));
+    },
+    reorderTabs: (projectId, ids) => reorderTabs(store, projectId, ids),
+    renameTab: (tabId, title) => {
+      const tab = store.tab(tabId);
+      store.update(() => {
+        Object.assign(tab, { title, renamed: true });
+      });
+    },
+  };
+}
+
 export function createHandlers(parts: Parts): CoreHandlers {
   const { store, terminals, chats, accounts, agents, folders, files, edits, browser, tell } = parts;
   /** Ends what runs in a tab that has already been taken away. */
@@ -197,6 +268,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     listShells: () => listShells(store.state.settings.hiddenDistros),
     listEnvs: async () => [host.env, ...(await listDistros()).map((name): EnvId => `wsl:${name}`)],
     listEnvDirs,
+    checkAgent: (env, provider, accountId) => checkAgent(store, env, provider, accountId),
 
     addProject: async (input) => shown(await addProject(store, input)),
     createProject: async (input) => {
@@ -206,6 +278,10 @@ export function createHandlers(parts: Parts): CoreHandlers {
     updateProject: (id, patch) => updateProject(store, id, patch),
     removeProject: async (id) => {
       // The project goes first: nothing new can be started in it while its processes are ending.
+      rememberPast(
+        store,
+        store.state.tabs.filter(({ projectId }) => projectId === id),
+      );
       const tabs = removeProject(store, id);
       await Promise.all(tabs.map((tab) => end(tab.id)));
     },
@@ -216,41 +292,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
       activate(store, id);
     },
 
-    openTerminal: (projectId, { shell, agent, accountId }) => {
-      const project = store.project(projectId);
-      if (agent) return accounts.openAgent(project, agent, accountId);
-      const env = shell === undefined ? project.env : shellEnv(shell);
-      if (accountId && env !== project.env) throw new Error(t().common.otherEnv);
-      return openTerminal(store, projectId, shell, accounts.ownAccount(project, accountId));
-    },
-    openCommand: (projectId, commandId) => openCommand(store, terminals, projectId, commandId),
-    closeTab: async (tabId) => {
-      // A second click may come before the window has learnt about the first one.
-      if (!store.state.tabs.some(({ id }) => id === tabId)) return;
-      // The tab disappears at once; ending its processes may take seconds.
-      await Promise.all(removeWholeTab(store, tabId).map(({ id }) => end(id)));
-    },
-    splitPane: async (tabId, side) => splitPane(store, tabId, side, await shellName(terminalTab(store, tabId).shell)),
-    closePane: async (tabId) => {
-      // As in `closeTab`.
-      if (!store.state.tabs.some(({ id }) => id === tabId)) return;
-      removePane(store, terminalTab(store, tabId).id);
-      await end(tabId);
-    },
-    setActivePane: (tabId) => setActivePane(store, tabId),
-    resizePanes: (tabId, path, share) => resizePanes(store, tabId, path, share),
-    setActiveTab: async (projectId, tabId) => {
-      await inactive.bringBack(projectId);
-      setActiveTab(store, projectId, tabId);
-      browser.shown(store.tab(tabId));
-    },
-    reorderTabs: (projectId, ids) => reorderTabs(store, projectId, ids),
-    renameTab: (tabId, title) => {
-      const tab = store.tab(tabId);
-      store.update(() => {
-        Object.assign(tab, { title, renamed: true });
-      });
-    },
+    ...tabHandlers(parts, inactive, end),
     ...terminalHandlers(parts),
     saveImage: (tabId, image) => saveImage(terminalTab(store, tabId), image),
     translatePaths: (tabId, paths) => pathsForTab(store, tabId, paths),

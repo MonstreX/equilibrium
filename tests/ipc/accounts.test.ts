@@ -106,6 +106,16 @@ describe("AccountDesk", () => {
     expect(accounts()).toEqual(["Main"]);
   });
 
+  it("starts no system of WSL to read limits unless the user asks", async () => {
+    store.state.accounts.push({ id: "far", provider: "claude", env: "wsl:Asleep", name: "far", dir: null });
+    refresh.mockClear();
+    const { refreshLimits } = desk.handlers();
+    await refreshLimits(["far", idOf("Main")], false);
+    expect(refresh.mock.calls).toEqual([[[idOf("Main")], false]]);
+    await refreshLimits(["far"], true);
+    expect(refresh.mock.lastCall).toEqual([["far"], true]);
+  });
+
   it("reads no limits of an agent that is switched off unless the user asks", async () => {
     store.state.settings.agentsOff = ["claude"];
     store.state.tabs.push(shellTab("t", { accountId: idOf("acc2") }));

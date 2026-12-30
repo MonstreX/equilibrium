@@ -97,13 +97,13 @@ it("lists its conversations and deletes them, but does not rename them", async (
   await stage.call("closeTab", id);
   await button("New tab").click();
   await button("Past conversations…").click();
-  const past = dialog("Past conversations");
+  const past = dialog("Session");
   // Opened again, the list shows at once what it had, and a click does not wait for the agent.
   await past.locator(".conversation").waitFor();
   await stage.page.keyboard.press("Escape");
   await button("New tab").click();
   await button("Past conversations…").click();
-  await past.locator(".conversation button").first().click();
+  await past.locator(".conversation button").first().dblclick();
   await until("the conversation", async () => (await log()).includes("after the restart"));
   await rests();
   await stage.call("closeTab", (await active()).id);

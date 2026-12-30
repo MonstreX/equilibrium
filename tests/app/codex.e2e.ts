@@ -382,7 +382,16 @@ it.each(["cmd", "gitbash", "powershell"])("knows a conversation the user has sta
   await stage.page.keyboard.press("Control+c");
   await stage.page.waitForTimeout(300);
   await stage.page.keyboard.press("Control+c");
-  await until("the end of the agent", async () => (await saved(tab)).running === undefined, 15_000);
+  let isAnswered = false;
+  const hasEnded = async () => {
+    // Codex may end with the first key already. The second one then goes to cmd, which asks about the file it runs.
+    if (!isAnswered && /\bY\b.*\bN\b.*\?\s*$/.test(await stage.output(tab))) {
+      isAnswered = true;
+      await stage.type("Y");
+    }
+    return (await saved(tab)).running === undefined;
+  };
+  await until("the end of the agent", hasEnded, 15_000);
   await stage.call("closeTab", tab.id);
 });
 

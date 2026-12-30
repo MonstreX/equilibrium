@@ -2,6 +2,7 @@ import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { host, type ProgramStart } from "./host";
+import { runAgent } from "./run";
 
 export class NotInstalled extends Error {}
 
@@ -12,6 +13,11 @@ export class NotInstalled extends Error {}
 const OWN_IN_WSL = `found=$(command -v "$0")
 case "$found" in "" | /mnt/[a-z]/*) echo "$0: command not found in this system" >&2; exit 127 ;; esac
 exec "$found" "$@"`;
+
+const LOOK_MS = 30_000;
+/** A code of its own: a system that does not start ends with others. */
+const AWAY = 44;
+const FIND_IN_WSL = `case "$(command -v "$0")" in "" | /mnt/[a-z]/*) exit ${AWAY} ;; esac`;
 
 /** The first of the `words` is the program. `find` knows a better place for it on the host. */
 export function programStart(
@@ -29,6 +35,17 @@ export function programStart(
   const start = exe ? { command: exe, args } : host.startOf(words);
   if (!start) throw new NotInstalled(t().agents.notFound(name));
   return start;
+}
+
+/** Whether a program is there. In WSL its login shell has to look, as it does at the start of the agent. */
+export async function isThere(env: EnvId, program: string, onHost: () => unknown): Promise<boolean> {
+  if (isHost(env)) return onHost() !== undefined;
+  const { ADE_WSL_HOME } = process.env;
+  const own = ADE_WSL_HOME && !program.includes("/") ? `${ADE_WSL_HOME}/bin/${program}` : program;
+  const looked = await runAgent({ env, command: "bash", args: ["-c", FIND_IN_WSL, own] }, "", LOOK_MS);
+  if (looked.code === 0) return true;
+  if (looked.code === AWAY) return false;
+  throw new Error(looked.stderr.trim().slice(0, 300));
 }
 
 export interface AgentProgram {

@@ -18,10 +18,24 @@ import { HandOver } from "./hand-over";
 import type { InactiveProjects } from "./inactive";
 import { takePane } from "./panes";
 import { addTab, freeTitle, replaceTab, setActiveTab } from "./tabs";
+import { rememberChoice, rememberPast } from "./uses";
 
 /** Another tab a conversation is open in: two agents must not write into one conversation. */
 const tabWith = (store: Store, sessionId: string, except?: string): Tab | undefined =>
   store.state.tabs.find((tab) => tab.id !== except && isOpenIn(tab, sessionId));
+
+/** Shows the tab in which a conversation is open already, if there is one. */
+export async function showOpen(
+  store: Store,
+  inactive: Pick<InactiveProjects, "bringBack">,
+  sessionId: string | undefined,
+): Promise<Tab | undefined> {
+  const open = sessionId ? tabWith(store, sessionId) : undefined;
+  if (!open) return undefined;
+  await inactive.bringBack(open.projectId);
+  setActiveTab(store, open.projectId, open.id);
+  return open;
+}
 
 /** Joins chats and terminals: a conversation moves between a chat and a terminal. */
 export class ChatDesk {
@@ -49,7 +63,11 @@ export class ChatDesk {
   handlers() {
     const { chats, store } = this;
     return {
-      openChat: (projectId, options) => this.openChat(projectId, options),
+      openChat: async (projectId, options) => {
+        const tab = await this.openChat(projectId, options);
+        if (!options.sessionId && !options.insteadOf) rememberChoice(store, tab);
+        return tab;
+      },
       chatOpen: (tabId) => chats.open(tabId),
       chatEarlier: (tabId) => chats.earlier(tabId),
       chatSend: (tabId, message) => chats.send(tabId, message),
@@ -82,12 +100,8 @@ export class ChatDesk {
     const project = store.project(projectId);
     const { provider = usualAgent(project, store.state.settings), sessionId, title } = options;
     const accountId = this.ownAccount(project, provider, options.accountId);
-    const open = sessionId ? tabWith(store, sessionId) : undefined;
-    if (open) {
-      await this.inactive.bringBack(open.projectId);
-      setActiveTab(store, open.projectId, open.id);
-      return open;
-    }
+    const open = await showOpen(store, this.inactive, sessionId);
+    if (open) return open;
     const siblings = store.state.tabs.filter((tab) => tab.projectId === projectId);
     const old = siblings.find((tab) => tab.id === options.insteadOf && tab.kind === "chat");
     if (old && this.isBusy(old)) throw new Error(t().agents.stillAnswers);
@@ -105,6 +119,7 @@ export class ChatDesk {
       permissionMode: (modeSetting && store.state.settings[modeSetting]) || undefined,
     };
     if (!old) return addTab(store, tab);
+    rememberPast(store, [old]);
     replaceTab(store, old.id, tab);
     setActiveTab(store, projectId, tab.id);
     // The new chat is there in any case, and the window has to learn about it.

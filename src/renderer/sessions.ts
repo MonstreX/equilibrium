@@ -1,8 +1,11 @@
 import { aboutAgent } from "@shared/agents";
 import type { SavedSession, SessionRef } from "@shared/api";
+import type { SessionChoice, SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { EnvId, Project, ProviderId } from "@shared/types";
 import { useEffect, useMemo, useState } from "react";
+import { openUnder } from "./accounts";
+import type { From, Worker } from "./choices";
 import { goOn, goOnUnder, type PastChat } from "./past";
 import { ask, bridge, showError, showNotice, useView } from "./state";
 
@@ -68,15 +71,23 @@ async function projectFor(session: SavedSession): Promise<Project | undefined> {
   return agreed ? bridge.invoke("addProject", { env, path: folder }) : undefined;
 }
 
-export interface Way {
-  /** The chat that has asked for the conversation, which takes its place. */
-  from?: string;
-  /** The account that chat has for itself. */
-  accountId?: string;
+/** Opens a new session with an agent, whose tab is then the one that is shown. */
+export async function openNew(project: Project, { provider, account, view }: Worker & { view: SessionView }) {
+  const accountId = account?.id;
+  await openUnder(project, account, async () => {
+    await (view === "chat"
+      ? bridge.invoke("openChat", project.id, { provider, accountId })
+      : bridge.invoke("openTerminal", project.id, { agent: provider, accountId }));
+    await bridge.invoke("setActiveProject", project.id);
+  });
 }
 
-/** Goes on with a conversation, under `underId` or under the usual account. */
-export async function openSession(session: SavedSession, { from, accountId }: Way, underId?: string): Promise<void> {
+/** Goes on with a conversation as the user has chosen, or else as it is usual in the chat that has asked for it. */
+export async function openSession(
+  session: SavedSession,
+  { from, accountId }: From,
+  chosen?: Pick<SessionChoice, "accountId" | "view">,
+): Promise<void> {
   const project = await projectFor(session);
   if (!project) return;
   // The archive may have been changed since an earlier search, and to take one out twice does no harm.
@@ -84,8 +95,9 @@ export async function openSession(session: SavedSession, { from, accountId }: Wa
   if (mayBeArchived) await bridge.invoke("archiveSession", refOf(session), false);
   const { provider, sessionId, title } = session;
   const chat: PastChat = { provider, sessionId, title: title.slice(0, 40) || undefined };
-  const account = useView.getState().app?.accounts.find(({ id }) => id === underId);
-  await (account ? goOnUnder(project, account, chat, from) : goOn(project, { ...chat, accountId }, from));
+  const account = useView.getState().app?.accounts.find(({ id }) => id === chosen?.accountId);
+  const way = { from, view: chosen?.view };
+  await (account ? goOnUnder(project, account, chat, way) : goOn(project, { ...chat, accountId }, way));
 }
 
 export async function renameSession(session: SavedSession, title: string): Promise<void> {
