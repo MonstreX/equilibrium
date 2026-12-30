@@ -46,6 +46,8 @@ twice in a whole run of `npm run test:app`. The cause is not known. A busy compu
 ## Planned
 
 - **Next: the first release.** It waited for the updates, which are done (ADR-0013).
+- Opening sessions, the choice of agent and account, and the settings of both are being made anew in steps. Done: creating a project (P1a), the choice where
+  limits are shown (L1).
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 

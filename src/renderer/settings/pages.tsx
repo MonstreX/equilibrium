@@ -19,6 +19,7 @@ import { sectionLook } from "./SectionLook";
 import { sound, volume } from "./Sound";
 import { TextIndex } from "./TextIndex";
 import { colorWords, ThemeColors } from "./ThemeColors";
+import { USAGE_NAMES, UsagePlaces, usageWords } from "./UsagePlaces";
 import { hintOf, nameOf } from "./words";
 
 export type PageId = keyof Texts["settings"]["pages"];
@@ -58,6 +59,7 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
       check("leftHidden", false),
       check("rightHidden", false),
       check("statusBar"),
+      { id: "usage", names: USAGE_NAMES, draw: () => <UsagePlaces />, wide: true, words: usageWords },
       choice("arrangement", () =>
         ARRANGEMENTS.map((value) => ({
           value,

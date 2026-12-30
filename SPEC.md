@@ -72,6 +72,10 @@ A thin line below the work area; it can be hidden in the settings.
 ## 4. Projects
 
 - **P1.** Adding: choose a folder of the computer, or a system of WSL and a folder in it.
+- **P1a. Creating.** "Create project…" in the "+" menu of the projects and in the menu of a group asks for the system, the name and the place, and shows the
+  path of the folder it will make. The place of the last created project is proposed, otherwise the folder around the last project of the list. On
+  request the folder becomes a git repository. The project is added and opened. If the folder is there already, nothing changes in it, and the dialog
+  offers to add it. What went wrong is said in the dialog, which stays open.
 - **P2.** The card of a project is simple and has two rows. First: an icon two lines high, beside it the name and below that the path;
   if the path does not fit, its beginning and end are seen. Second: the sign of the provider and the bars of the active tab in one
   line, see L1. There are no tabs in the card. The environment (if it is WSL) is in the hint. Accounts are chosen for tabs, not in
@@ -119,7 +123,7 @@ A thin line below the work area; it can be hidden in the settings.
   list that cannot be changed).
 - **N4. Behaviour that can be changed:**
   - General: the question before a chat or terminal is closed (always, only when it is busy, never), copying a selection at once, the
-    panels and their sides, the language, how often to look for new versions (every day, every week, every month, never).
+    panels and their sides, where limits and context are shown (list of projects, tabs, chat), the language, how often to look for new versions (every day, every week, every month, never).
   - Chat: sending with `Enter` or `Ctrl+Enter`, following the answer, folding actions, edits and thinking opened at once, the search
     through the texts of past conversations.
   - Terminal: the input field, the question before several lines are pasted, the systems of WSL in the "+" menu.
@@ -320,7 +324,8 @@ When a limit is used up, the chat shows a card "Limit used up until 17:00" with 
 
 - **L1.** The card of a project shows three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
   context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers stand below the name
-  of every tab.
+  of every tab, those with numbers also below the input field of a chat. Each of the three places can be switched off in the settings; the card
+  then keeps the sign of the provider. The choice of an account always shows them.
 - **L2.** The colour changes near the limit.
 - **L3.** Sources for Claude Code:
 

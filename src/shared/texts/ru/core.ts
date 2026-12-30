@@ -223,6 +223,7 @@ export const core: typeof en = {
   git: {
     missing: "Программа git не найдена. Установите её, чтобы видеть ветку и изменения.",
     failed: "Команда git не выполнена.",
+    notMade: (path, reason) => `Папка ${path} не стала репозиторием git. ${reason}`,
     noBranch: (branch) => `Нет такой ветки: ${branch}`,
     commit: (hash) => `Коммит ${hash}`,
     changes: "Изменения",

@@ -6,6 +6,7 @@ import { envName } from "../accounts";
 import { AgentSelect } from "../components/AgentSelect";
 import { IconButton } from "../components/IconButton";
 import { UsageView } from "../components/UsageView";
+import { useEnvs } from "../envs";
 import { bridge, send, settingsNow, showError, useSettings, useView } from "../state";
 
 /** The accounts of the agents: their logins, names and limits. */
@@ -117,16 +118,13 @@ function FindAccounts() {
 const hasAccounts = (id: ProviderId) => aboutAgent(id).profile !== undefined;
 
 function NewAccount({ canLogin, onAdded }: { canLogin: boolean; onAdded(account: Account): void }) {
-  const [envs, setEnvs] = useState<EnvId[]>([bridge.host]);
+  const envs = useEnvs();
   const [env, setEnv] = useState<EnvId>(bridge.host);
   const [provider, setProvider] = useState<ProviderId>(agentsOn(settingsNow()).find(hasAccounts) ?? FIRST_AGENT);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [adding, setAdding] = useState(false);
   const isAnyOn = agentsOn(useSettings()).some(hasAccounts);
-  useEffect(() => {
-    bridge.invoke("listEnvs").then(setEnvs, showError);
-  }, []);
 
   const add = (event: FormEvent) => {
     event.preventDefault();

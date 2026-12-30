@@ -8,7 +8,7 @@ import { usualShell } from "@shared/env";
 import { restingTabs } from "@shared/inactive";
 import { setLanguage, t } from "@shared/texts";
 import { translateNames } from "@shared/texts/names";
-import type { ChatImage, EnvId, TerminalTab } from "@shared/types";
+import type { ChatImage, EnvId, Project, TerminalTab } from "@shared/types";
 import type { TabFolders } from "../accounts/status";
 import type { Chats } from "../chat/chats";
 import type { Listed } from "../chat/listed";
@@ -30,7 +30,7 @@ import { groupHandlers } from "./groups";
 import { InactiveProjects } from "./inactive";
 import { removePane, removeWholeTab, resizePanes, setActivePane, splitPane } from "./panes";
 import { pathsForTab } from "./paths";
-import { activate, addProject, listEnvDirs, updateProject } from "./projects";
+import { activate, addProject, createProject, listEnvDirs, updateProject } from "./projects";
 import { Searches } from "./searches";
 import { sessionHandlers } from "./sessions";
 import { openTerminalTab, removeProject, reorderTabs, setActiveTab } from "./tabs";
@@ -172,6 +172,12 @@ export function createHandlers(parts: Parts): CoreHandlers {
     lastLook: (tabIds) => agents.lastLook(tabIds),
     stop: (tabId) => terminals.close(tabId),
   });
+  const shown = async (project: Project): Promise<Project> => {
+    // The folder may be that of a project that was put aside.
+    await inactive.bringBack(project.id);
+    await accounts.projectAdded(project);
+    return project;
+  };
   const talk = new ChatDesk(store, chats, terminals, agents, accounts, tell, inactive).handlers();
   return {
     ...accounts.handlers(),
@@ -192,12 +198,10 @@ export function createHandlers(parts: Parts): CoreHandlers {
     listEnvs: async () => [host.env, ...(await listDistros()).map((name): EnvId => `wsl:${name}`)],
     listEnvDirs,
 
-    addProject: async (input) => {
-      const project = await addProject(store, input);
-      // The folder may be that of a project that was put aside.
-      await inactive.bringBack(project.id);
-      await accounts.projectAdded(project);
-      return project;
+    addProject: async (input) => shown(await addProject(store, input)),
+    createProject: async (input) => {
+      const project = await createProject(store, input, tell);
+      return project && shown(project);
     },
     updateProject: (id, patch) => updateProject(store, id, patch),
     removeProject: async (id) => {

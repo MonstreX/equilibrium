@@ -26,6 +26,7 @@ export const settings = {
       leftHidden: "Show the projects panel",
       rightHidden: "Show the files and git panel",
       statusBar: "Show the status bar",
+      usage: "Show limits and context",
       arrangement: "Panels from left to right",
       theme: "Theme",
       colors: "Theme colors",
@@ -68,6 +69,7 @@ export const settings = {
       notifyDone: "Windows notification when an agent has finished",
       keys: "Keyboard shortcuts",
     },
+    usageIn: { projects: "In the list of projects", tabs: "In tabs", chat: "Below the input field of a chat" },
     own: {
       name: "Name",
       command: "Command for chats",
@@ -78,6 +80,7 @@ export const settings = {
         "Any program that speaks the Agent Client Protocol. It tells its models and modes itself; the app knows no accounts and no limits of it.",
       confirmClose: "It is busy while an agent answers or a command runs. Unsaved edits are always asked about.",
       copyOnSelect: "In chats and terminals. Otherwise Ctrl+C copies.",
+      usage: "The bars of five hours, the week and the context.",
       colors: "A built-in theme does not change: the first edit creates a copy of it.",
       interfaceLook:
         "Font and size, also of the side panels. Ctrl with the mouse wheel, + and − changes the size under the mouse pointer.",

@@ -1,4 +1,5 @@
 import type { GroupInput, ProjectGroup } from "./groups";
+import type { NewProject } from "./new-project";
 import type {
   Account,
   AccountStatus,
@@ -223,6 +224,8 @@ export interface Api {
 
   /** A folder that is in the list already comes into the group, too. */
   addProject(input: { path: string; env: EnvId; groupId?: string }): Project;
+  /** Makes the folder and adds it. `null`: it is there already, and nothing has been changed. */
+  createProject(input: NewProject): Project | null;
   updateProject(id: string, patch: Partial<Omit<Project, "id" | "env" | "path">>): void;
   removeProject(id: string): void;
   /** Puts projects into a group, or out of all with `null`, and in this order. */

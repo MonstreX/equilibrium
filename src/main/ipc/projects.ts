@@ -2,12 +2,16 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { FIRST_AGENT, usualAgent } from "@shared/agents";
-import { distroOf, inOneCase, isWindows } from "@shared/env";
+import { distroOf, inOneCase, isHost, isWindows } from "@shared/env";
+import { folderIn, type NewProject } from "@shared/new-project";
 import { t } from "@shared/texts";
 import type { EnvId, Project } from "@shared/types";
+import { realPath } from "../env/folders";
 import { locate } from "../env/locate";
+import { newFolder } from "../env/new-folder";
 import { baseName, hostPath, joinEnv, normalizePath } from "../env/paths";
 import { homeOf, listDistros } from "../env/run";
+import { gitInit } from "../git/git";
 import type { Store } from "../store";
 import { joinGroup } from "./groups";
 
@@ -69,16 +73,32 @@ export async function addProject(
   return project;
 }
 
+/** Makes the folder of a new project and adds it. Nothing happens and `null` comes back if the folder is there already. */
+export async function createProject(
+  store: Store,
+  { place, name, git, groupId, ...input }: NewProject,
+  tell: (message: string) => void,
+): Promise<Project | null> {
+  const { env, path } = isWindows(input.env) ? await locateInWindows(place) : { env: input.env, path: place };
+  if ((await newFolder(env, path, name)) === "there") return null;
+  const folder = folderIn(env, path, name);
+  // The project is there without it, too, so this is told and does not take the project away.
+  if (git) await gitInit(env, folder).catch((error: Error) => tell(t().git.notMade(folder, error.message)));
+  const project = await addProject(store, { env, path: folder, groupId });
+  store.update((state) => {
+    state.newPlaces[env] = normalizePath(env, path);
+  });
+  return project;
+}
+
 /** The project of the folder, a new one if there is none yet. */
 async function projectOf(store: Store, input: Folder): Promise<Project> {
   const { env, path: given } = isWindows(input.env) ? await locateInWindows(input.path) : input;
-  const path = normalizePath(env, given);
-  const known = findProject(store, env, path);
+  const named = normalizePath(env, given);
+  const known = findProject(store, env, named);
   if (known) return known;
-  const folder = hostPath(env, path);
-  const info = await stat(folder).catch(() => null);
-  if (!info?.isDirectory()) throw new Error(t().common.folderNotFound(path));
-  const icon = await findIcon(folder);
+  const path = await reachable(env, named);
+  const icon = await findIcon(hostPath(env, path));
   // The same folder may have been added while this call was waiting for the disk or for WSL.
   const added = findProject(store, env, path);
   if (added) return added;
@@ -99,6 +119,15 @@ async function projectOf(store: Store, input: Folder): Promise<Project> {
     state.activeProjectId = project.id;
   });
   return project;
+}
+
+/** The path of the folder that the app itself can read: Windows does not follow the links of Linux. */
+async function reachable(env: EnvId, path: string): Promise<string> {
+  const isFolder = async (one: string) => (await stat(hostPath(env, one)).catch(() => null))?.isDirectory() ?? false;
+  if (await isFolder(path)) return path;
+  const real = isHost(env) ? null : await realPath(env, path);
+  if (real !== null && (await isFolder(real))) return real;
+  throw new Error(t().common.folderNotFound(path));
 }
 
 /** Finds the project of a folder and shows it. One that is put aside has to come back first, see `inactive.ts`. */

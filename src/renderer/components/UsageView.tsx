@@ -3,7 +3,7 @@ import { usualAgent } from "@shared/agents";
 import type { ProviderId, Tab } from "@shared/types";
 import { useEffect, useState } from "react";
 import { isOld, usageHint, usageParts } from "../limits";
-import { useView } from "../state";
+import { useSettings, useView } from "../state";
 import { ProviderIcon } from "./ProviderIcon";
 
 /** Limits grow old and are reset while nothing else changes. */
@@ -27,17 +27,19 @@ interface Props {
   look?: "mini" | "row" | "line";
   /** Of the agent in the tab, if its account is not known. */
   provider?: ProviderId;
+  /** The user does not want the bars here: only the sign of the provider and the name of the account stay. */
+  withoutBars?: boolean;
 }
 
 /** Bars in a fixed order: five hours, week, context. What they mean and when they are reset is in the hint. */
-export function UsageView({ accountId, context, look, provider }: Props) {
+export function UsageView({ accountId, context, look, provider, withoutBars }: Props) {
   const account = useView((view) => view.app?.accounts.find(({ id }) => id === accountId));
   const limits = useView((view) => (accountId ? view.app?.limits[accountId] : undefined));
   const now = useNow();
-  const parts = usageParts(limits, context, now);
+  const parts = withoutBars ? [] : usageParts(limits, context, now);
   const sign = look === "row" ? (account?.provider ?? provider) : undefined;
   if (parts.length === 0 && !sign) return null;
-  const hint = usageHint(account?.name, limits, context);
+  const hint = withoutBars ? usageHint(account?.name, undefined, undefined) : usageHint(account?.name, limits, context);
   const old = limits !== undefined && isOld(limits, now);
   return (
     <span
@@ -64,7 +66,9 @@ export function UsageView({ accountId, context, look, provider }: Props) {
   );
 }
 
-/** The limits of the account a tab works under and the context of its agent. */
+const PLACES = { row: "usageInProjects", mini: "usageInTabs", line: "usageInChat" } as const;
+
+/** The limits of the account a tab works under and the context of its agent, if the user wants them here. */
 export function TabUsage({ tab, look }: { tab: Tab; look: "mini" | "row" | "line" }) {
   const accountId = useView(({ app }) => {
     if (!app) return undefined;
@@ -73,8 +77,8 @@ export function TabUsage({ tab, look }: { tab: Tab; look: "mini" | "row" | "line
     const project = app.projects.find(({ id }) => id === tab.projectId);
     return look === "row" && project ? accountOf(app, project, usualAgent(project, app.settings))?.id : undefined;
   });
-  if (tab.kind !== "terminal" && tab.kind !== "chat") {
-    return look === "row" ? <UsageView accountId={accountId} look={look} /> : null;
-  }
-  return <UsageView accountId={accountId} context={tab.context} look={look} provider={agentOf(tab)} />;
+  const withoutBars = !useSettings()[PLACES[look]];
+  const shown = { accountId, look, withoutBars };
+  if (tab.kind !== "terminal" && tab.kind !== "chat") return look === "row" ? <UsageView {...shown} /> : null;
+  return <UsageView {...shown} context={tab.context} provider={agentOf(tab)} />;
 }

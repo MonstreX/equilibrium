@@ -229,6 +229,7 @@ export const core = {
   git: {
     missing: "git was not found. Install it to see the branch and the changes.",
     failed: "The git command failed.",
+    notMade: (path: string, reason: string) => `The folder ${path} is not a git repository. ${reason}`,
     noBranch: (branch: string) => `No such branch: ${branch}`,
     commit: (hash: string) => `Commit ${hash}`,
     changes: "Changes",

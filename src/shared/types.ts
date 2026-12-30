@@ -240,6 +240,10 @@ export interface Settings {
   rightHidden: boolean;
   /** The line under the central area. */
   statusBar: boolean;
+  /** Where the bars of limits and context are shown. */
+  usageInProjects: boolean;
+  usageInTabs: boolean;
+  usageInChat: boolean;
   hiddenDistros: string[];
   /** Agents the app does not offer. */
   agentsOff: string[];
@@ -313,6 +317,8 @@ export interface AppState {
   searched: string[];
   /** Systems the user does not want to look for conversations in. */
   skippedSystems: EnvId[];
+  /** Where the last project was created, for every environment. */
+  newPlaces: Partial<Record<EnvId, string>>;
 }
 
 export interface ShellInfo {

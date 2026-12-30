@@ -4,6 +4,7 @@ import type { Api } from "@shared/api";
 import { ARRANGEMENTS } from "@shared/arrangement";
 import { isWindows } from "@shared/env";
 import { GROUP_ICONS } from "@shared/groups";
+import { isFolderName } from "@shared/new-project";
 import { SIZES } from "@shared/sections";
 import { LONGEST_QUERY } from "@shared/sessions";
 import type { EnvId } from "@shared/types";
@@ -122,6 +123,9 @@ const settings = z.strictObject({
   leftHidden: z.boolean(),
   rightHidden: z.boolean(),
   statusBar: z.boolean(),
+  usageInProjects: z.boolean(),
+  usageInTabs: z.boolean(),
+  usageInChat: z.boolean(),
   hiddenDistros: z.array(text),
   agentsOff: z.array(text),
   ownAgents: z.array(ownAgent).max(50),
@@ -176,6 +180,10 @@ const group = z.strictObject({
   projectIds: z.array(id),
 });
 
+const newProject = z
+  .strictObject({ env, place: path, name: text, git: z.boolean(), groupId: id.optional() })
+  .refine((project) => isFolderName(project.env, project.name));
+
 const projectPatch = z.strictObject({
   commands: z.array(command).max(200).optional(),
   allowedSites: z.array(z.string().min(1).max(300)).max(1000).optional(),
@@ -203,6 +211,7 @@ export const schemas = {
   listEnvDirs: z.tuple([env, z.string().max(4096)]),
 
   addProject: z.tuple([z.strictObject({ path, env, groupId: id.optional() })]),
+  createProject: z.tuple([newProject]),
   updateProject: z.tuple([id, projectPatch]),
   removeProject: z.tuple([id]),
   placeProjects: z.tuple([id.nullable(), z.array(id)]),

@@ -69,6 +69,34 @@ it("shows the answer with its code and names the tab by the first message", asyn
   await idle();
 });
 
+it("shows limits and context only where the user wants them", async () => {
+  const places = [
+    { name: "In the list of projects", bars: page.locator(".project--active .usage__part--context") },
+    { name: "In tabs", bars: page.locator(".tab-bar__tab--active .usage__part--context") },
+    { name: "Below the input field of a chat", bars: page.locator(".composer .usage__part--context") },
+  ];
+  const turn = async (name: string) => {
+    await button("Settings").click();
+    await page.getByRole("dialog").getByRole("checkbox", { name }).click();
+    await page.keyboard.press("Escape");
+  };
+  const shown = () => Promise.all(places.map(({ bars }) => bars.count()));
+  expect(await shown()).toEqual([1, 1, 1]);
+  for (const [index, { name }] of places.entries()) {
+    await turn(name);
+    await until("only these bars are gone", async () =>
+      (await shown()).every((count, i) => count === (i === index ? 0 : 1)),
+    );
+    // The card still says which agent it is.
+    expect(await page.locator(".project--active .provider-icon--claude").count()).toBe(1);
+    await turn(name);
+    await until("the bars are back", async () => (await shown()).every((count) => count === 1));
+  }
+  await button("Settings").click();
+  await stage.shot("settings-usage");
+  await page.keyboard.press("Escape");
+});
+
 it("acts only after a permission", async () => {
   const made = join(stage.folder, "made.txt");
   await say("write");

@@ -144,6 +144,21 @@
   flex: 1 1 calc(8 * var(--rem));
 }
 
+.form__line--whole {
+  inline-size: 100%;
+}
+
+.form__note {
+  min-block-size: 1.4em;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.form__note--wrong {
+  color: var(--color-danger);
+}
+
 .form__site {
   flex: 1;
   align-self: center;

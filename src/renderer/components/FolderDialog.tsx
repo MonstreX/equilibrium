@@ -2,18 +2,21 @@ import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { envName } from "../accounts";
-import { bridge, send, showError } from "../state";
+import { bridge, showError } from "../state";
 import { Modal } from "./Dialogs";
 
 interface Props {
   env: EnvId;
-  /** The group the new project comes into. */
-  groupId?: string;
+  /** The folder to begin with, otherwise the home folder. */
+  start?: string;
+  /** What the main button does with the folder. */
+  action: string;
+  onChoose(path: string): void;
   onClose(): void;
 }
 
 /** Chooses a folder inside a WSL system; Windows has its own dialog for its folders. */
-export function FolderDialog({ env, groupId, onClose }: Props) {
+export function FolderDialog({ env, start = "", action, onChoose, onClose }: Props) {
   const [folder, setFolder] = useState<{ path: string; dirs: string[] } | null>(null);
   const [typed, setTyped] = useState("");
   /** Number of the last request, and whether the user has edited the path since then. */
@@ -22,20 +25,32 @@ export function FolderDialog({ env, groupId, onClose }: Props) {
   const field = useRef<HTMLInputElement>(null);
 
   const open = useCallback(
-    (path: string) => {
+    (path: string, orHome = false) => {
       const id = ++request.current;
       edited.current = false;
       // The folder is chosen at once, its content may take a while.
       if (path) setTyped(path);
-      bridge.invoke("listEnvDirs", env, path).then((result) => {
-        if (id !== request.current) return;
-        setFolder(result);
-        if (!edited.current) setTyped(result.path);
-      }, showError);
+      bridge.invoke("listEnvDirs", env, path).then(
+        (result) => {
+          if (id !== request.current) return;
+          setFolder(result);
+          if (!edited.current) setTyped(result.path);
+        },
+        (error) => {
+          showError(error);
+          // Without any list there would be no way to go on by clicks.
+          if (!orHome || !path || id !== request.current) return;
+          const isTyped = edited.current;
+          open("");
+          edited.current = isTyped;
+        },
+      );
     },
     [env],
   );
-  useEffect(() => open(""), [open]);
+  // The place to begin with counts only once.
+  const first = useRef(start);
+  useEffect(() => open(first.current, true), [open]);
   // What the user types next replaces the path that has just arrived instead of going on with it.
   useLayoutEffect(() => {
     if (folder && !edited.current && document.activeElement === field.current) field.current?.select();
@@ -46,8 +61,8 @@ export function FolderDialog({ env, groupId, onClose }: Props) {
     event.preventDefault();
     open(typed || "/");
   };
-  const add = () => {
-    send("addProject", { env, path: typed, groupId });
+  const choose = () => {
+    onChoose(typed);
     onClose();
   };
 
@@ -89,8 +104,8 @@ export function FolderDialog({ env, groupId, onClose }: Props) {
         <button type="button" className="button" onClick={onClose}>
           {t().words.cancel}
         </button>
-        <button type="button" className="button button--main" disabled={!typed} onClick={add}>
-          {t().folder.add}
+        <button type="button" className="button button--main" disabled={!typed} onClick={choose}>
+          {action}
         </button>
       </div>
     </Modal>

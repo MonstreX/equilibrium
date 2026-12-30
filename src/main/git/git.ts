@@ -141,6 +141,11 @@ export async function gitFolder(env: EnvId, path: string): Promise<string | null
   return code === 0 ? stdout.trimEnd() : null;
 }
 
+/** Makes the folder a repository; the name of its first branch comes from the settings of the user. */
+export async function gitInit(env: EnvId, path: string): Promise<void> {
+  await output(env, path, ["init"]);
+}
+
 /** Local branches, the last used first. */
 export async function gitBranches(env: EnvId, path: string): Promise<string[]> {
   // The short name of git would be a longer one next to a tag with the same name.

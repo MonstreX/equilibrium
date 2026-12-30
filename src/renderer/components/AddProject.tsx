@@ -1,10 +1,12 @@
 import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { envName } from "../accounts";
+import { useEnvs } from "../envs";
 import { onLinux } from "../host";
-import { bridge, showError } from "../state";
+import { bridge, send, showError } from "../state";
+import { CreateDialog } from "./CreateDialog";
 import { FolderDialog } from "./FolderDialog";
 import { MenuGroup, MenuItem } from "./Menu";
 
@@ -17,18 +19,15 @@ async function addHostFolder(groupId: string | undefined): Promise<void> {
 interface PlacesProps {
   groupId?: string;
   onWsl(env: EnvId): void;
+  onCreate(): void;
 }
 
-/** Where the folder of a new project can be: on this computer or in one of the WSL systems. */
-function Places({ groupId, onWsl }: PlacesProps) {
-  const [envs, setEnvs] = useState<EnvId[]>([]);
-  useEffect(() => {
-    bridge.invoke("listEnvs").then(setEnvs, showError);
-  }, []);
-  const distros = envs.filter((env) => !isHost(env));
+/** Where the folder of a project can be, on this computer or in one of the WSL systems, or a new folder. */
+function Places({ groupId, onWsl, onCreate }: PlacesProps) {
+  const distros = useEnvs().filter((env) => !isHost(env));
   return (
     <>
-      <MenuGroup title={t().project.add}>
+      <MenuGroup title={t().project.ready}>
         <MenuItem icon={onLinux() ? "linux" : "windows"} onSelect={() => addHostFolder(groupId).catch(showError)}>
           {envName(bridge.host)}
         </MenuItem>
@@ -42,6 +41,11 @@ function Places({ groupId, onWsl }: PlacesProps) {
           ))}
         </MenuGroup>
       )}
+      <MenuGroup>
+        <MenuItem icon="plus" onSelect={onCreate}>
+          {t().newProject.add}
+        </MenuItem>
+      </MenuGroup>
     </>
   );
 }
@@ -49,8 +53,21 @@ function Places({ groupId, onWsl }: PlacesProps) {
 /** The part of a menu that adds a project, and the dialog it opens, which has to stand outside of the menu. */
 export function useAddProject(groupId?: string): { places: ReactNode; dialog: ReactNode } {
   const [folderEnv, setFolderEnv] = useState<EnvId | null>(null);
+  const [creating, setCreating] = useState(false);
   return {
-    places: <Places groupId={groupId} onWsl={setFolderEnv} />,
-    dialog: folderEnv && <FolderDialog env={folderEnv} groupId={groupId} onClose={() => setFolderEnv(null)} />,
+    places: <Places groupId={groupId} onWsl={setFolderEnv} onCreate={() => setCreating(true)} />,
+    dialog: (
+      <>
+        {folderEnv && (
+          <FolderDialog
+            env={folderEnv}
+            action={t().folder.add}
+            onChoose={(path) => send("addProject", { env: folderEnv, path, groupId })}
+            onClose={() => setFolderEnv(null)}
+          />
+        )}
+        {creating && <CreateDialog groupId={groupId} onClose={() => setCreating(false)} />}
+      </>
+    ),
   };
 }
