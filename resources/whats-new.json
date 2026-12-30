@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "title": {
     "en": "The first version for testers",
     "ru": "Первая версия для тестировщиков"
@@ -20,6 +20,10 @@
         {
           "en": "A conversation goes on in a chat or in a terminal, whichever you like",
           "ru": "Разговор продолжается в чате или в терминале, как вам удобнее"
+        },
+        {
+          "en": "The model, the account and even the agent can be changed in the middle of a chat",
+          "ru": "Модель, аккаунт и даже агента можно сменить посреди чата"
         },
         {
           "en": "Projects inside WSL work beside those of Windows",

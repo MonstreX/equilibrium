@@ -5,7 +5,7 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2026-12-30)
 
-Version 0.1.0, the first one for testers, not published yet. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
+Version 0.1.0, the first one for testers, is the release of 2026-12-30. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
 Last whole runs: 1543 unit tests, none failed; 499 tests of the built app on Windows, none failed; 390 on Debian,
@@ -35,7 +35,7 @@ none failed.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
-- Updates: the real GitHub, which has no release yet, and the question for the password on a desktop of Linux.
+- Updates: a real update from GitHub, which needs a second release, and the question for the password on a desktop of Linux.
 
 ## Tests that fail now and then
 
@@ -51,7 +51,6 @@ thread hung inside of Windows, also after its console was gone. Nothing but a re
 
 ## Planned
 
-- **Next: the first release.** It waited for the updates (ADR-0013) and for the new way to open sessions and to choose agents and accounts; both are done.
 - The search in the title bar (`Ctrl` + `P`).
 - Status of files inside submodules; the match in a clipped line of an action.
 
