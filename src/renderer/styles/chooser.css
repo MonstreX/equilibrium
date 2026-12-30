@@ -52,6 +52,7 @@
 .chooser__when {
   position: sticky;
   inset-block-end: calc(-1 * var(--space-1));
+  column-gap: var(--space-4);
   margin-block-start: var(--space-1);
   padding: var(--space-2);
   border-block-start: 1px solid var(--color-border);
@@ -60,6 +61,12 @@
   & > p {
     flex: 1 1 calc(14 * var(--rem));
   }
+}
+
+/* One below the other and all as wide as the widest, so that the text keeps the rest of the line. */
+.chooser__ways {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .chooser__add {

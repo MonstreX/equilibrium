@@ -35,7 +35,21 @@ async function switchTo(agent: string, says: RegExp): Promise<void> {
   await stage.shot(`agents-switch-${agent.split(" ")[0].toLowerCase()}`);
   // One that goes on with its own part has nothing to be looked for elsewhere.
   const isNew = says.source.includes("not been");
-  expect(await list.getByRole("button", { name: /^Open a conversation of/ }).count()).toBe(isNew ? 1 : 0);
+  const own = list.getByRole("button", { name: /^Open a conversation of/ });
+  expect(await own.count()).toBe(isNew ? 1 : 0);
+  if (isNew) {
+    // The buttons stand one below the other with the same edges, and the text has more room than they.
+    const [above, below, text] = await Promise.all(
+      [list.getByRole("button", { name: "Switch", exact: true }), own, list.getByText(says)].map((one) =>
+        one.boundingBox(),
+      ),
+    );
+    assert(above && below && text);
+    expect([below.x, below.width]).toEqual([above.x, above.width]);
+    expect(below.y).toBeGreaterThan(above.y + above.height);
+    expect(text.x + text.width).toBeLessThan(above.x);
+    expect(text.width).toBeGreaterThan(above.width);
+  }
   await list.getByRole("button", { name: "Switch", exact: true }).click();
   await list.waitFor({ state: "detached" });
 }

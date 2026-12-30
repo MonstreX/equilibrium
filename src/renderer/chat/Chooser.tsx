@@ -189,19 +189,21 @@ function When({ tab, wanted, rests, onChange, onOpenOwn }: WhenProps) {
   return (
     <div className="chooser__when">
       <p>{words}</p>
-      <button type="button" className="button button--main" onClick={() => onChange(rests ? {} : { later: true })}>
-        {rests ? change : later}
-      </button>
-      {!rests && (
-        <button type="button" className="button" onClick={() => onChange({ stop: true })}>
-          {t().switching.busyAction}
+      <div className="chooser__ways">
+        <button type="button" className="button button--main" onClick={() => onChange(rests ? {} : { later: true })}>
+          {rests ? change : later}
         </button>
-      )}
-      {about && !wasIn(tab, wanted.provider) && (
-        <button type="button" className="button" onClick={onOpenOwn}>
-          {openOwn(agent)}
-        </button>
-      )}
+        {!rests && (
+          <button type="button" className="button" onClick={() => onChange({ stop: true })}>
+            {t().switching.busyAction}
+          </button>
+        )}
+        {about && !wasIn(tab, wanted.provider) && (
+          <button type="button" className="button" onClick={onOpenOwn}>
+            {openOwn(agent)}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
