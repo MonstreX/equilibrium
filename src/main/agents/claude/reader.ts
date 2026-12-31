@@ -75,6 +75,11 @@ function savedPrompt(id: string, text: string): ChatItem | undefined {
   return text.trim() ? { id, type: "user", text } : undefined;
 }
 
+/** Claude Code closes a question with it that a crash has left without an answer. It is a note for the model only. */
+function isFiller({ model, content }: { model?: string; content: unknown }): boolean {
+  return model === "<synthetic>" && textOf(blocksOf(content)).trim() === "No response requested.";
+}
+
 /** When a message was written; that of a running agent may not say it. */
 function timeOf(message: SDKMessage): number | undefined {
   const { timestamp } = message as { timestamp?: unknown };
@@ -179,6 +184,7 @@ export class ClaudeReader {
 
   private readAnswer(message: Of<"assistant">): ChatItem[] {
     const parentId = message.parent_tool_use_id ?? undefined;
+    if (isFiller(message.message)) return [];
     const { id, content } = message.message;
     const items = blocksOf(content).flatMap((block): ChatItem[] => {
       const index = this.finished.get(id) ?? 0;

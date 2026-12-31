@@ -40,11 +40,12 @@ Last whole runs: 1784 unit tests, none failed; 572 tests of the built app on Win
 
 ## Not tried
 
-- Agents on a server: only stand-ins have worked there. The login of Codex there is `codex login --device-auth`, which the user has to allow in the security settings of ChatGPT; that of
-  OpenCode is the usual one.
+- Agents on a server: Claude Code 2.1.358 and Codex 0.180.0 have worked on a Debian (chat, permissions, stop, a cut, a crash of the core, handing over both ways, the browser). Not tried there:
+  Codex in a terminal beyond its question about the folder, OpenCode, and the login of Claude Code. The login of Codex there is `codex login --device-auth`. ChatGPT refused the code of one
+  account although it was allowed; `codex login` through a port that `ssh -L` passes on worked, see the manual.
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
-- How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
+- How real agents take a long record of a chat inside of a message (C25): with a short one both have answered rightly.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
 - Updates: the question for the password on a desktop of Linux, and a download from GitHub there. On Windows 0.1.0 was updated to 0.2.0 from GitHub.
 

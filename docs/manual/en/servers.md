@@ -34,6 +34,18 @@ At the first connection the app sets itself up on the server, which takes some s
 
 Further folders of the same server are added from the same menu, under **Servers**.
 
+## Logging in to an agent
+
+An agent that has no login on the server says **not logged in**, and **Log in** beside it opens its own login. The address it shows is opened in the browser of this computer.
+
+Codex shows a code for that page. ChatGPT accepts it only if the login with a code for devices is allowed in its security settings. Allow it first and press **Log in** again: a code from before is refused.
+
+Some accounts refuse the code all the same. Then log in once through the usual page, from a terminal of this computer:
+
+1. Close the login that waits, and run `ssh -L 1455:localhost:1455 me@example.com` with your own address.
+2. Run `codex login` there and open the long address it shows in the browser of this computer.
+3. When the browser says that the login is done, close the terminal and open the window of the session again: the agent is ready there.
+
 ## What is different
 
 - The browser of such a project stands on the server: `localhost:3000` is the port of the server, and nothing has to be forwarded by hand. Local addresses in terminals and chats always open inside of the app.

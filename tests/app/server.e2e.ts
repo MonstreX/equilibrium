@@ -52,6 +52,11 @@ describe.skipIf(!REAL)("a real server", () => {
     expect(await there(`ls -d ${FOLDER}/new.* 2>/dev/null | wc -l`)).toBe("0");
   }, 90_000);
 
+  it("finds no agent of the owner of the server", async () => {
+    for (const provider of ["claude", "codex", "opencode"])
+      expect(await call("checkAgent", "linux", provider), provider).toMatchObject({ state: "missing" });
+  });
+
   it("runs a terminal there", async () => {
     await there(`mkdir -p ${FOLDER}/project`);
     const path = await there(`cd ${FOLDER}/project && pwd`);

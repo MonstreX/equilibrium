@@ -133,6 +133,18 @@ describe("a saved conversation", () => {
     ]);
   });
 
+  it("leaves out what Claude Code answers itself after a crash, but no other words of it", () => {
+    const own = (id: string, text: string, model = "<synthetic>"): SDKMessage =>
+      message({ type: "assistant", message: { id, model, content: [{ type: "text", text }] } });
+    const items = readMessages([
+      user("1", "count"),
+      own("a", "No response requested."),
+      own("b", "Nothing to compact."),
+      own("c", "No response requested.", "claude-x"),
+    ]);
+    expect(items.map(({ id }) => id)).toEqual(["1", "b:0", "c:0"]);
+  });
+
   it("restores a question with its answers", () => {
     const questions = [{ question: "Which colour?", header: "Colour", options: [], multiSelect: false }];
     const items = readMessages([
