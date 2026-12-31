@@ -32,8 +32,8 @@ import { openTerminalTab } from "./tabs";
 
 /** A merge that takes longer goes on at the next switch, see `shareFolder`. */
 const SETTLE_MS = 10_000;
-/** The command in a terminal has ended, or its shell with it. */
-const ENDS: TabState[] = ["idle", "exited", "error"];
+/** The shell of a terminal has ended, and with it whatever was to run there. */
+const isGone = (state: TabState | undefined) => state === "exited" || state === "error";
 
 /** A tab that was opened for an agent has no use for accounts of the other one. */
 function mayUse(tab: Tab, provider: ProviderId): boolean {
@@ -96,7 +96,7 @@ export class AccountDesk {
     const worked = this.working.delete(tabId);
     if (state === "working") this.working.add(tabId);
     const tab = this.store.state.tabs.find(({ id }) => id === tabId);
-    if (worked && tab?.kind === "terminal" && ENDS.includes(state)) this.wayEnds(tab);
+    if (tab?.kind === "terminal" && (isGone(state) || (worked && state === "idle"))) this.wayEnds(tab);
     if (!worked || state !== "idle" || !tab) return;
     const isLogin = this.logins.delete(tabId);
     if (isLogin && !this.terminals.hasFailed(tabId)) this.loggedIn.add(tabId);
@@ -237,6 +237,8 @@ export class AccountDesk {
     this.terminals.runFirstCommand(tabId);
     await this.terminals.restart(tabId);
     this.logins.add(tabId);
+    // The new shell may not even have started.
+    if (isGone(this.terminals.states()[tabId])) this.wayEnds(tab);
   }
 
   private async checkLogin(tabId: string): Promise<LoginResult> {

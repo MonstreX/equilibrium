@@ -200,6 +200,26 @@ describe("AccountDesk", () => {
     expect((store.tab(id) as TerminalTab).next).toMatchObject({ provider: "codex", view: "chat" });
   });
 
+  it("ends the way through the browser if the login does not even begin", async () => {
+    const { loginFor, changeLogin } = desk.handlers();
+    const { id } = await loginFor("p", { provider: "codex", view: "chat" });
+    const byBrowser = () => (store.tab(id) as TerminalTab).next?.byBrowser;
+    // The shell ends before its first command.
+    await changeLogin(id, true);
+    desk.tabState(id, "idle");
+    expect(byBrowser()).toBe(true);
+    desk.tabState(id, "exited");
+    expect(byBrowser()).toBeUndefined();
+    // The shell cannot be started at all.
+    terminals.restart.mockImplementationOnce(async () => {
+      states[id] = "error";
+      desk.tabState(id, "error");
+      return undefined;
+    });
+    await changeLogin(id, true);
+    expect(byBrowser()).toBeUndefined();
+  });
+
   it("logs in without a project, one login at a time", async () => {
     store.state.projects = [];
     const { openLogin, checkLogin } = desk.handlers();

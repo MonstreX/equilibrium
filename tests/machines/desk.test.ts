@@ -178,7 +178,8 @@ describe("a server that is in the list twice", () => {
     const third = await connection(3);
     third.ready(true, there);
     await stage("online");
-    expect(states[1]).toMatchObject({ id: "again", stage: "failed" });
+    // Its connection has to end first.
+    await vi.waitFor(() => expect(states[1]).toMatchObject({ id: "again", stage: "failed" }));
     expect(states[1]?.problem).toContain("the same server as “Box”");
     expect(shown.tabs.map(({ id }) => id)).toEqual(["t"]);
     // Once is enough: whoever takes it now is another window.
