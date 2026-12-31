@@ -15,7 +15,7 @@ interface Props {
   onClose(): void;
 }
 
-/** Chooses a folder inside a WSL system; Windows has its own dialog for its folders. */
+/** Chooses a folder inside a WSL system or on a server; Windows has its own dialog for its folders. */
 export function FolderDialog({ env, start = "", action, onChoose, onClose }: Props) {
   const [folder, setFolder] = useState<{ path: string; dirs: string[] } | null>(null);
   const [typed, setTyped] = useState("");

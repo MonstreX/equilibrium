@@ -1,0 +1,113 @@
+import type { Api } from "@shared/api";
+import type { FileEntry, GitCommit, GitFileChange } from "@shared/types";
+import { z } from "zod";
+import { tab } from "./told";
+import type { ThereMethod } from "./ways";
+
+/**
+ * What a server may answer to a call. The page draws it as it comes, and something of another form would take the whole
+ * window with it, also the projects of this computer.
+ */
+
+type Answer<K extends keyof Api> = Awaited<ReturnType<Api[K]>>;
+/** A new project is read with the others, see `told.ts`. */
+type Checked = Exclude<ThereMethod, "addProject" | "createProject">;
+
+/** Nobody waits for a value, so whatever comes is left out. */
+const nothing = z.unknown().transform((): void => undefined);
+const texts = z.array(z.string());
+
+const entry = z.object({
+  name: z.string(),
+  path: z.string(),
+  dir: z.boolean(),
+  ignored: z.boolean().optional(),
+}) satisfies z.ZodType<FileEntry>;
+
+const content = z.object({
+  kind: z.enum(["text", "image", "binary", "too-large"]),
+  text: z.string().optional(),
+  // Never an address: the page would ask it for the picture.
+  dataUrl: z.string().startsWith("data:image/").optional(),
+  size: z.number(),
+  version: z.string().optional(),
+  editable: z.boolean().optional(),
+}) satisfies z.ZodType<Answer<"readFile">>;
+
+const change = z.object({
+  path: z.string(),
+  status: z.string(),
+  oldPath: z.string().optional(),
+  dir: z.literal(true).optional(),
+}) satisfies z.ZodType<GitFileChange>;
+
+const status = z.object({
+  isRepo: z.boolean(),
+  branch: z.string().nullable(),
+  ahead: z.number().optional(),
+  behind: z.number().optional(),
+  changes: z.array(change),
+  lines: z.object({ added: z.number(), removed: z.number() }).optional(),
+  ignored: texts.optional(),
+}) satisfies z.ZodType<Answer<"gitStatus">>;
+
+const commit = z.object({
+  hash: z.string(),
+  author: z.string(),
+  // No date can be made of a larger one, and the page would fail with it.
+  date: z.number().min(-8.64e15).max(8.64e15),
+  subject: z.string(),
+}) satisfies z.ZodType<GitCommit>;
+
+/** A call that is allowed on a server without a form for its answer does not compile. */
+export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
+  listEnvDirs: z.object({ path: z.string(), dirs: texts }),
+  updateProject: nothing,
+  removeProject: nothing,
+  setProjectInactive: nothing,
+
+  openTerminal: tab,
+  openCommand: tab,
+  openFile: tab,
+  openDiff: tab,
+  closeTab: nothing,
+  splitPane: tab,
+  closePane: nothing,
+  setActivePane: nothing,
+  resizePanes: nothing,
+  setActiveTab: nothing,
+  reorderTabs: nothing,
+  renameTab: nothing,
+
+  termAttach: z.object({ data: z.string(), end: z.number(), running: z.boolean(), replay: z.boolean() }),
+  termAck: nothing,
+  termWrite: nothing,
+  termResize: nothing,
+  termSubmit: nothing,
+  termTake: z.string().nullable(),
+  termComplete: z.object({ from: z.number(), length: z.number(), names: texts }).nullable(),
+  termHistory: texts.nullable(),
+  termPress: nothing,
+  termRestart: nothing,
+  termStop: nothing,
+  termRun: nothing,
+  saveImage: z.string(),
+
+  listDir: z.array(entry),
+  readFile: content,
+  saveFile: z.discriminatedUnion("status", [
+    z.object({ status: z.literal("saved"), version: z.string() }),
+    z.object({ status: z.literal("changed") }),
+  ]),
+  fileDraft: nothing,
+  readDraft: z.object({ text: z.string(), version: z.string() }).nullable(),
+  searchFiles: texts,
+  existingFiles: z.array(z.string().nullable()),
+  projectPathsFor: texts,
+
+  gitStatus: status,
+  gitBranches: texts,
+  gitCheckout: nothing,
+  gitLog: z.array(commit),
+  gitDiff: z.object({ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() }),
+};

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type Server as PipeServer } from "node:net";
 import type { Events } from "@shared/api";
-import type { AppState } from "@shared/types";
+import type { AppState, Project } from "@shared/types";
 import { z } from "zod";
 import type { Order, Outcome } from "../browser/orders";
 import type { Reply } from "../ipc/dispatch";
@@ -30,6 +30,8 @@ export interface CoreEvents extends Events {
 export interface Control {
   state(): AppState;
   setWindow(size: AppState["window"]): void;
+  /** A server has these projects (ADR-0015). */
+  followMachine(machineId: string, projects: Project[]): void;
   /** The page has crashed; everything it knew is gone. */
   windowLost(): void;
   /** Windows asks whether it may shut down, and may still be refused. */

@@ -1,17 +1,24 @@
 import type { EnvId } from "./types";
 
 /**
- * An environment is the computer itself or a system of WSL inside of it (ADR-0010). Whoever needs to know something about
- * it asks here for what they mean, and does not compare the name.
+ * An environment is the computer itself, a system of WSL inside of it (ADR-0010), or a server with Linux (ADR-0015).
+ * Whoever needs to know something about it asks here for what they mean, and does not compare the name.
  */
 
-/** The name of the system of WSL, or nothing if the environment is the computer the app runs on. */
+/** The name of the system of WSL, or nothing if the environment is another one. */
 export function distroOf(env: EnvId): string | null {
   return env.startsWith("wsl:") ? env.slice("wsl:".length) : null;
 }
 
+/** The id of the server, or nothing if the environment is on this computer. Only the window knows such ones. */
+export function serverOf(env: EnvId): string | null {
+  return env.startsWith("ssh:") ? env.slice("ssh:".length) : null;
+}
+
+export const isServer = (env: EnvId): boolean => serverOf(env) !== null;
+
 /** Files and programs are reached directly, and looking at them wakes no other system. */
-export const isHost = (env: EnvId): boolean => distroOf(env) === null;
+export const isHost = (env: EnvId): boolean => distroOf(env) === null && !isServer(env);
 
 /** The shells and programs there are those of Windows, and so are the paths they take and print: `C:\\x`, not `/x`. */
 export const isWindows = (env: EnvId): boolean => env === "win";

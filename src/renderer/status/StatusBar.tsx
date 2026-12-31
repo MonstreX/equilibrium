@@ -1,4 +1,5 @@
 import { shellEnv } from "@shared/accounts";
+import { isServer } from "@shared/env";
 import { activePane } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { FileTab, Project, Tab } from "@shared/types";
@@ -101,8 +102,8 @@ export function StatusBar({ project }: { project: Project }) {
       <span className="status-bar__space" />
       {(tab?.kind === "chat" || tab?.kind === "terminal") && <WorkParts tab={tab} />}
       {tab?.kind === "file" && <FileParts tab={tab} />}
-      {/* Linux has only itself. */}
-      {!onLinux() && (
+      {/* Linux has only itself and the servers. */}
+      {(!onLinux() || isServer(project.env)) && (
         <Part hint={t().status.environment}>
           {envName(tab?.kind === "terminal" ? shellEnv(tab.shell) : project.env)}
         </Part>

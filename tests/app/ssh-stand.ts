@@ -48,7 +48,10 @@ class Direction {
   ) {
     from.on("data", (data) => {
       const due = Date.now() + line.delay;
-      this.turn = this.turn.then(() => pause(Math.max(0, due - Date.now()))).then(() => this.pass(data));
+      this.turn = this.turn
+        // The shortest wait of Windows is 16 ms, which would make a line without any delay a very slow one.
+        .then(() => (due > Date.now() ? pause(due - Date.now()) : undefined))
+        .then(() => this.pass(data));
     });
   }
 

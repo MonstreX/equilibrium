@@ -11,6 +11,8 @@ import { EmptyProject } from "./components/EmptyProject";
 import { FindFile } from "./components/FindFile";
 import { LoginNext } from "./components/LoginNext";
 import { LoginWindow } from "./components/LoginWindow";
+import { MachineGone } from "./components/MachineGone";
+import { MachineQuestions } from "./components/MachineQuestions";
 import { SessionDialog } from "./components/SessionDialog";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar } from "./components/TabBar";
@@ -18,6 +20,7 @@ import { FileView } from "./files/FileView";
 import { PatchView } from "./files/PatchView";
 import { SidePanel } from "./files/SidePanel";
 import { useFreshStatus } from "./files/store";
+import { useGoneServer } from "./machines";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { startSorting } from "./sorting";
 import { changeSettings, settingsNow, useLanguage, useSettings, useView } from "./state";
@@ -40,6 +43,7 @@ export function App() {
       <AboutDialog />
       <SessionDialog />
       <FindFile />
+      {loaded && <MachineQuestions />}
       <Dialogs />
     </>
   );
@@ -58,7 +62,8 @@ function Workspace() {
   const activeProjectId = useView((view) => view.app?.activeProjectId ?? null);
   const hasTabs = useView((view) => view.app?.tabs.some((tab) => tab.projectId === activeProjectId));
   useDocumentStyle(theme, settings);
-  useFreshStatus(activeProjectId);
+  const goneServer = useGoneServer(useActiveProject());
+  useFreshStatus(goneServer ? null : activeProjectId);
   useEffect(connectZoom, []);
   useEffect(() => {
     // A file dropped past the terminal must not replace the interface.
@@ -90,7 +95,8 @@ function Workspace() {
           </div>
           <ActivePage />
           {!activeProjectId && <p className="hint">{t().project.noneYet}</p>}
-          {activeProjectId && !hasTabs && <WithoutTabs />}
+          {goneServer && <MachineGone machineId={goneServer} />}
+          {activeProjectId && !hasTabs && !goneServer && <WithoutTabs />}
         </div>
         <BottomLine />
       </main>

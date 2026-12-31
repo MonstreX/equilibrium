@@ -4,6 +4,7 @@ import type { Api } from "@shared/api";
 import { ARRANGEMENTS } from "@shared/arrangement";
 import { isWindows } from "@shared/env";
 import { GROUP_ICONS } from "@shared/groups";
+import { LOGINS, targetOf } from "@shared/machines";
 import { isFolderName } from "@shared/new-project";
 import { SIZES } from "@shared/sections";
 import { LONGEST_QUERY } from "@shared/sessions";
@@ -109,6 +110,10 @@ const theme = z.strictObject({
   }),
 });
 
+const machine = z
+  .strictObject({ id, name: text.min(1), address: path, login: z.enum(LOGINS), keyFile: path.optional() })
+  .refine((one) => targetOf(one) !== null);
+
 const sound = z.enum(["none", "windows", ...SOUNDS, ...RECORDED]);
 const fontSize = z.number().min(SIZES.min).max(SIZES.max);
 
@@ -146,6 +151,8 @@ const settings = z.strictObject({
   hiddenDistros: z.array(text),
   agentsOff: z.array(text),
   ownAgents: z.array(ownAgent).max(50),
+  machines: z.array(machine).max(50),
+  machinesStop: z.boolean(),
   commandField: z.boolean(),
   confirmClose: z.enum(["always", "busy", "never"]),
   copyOnSelect: z.boolean(),
@@ -416,6 +423,14 @@ export const schemas = {
       .nullable(),
   ]),
   readyToClose: z.tuple([]),
+
+  machineStates: z.tuple([]),
+  machineQuestions: z.tuple([]),
+  machineHosts: z.tuple([]),
+  connectMachine: z.tuple([id]),
+  disconnectMachine: z.tuple([id]),
+  answerMachine: z.tuple([id, z.string().max(10_000).nullable()]),
+  pickKeyFile: z.tuple([]),
 } satisfies { [K in keyof Api]?: z.ZodType<Parameters<Api[K]>> };
 
 export type Method = keyof typeof schemas;

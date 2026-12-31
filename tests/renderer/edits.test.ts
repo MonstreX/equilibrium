@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { FileContent, SaveResult } from "../../src/shared/api";
-import type { FileTab } from "../../src/shared/types";
+import type { AppState, FileTab } from "../../src/shared/types";
 
 const { invoke } = vi.hoisted(() => {
   const invoke = vi.fn();
@@ -12,7 +12,17 @@ const { invoke } = vi.hoisted(() => {
   return { invoke };
 });
 
-import { changeText, isUnsaved, saveEdit, settleEdit, useEdits } from "../../src/renderer/files/edits";
+import {
+  changeText,
+  forgetClosed,
+  isUnsaved,
+  keepEdits,
+  openEditor,
+  saveEdit,
+  settleEdit,
+  useEdits,
+} from "../../src/renderer/files/edits";
+import { useView } from "../../src/renderer/state";
 
 const tab = { id: "t", kind: "file", projectId: "p", title: "a.txt" } as FileTab;
 const fileWith = (text: string, version: string) => ({ kind: "text", text, version, editable: true }) as FileContent;
@@ -65,4 +75,53 @@ it("does not stay changed if nothing was saved and the user has taken the change
   saved(Promise.reject(new Error("no")) as never);
   await expect(saving).rejects.toThrow("no");
   expect(edit()).toBeNull();
+});
+
+it("stays while the server of the file is out of reach, and is sent when it is back", async () => {
+  const state = (tabs: FileTab[], more: Partial<AppState> = {}) =>
+    ({ projects: [{ id: "p", env: "ssh:a" }], tabs, away: [], ...more }) as unknown as AppState;
+  const drafts = () => invoke.mock.calls.filter(([method]) => method === "fileDraft").map(([, , draft]) => draft);
+  forgetClosed(state([tab]));
+  openEditor("t", true);
+  invoke.mockClear();
+  changeText("t", "typed", before);
+  forgetClosed(state([], { away: ["a"] }));
+  expect(edit()).toMatchObject({ text: "typed", version: "1" });
+  expect(useEdits.getState().open.t).toBe(true);
+  keepEdits();
+  expect(drafts()).toEqual([]);
+  forgetClosed(state([tab]));
+  expect(drafts()).toEqual([{ text: "typed", version: "1" }]);
+  // Really closed, and later with the whole project.
+  forgetClosed(state([]));
+  expect(edit()).toBeUndefined();
+  forgetClosed(state([tab]));
+  changeText("t", "typed", before);
+  forgetClosed(state([], { away: ["a"] }));
+  forgetClosed(state([], { projects: [] }));
+  expect(edit()).toBeUndefined();
+});
+
+it("stays also if nothing was told between the start of the page and the cut", () => {
+  const projects = [{ id: "p", env: "ssh:a" }];
+  const late = { ...tab, id: "late" };
+  useView.setState({ app: { projects, tabs: [late] } as unknown as AppState });
+  changeText("late", "typed", before);
+  forgetClosed({ projects, tabs: [], away: ["a"] } as unknown as AppState);
+  expect(useEdits.getState().edits.late).toMatchObject({ text: "typed" });
+  useView.setState({ app: null });
+});
+
+it("is sent again if it did not arrive before the connection broke", async () => {
+  const state = (tabs: FileTab[], away: string[]) =>
+    ({ projects: [{ id: "p", env: "ssh:a" }], tabs, away }) as unknown as AppState;
+  forgetClosed(state([tab], []));
+  changeText("t", "typed", before);
+  invoke.mockImplementation(() => Promise.reject(new Error("A is not connected.")));
+  keepEdits();
+  await Promise.resolve();
+  forgetClosed(state([], ["a"]));
+  invoke.mockReset().mockResolvedValue(null);
+  forgetClosed(state([tab], []));
+  expect(invoke).toHaveBeenCalledWith("fileDraft", "t", { text: "typed", version: "1" });
 });

@@ -1,0 +1,362 @@
+import { Duplex } from "node:stream";
+import { type Machine as About, type MachineStage, readAddress, targetOf } from "@shared/machines";
+import { t } from "@shared/texts";
+import type { AppState } from "@shared/types";
+import type { Vars } from "../env/exec";
+import type { Connection, Way } from "../env/ssh";
+import type { Reply } from "../ipc/dispatch";
+import { Calls, given, LOST } from "../link/calls";
+import { Wire } from "../link/wire";
+import { type Boot, boot, bootLine, type Files } from "./boot";
+import type { Questions } from "./questions";
+import { NOT_RUN, whyNoSetup, whyNot } from "./reasons";
+import { BEAT_MS, type FromMachine, fromMachine, LONGEST, type Ready, SILENCE_MS } from "./talk";
+
+const TIMES = {
+  /** Before each new attempt; the last one holds for all that follow. */
+  again: [1000, 2000, 5000, 10_000, 30_000],
+  /** A connection that has held for so long was a good one, and the next failure is the first again. */
+  held: 60_000,
+  /** For the first words of a machine when nobody has to type a password. */
+  first: 60_000,
+  beat: BEAT_MS,
+  silence: SILENCE_MS,
+};
+/** The core has ended so often soon after its start that another start would not help. */
+const MOST_ENDS = 5;
+/** Of what `ssh` has said last; the reason of a failure is at the end. */
+const KEPT_ERRORS = 4000;
+const LEAVE_MS = 2000;
+/** The code of `ssh` for its own failures; any other one comes from the machine. */
+const SSH_FAILED = 255;
+/** The words of `ssh` itself. The files of a login shell may say "Permission denied" about anything. */
+const REFUSED = /Permission denied \(|Host key verification failed|Too many authentication failures/;
+const BUSY = new Set<MachineStage>(["connecting", "installing", "online"]);
+
+export interface MachineEvents {
+  changed(stage: MachineStage, problem?: string): void;
+  /** The core there is ready. `kept`: it has gone on since the last connection. */
+  ready(state: AppState, kept: boolean): unknown;
+  receive(event: string, payload: unknown): unknown;
+  hangs(problem: "silent" | "ending"): Promise<"wait" | "end">;
+}
+
+export interface Tools {
+  /** Without `ask` nobody is asked for anything. */
+  connect(way: Way, line: string, ask?: Vars): Connection;
+  /** Why `ssh` cannot use this key file, if it cannot. */
+  keyProblem(file: string): Promise<string | undefined>;
+  questions: Pick<Questions, "allow">;
+  files: Files;
+  boot(): Boot;
+}
+
+/** One connection from its start to its end. */
+interface Session {
+  connection: Connection;
+  errors: string;
+  /** The machine has said its first line, so the login has worked. */
+  hasSpoken?: boolean;
+  isInstalling?: boolean;
+  /** Its core hangs, and the machine waits for the decision of the user. */
+  isUndecided?: boolean;
+  /** The core there has ended. */
+  isLost?: boolean;
+  onlineSince?: number;
+  wire?: Wire;
+  calls?: Calls;
+  /** The user has ended it, or it is known why nobody should try again. */
+  final?: { stage: MachineStage; problem?: string };
+}
+
+/** A server as the window sees it: installs the core there, joins it and joins it again after a failure. See ADR-0015. */
+export class Machine {
+  stage: MachineStage = "off";
+  problem: string | undefined;
+  private session: Session | undefined;
+  private failures = 0;
+  /** How often in a row the core has ended soon after its start. */
+  private ends = 0;
+  /** A core was there and has not ended as far as this window knows. It may be from before the start of the app. */
+  mayRun = false;
+  private isAsking = false;
+  /** When the user has answered last. */
+  private answered = 0;
+  /** The user has typed a password or a phrase since they have asked for the connection. */
+  private hasTold = false;
+  /** Tells an attempt that the user has given up from the one that counts. */
+  private attempt = 0;
+  private timer: NodeJS.Timeout | undefined;
+  private readonly watchers: (() => void)[] = [];
+
+  constructor(
+    public about: About,
+    private readonly tools: Tools,
+    private readonly events: MachineEvents,
+    private readonly times = TIMES,
+  ) {}
+
+  /** The user asks for it, so `ssh` may ask the user. */
+  connect(): void {
+    if (BUSY.has(this.stage)) return;
+    clearTimeout(this.timer);
+    this.failures = 0;
+    this.ends = 0;
+    this.hasTold = false;
+    this.begin(true);
+  }
+
+  /** The app asks for it by itself, so nobody is asked for anything, and it tries for as long as it takes. */
+  rejoin(): void {
+    if (this.stage !== "off") return;
+    this.mayRun = true;
+    this.failures = 1;
+    this.begin(false);
+  }
+
+  /** The core on the machine goes on. */
+  disconnect(): void {
+    clearTimeout(this.timer);
+    this.attempt++;
+    const { session } = this;
+    if (!session) {
+      this.turn("off");
+      return;
+    }
+    session.final = { stage: "off" };
+    this.leave(session);
+  }
+
+  async call(method: string, args: unknown[]): Promise<Reply> {
+    const reply = (await this.session?.calls?.send("page", method, given(args))) ?? LOST;
+    return reply === LOST ? { ok: false, error: t().machines.notConnected(this.about.name) } : reply;
+  }
+
+  /**
+   * Ends the core there with everything that runs in it. A machine that is only being connected is waited for: its core
+   * may be at work already. One that has been left with a running core is connected once more. Fails if the core has not
+   * ended in this time, which begins again with an answer of the user.
+   */
+  async quit(within: number): Promise<void> {
+    if (this.mayRun && !BUSY.has(this.stage)) {
+      clearTimeout(this.timer);
+      this.begin(false);
+    }
+    if (!BUSY.has(this.stage)) return;
+    let late: NodeJS.Timeout | undefined;
+    const limit = (time: number) => {
+      late = setTimeout(() => {
+        const left = this.isAsking ? within : this.answered + within - Date.now();
+        if (left > 0) limit(left);
+        else this.session?.connection.kill();
+      }, time);
+    };
+    limit(within);
+    while (this.stage !== "online" && BUSY.has(this.stage)) {
+      await new Promise<void>((resolve) => this.watchers.push(resolve));
+    }
+    const { session } = this;
+    const reply = (await session?.calls?.send("core", "quit", [])) ?? LOST;
+    clearTimeout(late);
+    if (reply.ok) this.mayRun = false;
+    if (reply.ok || session?.isLost) return;
+    throw new Error(reply === LOST ? t().machines.notConnected(this.about.name) : reply.error);
+  }
+
+  private turn(stage: MachineStage, problem?: string): void {
+    this.stage = stage;
+    this.problem = problem;
+    this.events.changed(stage, problem);
+    for (const watcher of this.watchers.splice(0)) watcher();
+  }
+
+  private begin(mayAsk: boolean): void {
+    this.attempt++;
+    this.turn("connecting");
+    this.run(mayAsk, this.attempt).catch((error: Error) => this.turn("failed", error.message));
+  }
+
+  private async run(mayAsk: boolean, attempt: number): Promise<void> {
+    const target = targetOf(this.about);
+    if (!target) return this.turn("failed", this.wrongAddress());
+    const problem = target.keyFile === undefined ? undefined : await this.tools.keyProblem(target.keyFile);
+    if (attempt !== this.attempt) return;
+    if (problem) return this.turn("failed", problem);
+    const asked = mayAsk ? await this.tools.questions.allow(this.about.id, () => this.disconnect()) : undefined;
+    if (attempt !== this.attempt) {
+      asked?.stop();
+      return;
+    }
+    const way = { ...target, login: this.about.login };
+    const connection = this.tools.connect(way, bootLine(this.tools.boot()), asked?.vars);
+    const session: Session = { connection, errors: "" };
+    this.session = session;
+    connection.stderr.setEncoding("utf8").on("data", (text) => {
+      session.errors = (session.errors + text).slice(-KEPT_ERRORS);
+    });
+    // The end of the connection tells everything that matters.
+    connection.stdin.on("error", () => undefined);
+    const ended = new Promise<number | null>((resolve) => {
+      connection.once("error", (error) => {
+        session.errors = error.message;
+        resolve(SSH_FAILED);
+      });
+      connection.once("close", resolve);
+    });
+    const hanging = mayAsk ? undefined : setTimeout(() => connection.kill(), this.times.first);
+    this.talk(session, () => clearTimeout(hanging)).catch((error: Error) => {
+      session.final ??= { stage: "failed", problem: error.message };
+      this.leave(session);
+    });
+    const code = await ended;
+    clearTimeout(hanging);
+    asked?.stop();
+    this.hasTold ||= asked?.hasTold() ?? false;
+    this.over(session, code);
+  }
+
+  /** Returns when the relay speaks, or the connection is over. */
+  private async talk(session: Session, spoken: () => void): Promise<void> {
+    const { connection } = session;
+    const isReady = await boot(connection, this.tools.files, {
+      spoken: () => {
+        spoken();
+        session.hasSpoken = true;
+        // What the files of the login shell have complained about is no reason for anything that follows.
+        session.errors = "";
+      },
+      installing: () => {
+        session.isInstalling = true;
+        this.turn("installing");
+      },
+    });
+    if (!isReady) return;
+    const wire = new Wire(Duplex.from({ readable: connection.stdout, writable: connection.stdin }));
+    wire.trust(LONGEST);
+    session.wire = wire;
+    const beat = setInterval(() => {
+      // Before its first words the machine may still be unpacking; `ssh` itself watches the connection meanwhile.
+      if (wire.heard !== undefined && Date.now() - wire.heard > this.times.silence) connection.kill();
+      else wire.send({ beat: true });
+    }, this.times.beat);
+    connection.once("close", () => clearInterval(beat));
+    wire.closed.then(() => this.leave(session));
+    wire.listen((said) => {
+      const parsed = fromMachine.safeParse(said);
+      try {
+        if (parsed.success) return this.take(session, parsed.data);
+      } catch (error) {
+        // Nothing a server says may end the app.
+        console.error(error);
+      }
+      session.final = { stage: "failed", problem: t().machines.notUnderstood };
+      this.leave(session);
+    });
+  }
+
+  private take(session: Session, message: FromMachine): void {
+    if ("reply" in message) session.calls?.answered(message.id, message.reply as Reply);
+    if ("event" in message) this.events.receive(message.event, message.payload);
+    if ("ready" in message) this.join(session, message.ready as Ready);
+    if ("hangs" in message) this.ask(session, message.hangs);
+    if ("failed" in message) session.final = { stage: "failed", problem: message.failed };
+    if ("over" in message) {
+      this.mayRun = false;
+      if (message.over === "taken") session.final = { stage: "taken" };
+      else session.isLost = true;
+    }
+  }
+
+  private join(session: Session, { state, kept }: Ready): void {
+    if (session.wire) session.calls = new Calls(session.wire);
+    session.onlineSince = Date.now();
+    session.errors = "";
+    this.mayRun = true;
+    this.turn("online");
+    this.events.ready(state, kept);
+  }
+
+  /** One question at a time, however often the machine asks. The answer goes to the connection there is by then. */
+  private ask(session: Session, problem: "silent" | "ending"): void {
+    session.isUndecided = true;
+    if (this.isAsking) return;
+    this.isAsking = true;
+    void this.events.hangs(problem).then((decision) => {
+      this.isAsking = false;
+      this.answered = Date.now();
+      const now = this.session;
+      if (!now?.isUndecided) return;
+      now.isUndecided = false;
+      now.wire?.send({ decision });
+    });
+  }
+
+  /** What has been said before still arrives; a connection that does not end is ended. */
+  private leave({ connection, hasSpoken }: Session): void {
+    connection.stdin.end();
+    // `ssh` takes a question without an answer for an empty password, sends it and asks again.
+    if (!hasSpoken) {
+      connection.kill();
+      return;
+    }
+    const timer = setTimeout(() => connection.kill(), LEAVE_MS);
+    connection.once("close", () => clearTimeout(timer));
+  }
+
+  /** The settings take none, but the file with them may hold anything. */
+  private wrongAddress(): string {
+    const read = readAddress(this.about.address);
+    const words = t().servers;
+    return "option" in read ? words.otherOption(read.option) : words.wrong;
+  }
+
+  private over(session: Session, code: number | null): void {
+    if (this.session !== session) return;
+    this.session = undefined;
+    const { onlineSince, errors } = session;
+    if (onlineSince !== undefined && Date.now() - onlineSince > this.times.held) {
+      this.failures = 0;
+      this.ends = 0;
+    }
+    if (session.isLost) this.ends++;
+    const final = session.final ?? this.reasonToStop(session, code);
+    if (final) {
+      this.turn(final.stage, final.problem);
+      return;
+    }
+    const { again } = this.times;
+    const wait = again[Math.min(this.failures, again.length - 1)];
+    this.failures++;
+    this.turn("waiting", errors.trim() || t().machines.connectionLost);
+    this.timer = setTimeout(() => this.begin(false), wait);
+  }
+
+  /** Why another attempt would not help; the user has to change something first. */
+  private reasonToStop(session: Session, code: number | null): Session["final"] {
+    if (!session.calls) return this.whyNever(session, code);
+    return this.ends >= MOST_ENDS ? { stage: "failed", problem: t().machines.coreFails } : undefined;
+  }
+
+  /** The same for a connection that has not come as far as the core. */
+  private whyNever({ hasSpoken, isInstalling, errors }: Session, code: number | null): Session["final"] {
+    const words = t().machines;
+    const said = errors.trim();
+    const { address } = this.about;
+    const host = targetOf(this.about)?.host ?? address;
+    const isFromMachine = code !== null && code !== SSH_FAILED;
+    if (isFromMachine && !hasSpoken) {
+      // Windows answers in a code page of its own.
+      return { stage: "failed", problem: words.noLinux(said.includes("\uFFFD") ? "" : said) };
+    }
+    // What was set up before may also be on such a disk.
+    if (isFromMachine && (isInstalling || code === NOT_RUN)) {
+      return { stage: "failed", problem: words.notInstalled(whyNoSetup(said, code)) };
+    }
+    const isRefused = !hasSpoken && REFUSED.test(said);
+    // Nobody has kept what the user has typed, unless an agent for keys has.
+    if (isRefused && this.hasTold && this.failures > 0) return { stage: "failed", problem: words.askAgain };
+    // With no failure before, it has never worked since the user has asked for it.
+    if (!isRefused && this.failures > 0) return undefined;
+    return { stage: "failed", problem: whyNot(said, host) || words.connectionLost };
+  }
+}

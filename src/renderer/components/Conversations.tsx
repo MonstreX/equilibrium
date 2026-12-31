@@ -1,4 +1,5 @@
 import type { SavedSession } from "@shared/api";
+import { ownProjects } from "@shared/machines";
 import type { SessionView } from "@shared/session-choice";
 import { LONGEST_QUERY } from "@shared/sessions";
 import { t } from "@shared/texts";
@@ -40,7 +41,7 @@ function Filters({ app, wanted, onChange }: FiltersProps) {
         onChange={(event) => onChange({ ...wanted, projectId: event.target.value || undefined })}
       >
         <option value="">{t().past.allProjects}</option>
-        {app.projects.map(({ id, name }) => (
+        {ownProjects(app.projects).map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
           </option>

@@ -5,6 +5,7 @@ import { connectBrowser } from "./browser/store";
 import { connectChats, saveDrafts } from "./chat/store";
 import { connectEdits, keepEdits } from "./files/edits";
 import { connectFiles } from "./files/store";
+import { connectMachines } from "./machines";
 import { bridge, connectState, send } from "./state";
 import { connectBadge } from "./status/badge";
 import { connectFinished } from "./status/finished";
@@ -22,6 +23,7 @@ connectFiles();
 connectEdits();
 connectBrowser();
 connectUpdates();
+connectMachines();
 bridge.on("closing", () => {
   saveDrafts();
   keepEdits();

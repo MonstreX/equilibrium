@@ -1,0 +1,39 @@
+/* Projects on servers: the list in the settings, what stands in place of the tabs, and the questions of `ssh`. */
+.servers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.server__address {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+/* The words of `ssh` hold commands and fingerprints that the user may want to copy. */
+.server-problem,
+.machine-question {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.machine-gone {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  max-inline-size: calc(36 * var(--rem));
+}
+
+.machine-gone__name {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Only holds the fields together, so that all of them can be switched off at once. */
+.form__plain {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

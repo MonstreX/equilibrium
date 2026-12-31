@@ -5,6 +5,7 @@ import { t } from "@shared/texts";
 import type { Tab } from "@shared/types";
 import { useState } from "react";
 import { Icon } from "../icons/Icon";
+import { useGoneServer } from "../machines";
 import { startSorting } from "../sorting";
 import { ask, bridge, send, showError, sortTabs, useView } from "../state";
 import { AccountSign } from "./AccountSign";
@@ -20,6 +21,7 @@ export function TabBar({ projectId }: { projectId: string | null }) {
   const tabs = project ? (app?.tabs.filter((tab) => tab.projectId === projectId && isInBar(tab)) ?? []) : [];
   const activeId = projectId ? app?.activeTabs[projectId] : undefined;
   const active = tabs.find(({ id }) => id === activeId);
+  const isGone = useGoneServer(project) !== undefined;
   return (
     <nav className="tab-bar" aria-label={t().tabs.list}>
       <ul
@@ -45,7 +47,7 @@ export function TabBar({ projectId }: { projectId: string | null }) {
             </li>
           ))}
       </ul>
-      {project && <NewTabMenu project={project} />}
+      {project && !isGone && <NewTabMenu project={project} />}
       <span className="tab-bar__space" />
       {active?.kind === "terminal" && <SplitButtons pane={activePane(app?.tabs ?? [], active)} />}
       {active && <SessionControl tab={activePane(app?.tabs ?? [], active)} />}

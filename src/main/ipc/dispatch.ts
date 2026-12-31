@@ -18,11 +18,21 @@ export type WindowMethod =
   | "clipboardRead"
   | "setBadge"
   | "readyToClose"
+  | MachineMethod
   | UpdateMethod
   | PageMethod;
 /** New versions of the app are put in place by that process: it is there before the core and after it. */
 export type UpdateMethod =
   "updateState" | "checkUpdates" | "loadUpdate" | "cancelUpdate" | "postponeUpdate" | "restartToUpdate";
+/** The connections to servers belong to that process, too (ADR-0015). */
+export type MachineMethod =
+  | "machineStates"
+  | "machineQuestions"
+  | "machineHosts"
+  | "connectMachine"
+  | "disconnectMachine"
+  | "answerMachine"
+  | "pickKeyFile";
 /** The pages of the built-in browser are drawn by that process. */
 export type PageMethod = "browserLayout" | "browserNavigate" | "browserAction" | "browserState";
 export type WindowHandlers = Pick<Handlers, WindowMethod>;

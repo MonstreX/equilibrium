@@ -1,6 +1,6 @@
 import { offeredShells, shellEnv } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
-import { isHost, usualShell } from "@shared/env";
+import { isHost, isServer, usualShell } from "@shared/env";
 import { t } from "@shared/texts";
 import type { AppState, Project, ShellInfo } from "@shared/types";
 import { useEffect, useState } from "react";
@@ -147,20 +147,26 @@ function NewTabItems({ project }: { project: Project }) {
   const app = useView((view) => view.app);
   const found = useShells();
   if (!app) return null;
-  const { id, commands } = project;
+  const { id, commands, env } = project;
   const shells = offeredShells(found ?? [], project);
+  // Agents and the browser do not work on a server yet (ADR-0015).
+  const isAway = isServer(env);
   return (
     <>
       {/* A shell of which nothing is known yet would come into the rows later. */}
       {found && <Recent {...{ app, project, shells }} />}
       <MenuGroup>
-        <MenuItem icon="chat" onSelect={() => useView.setState({ session: { page: "new", projectId: id } })}>
-          {t().newTab.session}
-        </MenuItem>
+        {!isAway && (
+          <MenuItem icon="chat" onSelect={() => useView.setState({ session: { page: "new", projectId: id } })}>
+            {t().newTab.session}
+          </MenuItem>
+        )}
         <TerminalEntry project={project} shells={shells} />
-        <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>
-          {t().browser.name}
-        </MenuItem>
+        {!isAway && (
+          <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>
+            {t().browser.name}
+          </MenuItem>
+        )}
         <MenuItem icon="file" onSelect={() => useView.setState({ findFile: id })}>
           {t().newTab.openFile}
         </MenuItem>

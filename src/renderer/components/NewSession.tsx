@@ -1,3 +1,4 @@
+import { ownProjects } from "@shared/machines";
 import type { SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
@@ -20,7 +21,7 @@ interface Props {
 
 /** Chooses who works in a new session, and whether in a chat or in a terminal. */
 export function NewSession({ app, projectId, onClose }: Props) {
-  const active = app.projects.filter(({ inactive }) => !inactive);
+  const active = ownProjects(app.projects).filter(({ inactive }) => !inactive);
   const [wanted, setWanted] = useState(projectId ?? app.activeProjectId);
   const project = active.find(({ id }) => id === wanted) ?? active[0];
   if (!project) return <p className="remark">{t().project.noneYet}</p>;

@@ -1,0 +1,228 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { join } from "node:path";
+import type { Events } from "@shared/api";
+import { isWindows, serverOf } from "@shared/env";
+import type { Machine as About, MachineQuestion, MachineState } from "@shared/machines";
+import { currentLanguage, t } from "@shared/texts";
+import type { AppState, Project } from "@shared/types";
+import { host } from "../env/host";
+import { configuredHosts, connectSsh, findSsh, keyProblem } from "../env/ssh";
+import type { MachineMethod, Reply, WindowHandlers } from "../ipc/dispatch";
+import { Machine, type Tools } from "./machine";
+import { NodeFiles } from "./node-files";
+import { MachineProjects } from "./projects";
+import { Questions } from "./questions";
+
+/** Longer than a core needs for its ordinary end. */
+const STOP_MS = 35_000;
+
+export interface Place {
+  dataDir: string;
+  /** The archive with the core for a server, see `scripts/machine.ts`. */
+  archive: string;
+  /** `resources/ssh/ask.cjs`. */
+  askScript: string;
+  /** Name of the folder with the state on a machine: the installed app and the one in work must not share it. */
+  data: string;
+  load(url: string): Promise<Response>;
+}
+
+export interface DeskEvents {
+  states(states: MachineState[]): void;
+  questions(questions: MachineQuestion[]): void;
+  /** Something the page has to know, checked. */
+  receive<K extends keyof Events>(event: K, payload: Events[K]): void;
+  /** The tabs of a machine have changed: the state is to be put together anew. */
+  changed(): unknown;
+  /** The way to the own core. */
+  own(method: string, args: unknown[]): Promise<Reply>;
+  tell(machineId: string, projects: Project[]): void;
+  /** The core on the machine with this name hangs. */
+  hangs(problem: "silent" | "ending", machine: string): Promise<"wait" | "end">;
+}
+
+async function sumOf(file: string): Promise<string> {
+  const hash = createHash("sha256");
+  for await (const part of createReadStream(file)) hash.update(part);
+  return hash.digest("hex").slice(0, 24);
+}
+
+const isSameWay = (a: About, b: About): boolean =>
+  a.address === b.address && a.login === b.login && a.keyFile === b.keyFile;
+
+/** All servers of the settings, in the process with the window. */
+export class MachinesDesk {
+  private readonly machines = new Map<string, Machine>();
+  /** Servers that are reached in another way since then, but not joined yet. A core may still run there. */
+  private readonly changed = new Set<string>();
+  private readonly questions: Questions;
+  private readonly nodes: NodeFiles;
+  private asked: MachineQuestion[] = [];
+  private stopsWithApp = false;
+  private hasBegun = false;
+  private listed: About[] = [];
+  private readonly projects: MachineProjects;
+
+  constructor(
+    private readonly place: Place,
+    private readonly events: DeskEvents,
+  ) {
+    this.projects = new MachineProjects({
+      ...{ own: events.own, tell: events.tell, changed: events.changed, receive: events.receive },
+      there: (id, method, args) => {
+        const reply = this.machines.get(id)?.call(method, args);
+        return reply ?? Promise.resolve({ ok: false, error: t().machines.notConnected(this.nameOf(id)) });
+      },
+    });
+    this.nodes = new NodeFiles(join(place.dataDir, "machines"), place.load);
+    this.questions = new Questions(place.askScript, (questions) => {
+      this.asked = questions;
+      events.questions(questions);
+    });
+  }
+
+  /** Takes what the own core says and returns the state for the page, with everything on the machines. */
+  follow(own: AppState): AppState {
+    this.compare(own);
+    if (!this.hasBegun) {
+      this.hasBegun = true;
+      this.begin(own).catch((error: Error) => this.events.receive("problem", { message: error.message }));
+    }
+    return this.projects.follow(own);
+  }
+
+  /** A call of the page for any core. */
+  call(method: string, args: unknown[]): Promise<Reply> {
+    return this.projects.call(method, args);
+  }
+
+  /** The app has started: machines with projects are joined by themselves. */
+  private async begin({ projects, settings }: AppState): Promise<void> {
+    const used = new Set(projects.map(({ env }) => serverOf(env)));
+    const machines = settings.machines.filter(({ id }) => used.has(id));
+    if (machines.length === 0) return;
+    const tools = await this.tools();
+    for (const about of machines) (this.machines.get(about.id) ?? this.add(about, tools)).rejoin();
+  }
+
+  /**
+   * The list in the settings has changed, perhaps. A machine that is not there any more, or is reached in another way, is
+   * left alone, and what its connection still says until its end counts no more.
+   */
+  private compare({ settings }: AppState): void {
+    this.listed = settings.machines;
+    this.stopsWithApp = settings.machinesStop;
+    const listed = new Map(settings.machines.map((one) => [one.id, one]));
+    for (const [id, machine] of this.machines) {
+      const about = listed.get(id);
+      if (about && isSameWay(about, machine.about)) {
+        machine.about = about;
+        continue;
+      }
+      this.machines.delete(id);
+      if (machine.mayRun) this.changed.add(id);
+      this.projects.forget(id);
+      machine.disconnect();
+      this.events.states(this.states());
+    }
+  }
+
+  /** The project is on a server, so no program of this computer reaches its files. */
+  isAway(projectId: string): boolean {
+    return this.projects.isAway(projectId);
+  }
+
+  handlers(): Omit<Pick<WindowHandlers, MachineMethod>, "pickKeyFile"> {
+    return {
+      machineStates: () => this.states(),
+      machineQuestions: () => this.asked,
+      machineHosts: configuredHosts,
+      connectMachine: async (id) => {
+        // The page may have added it a moment ago, and the news of the own core come a little later than its answer.
+        const own = await this.events.own("getState", []);
+        if (own.ok) this.compare(own.value as AppState);
+        const about = this.listed.find((one) => one.id === id);
+        if (!about) return;
+        const tools = await this.tools();
+        // Asked for twice, it is the same machine.
+        (this.machines.get(id) ?? this.add(about, tools)).connect();
+      },
+      disconnectMachine: (id) => this.machines.get(id)?.disconnect(),
+      answerMachine: (questionId, answer) => this.questions.answer(questionId, answer),
+    };
+  }
+
+  /**
+   * The app ends. By the settings the cores on the machines go on or end with it. Returns the names of the machines whose
+   * cores should have ended but could not be reached.
+   */
+  async close(): Promise<string[]> {
+    const machines = [...this.machines.values()];
+    const left: string[] = [];
+    this.questions.refuseAll();
+    if (this.stopsWithApp) {
+      await Promise.all(machines.map((one) => one.quit(STOP_MS).catch(() => left.push(one.about.name))));
+    }
+    // Nobody has asked for the new way yet, and it may lead to another server.
+    if (this.stopsWithApp) {
+      for (const { id, name } of this.listed) if (this.changed.has(id)) left.push(name);
+    }
+    for (const machine of machines) machine.disconnect();
+    this.questions.close();
+    return left;
+  }
+
+  /** Windows ends and waits for nobody: the machines that are connected get the word, but nobody hears an answer. */
+  ending(): void {
+    if (!this.stopsWithApp) return;
+    for (const one of this.machines.values()) {
+      if (one.stage === "online") one.quit(STOP_MS).catch(() => undefined);
+    }
+  }
+
+  private nameOf(id: string): string {
+    return this.listed.find((one) => one.id === id)?.name ?? t().machines.unnamed;
+  }
+
+  private states(): MachineState[] {
+    return [...this.machines.values()].map(({ about, stage, problem }) => ({
+      ...{ id: about.id, stage },
+      ...(problem === undefined ? {} : { problem }),
+    }));
+  }
+
+  private add(about: About, tools: Tools): Machine {
+    const { id } = about;
+    const isCurrent = () => this.machines.get(id) === machine;
+    const machine: Machine = new Machine(about, tools, {
+      changed: (stage) => {
+        if (!isCurrent()) return;
+        if (stage !== "online") this.projects.gone(id);
+        this.events.states(this.states());
+      },
+      ready: (state) => isCurrent() && this.projects.ready(id, state),
+      receive: (event, payload) => isCurrent() && this.projects.receive(id, event, payload),
+      hangs: (problem) => this.events.hangs(problem, machine.about.name),
+    });
+    machine.mayRun = this.changed.delete(id);
+    this.machines.set(id, machine);
+    return machine;
+  }
+
+  private async tools(): Promise<Tools> {
+    const ssh = findSsh();
+    if (!ssh) throw new Error(isWindows(host.env) ? t().machines.noSshWindows : t().machines.noSsh);
+    const { archive, data } = this.place;
+    const build = await sumOf(archive).catch(() => {
+      throw new Error(t().machines.noArchive(archive));
+    });
+    return {
+      connect: (way, line, ask) => connectSsh(ssh, way, line, ask),
+      keyProblem,
+      questions: this.questions,
+      files: { app: archive, node: (cpu) => this.nodes.get(cpu) },
+      boot: () => ({ build, folder: ".equilibrium", data, language: currentLanguage() }),
+    };
+  }
+}

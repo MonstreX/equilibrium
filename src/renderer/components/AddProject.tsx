@@ -1,14 +1,16 @@
 import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { envName } from "../accounts";
 import { useEnvs } from "../envs";
 import { onLinux } from "../host";
-import { bridge, send, showError } from "../state";
+import { connectServer, envOfServer, useOnlineServers } from "../machines";
+import { bridge, send, showError, useSettings } from "../state";
 import { CreateDialog } from "./CreateDialog";
 import { FolderDialog } from "./FolderDialog";
 import { MenuGroup, MenuItem } from "./Menu";
+import { AddServer, WaitForServer } from "./ServerDialogs";
 
 /** On this computer, whose own window for folders is shown. */
 async function addHostFolder(groupId: string | undefined): Promise<void> {
@@ -18,12 +20,41 @@ async function addHostFolder(groupId: string | undefined): Promise<void> {
 
 interface PlacesProps {
   groupId?: string;
-  onWsl(env: EnvId): void;
+  onFolder(env: EnvId): void;
   onCreate(): void;
+  onServer(id: string): void;
+  onAddServer(): void;
 }
 
-/** A new folder, or where that of a project can be: on this computer or in one of the WSL systems. */
-function Places({ groupId, onWsl, onCreate }: PlacesProps) {
+/** The servers of the user; a click on one that is not connected connects it first. */
+function Servers({ onFolder, onServer, onAddServer }: Pick<PlacesProps, "onFolder" | "onServer" | "onAddServer">) {
+  const { machines } = useSettings();
+  const online = useOnlineServers();
+  return (
+    <MenuGroup title={t().servers.list}>
+      {machines.map((machine) => {
+        const { id, name } = machine;
+        const isOnline = online.includes(machine);
+        return (
+          <MenuItem
+            key={id}
+            icon="server"
+            note={isOnline ? undefined : t().servers.stages.off}
+            onSelect={() => (isOnline ? onFolder(envOfServer(id)) : onServer(id))}
+          >
+            {name}
+          </MenuItem>
+        );
+      })}
+      <MenuItem icon="plus" onSelect={onAddServer}>
+        {t().servers.add}
+      </MenuItem>
+    </MenuGroup>
+  );
+}
+
+/** A new folder, or where that of a project can be: on this computer, in one of the WSL systems or on a server. */
+function Places({ groupId, onFolder, onCreate, ...servers }: PlacesProps) {
   const distros = useEnvs().filter((env) => !isHost(env));
   return (
     <>
@@ -40,22 +71,53 @@ function Places({ groupId, onWsl, onCreate }: PlacesProps) {
       {distros.length > 0 && (
         <MenuGroup title="WSL">
           {distros.map((env) => (
-            <MenuItem key={env} icon="linux" onSelect={() => onWsl(env)}>
+            <MenuItem key={env} icon="linux" onSelect={() => onFolder(env)}>
               {envName(env)}
             </MenuItem>
           ))}
         </MenuGroup>
       )}
+      <Servers {...servers} onFolder={onFolder} />
     </>
   );
+}
+
+/** Connects a server of the list, and then goes on to its folders if the user still waits for them. */
+function useWaiting(onReady: (env: EnvId) => void): { start(id: string): void; dialog: ReactNode } {
+  const [waited, setWaited] = useState<string | null>(null);
+  const current = useRef<string | null>(null);
+  const wait = (id: string | null) => {
+    current.current = id;
+    setWaited(id);
+  };
+  const start = (id: string) => {
+    wait(id);
+    connectServer(id).then((isOnline) => {
+      if (!isOnline || current.current !== id) return;
+      wait(null);
+      onReady(envOfServer(id));
+    }, showError);
+  };
+  const dialog = waited && <WaitForServer id={waited} onAgain={() => start(waited)} onClose={() => wait(null)} />;
+  return { start, dialog };
 }
 
 /** The part of a menu that adds a project, and the dialog it opens, which has to stand outside of the menu. */
 export function useAddProject(groupId?: string): { places: ReactNode; dialog: ReactNode } {
   const [folderEnv, setFolderEnv] = useState<EnvId | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [opened, setOpened] = useState<"create" | "server" | null>(null);
+  const waiting = useWaiting(setFolderEnv);
+  const close = () => setOpened(null);
   return {
-    places: <Places groupId={groupId} onWsl={setFolderEnv} onCreate={() => setCreating(true)} />,
+    places: (
+      <Places
+        groupId={groupId}
+        onFolder={setFolderEnv}
+        onCreate={() => setOpened("create")}
+        onServer={waiting.start}
+        onAddServer={() => setOpened("server")}
+      />
+    ),
     dialog: (
       <>
         {folderEnv && (
@@ -66,7 +128,17 @@ export function useAddProject(groupId?: string): { places: ReactNode; dialog: Re
             onClose={() => setFolderEnv(null)}
           />
         )}
-        {creating && <CreateDialog groupId={groupId} onClose={() => setCreating(false)} />}
+        {opened === "create" && <CreateDialog groupId={groupId} onClose={close} />}
+        {opened === "server" && (
+          <AddServer
+            onReady={(env) => {
+              close();
+              setFolderEnv(env);
+            }}
+            onClose={close}
+          />
+        )}
+        {waiting.dialog}
       </>
     ),
   };

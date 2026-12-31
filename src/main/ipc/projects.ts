@@ -152,7 +152,7 @@ function samePath(env: EnvId, a: string, b: string): boolean {
 }
 
 export function activate(store: Store, projectId: string): void {
-  store.project(projectId);
+  if (!store.state.projects.some(({ id }) => id === projectId)) throw new Error(t().common.projectNotFound);
   store.update((state) => {
     state.activeProjectId = projectId;
   });

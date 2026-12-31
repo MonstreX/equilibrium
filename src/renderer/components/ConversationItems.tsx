@@ -1,5 +1,6 @@
 import { aboutAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
+import { ownProjects } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { type FormEvent, useState } from "react";
@@ -23,8 +24,8 @@ export interface ItemsProps {
   onChange(patch: Partial<SavedSession> | null, left?: string[]): void;
 }
 
-/** There is a project that could take the work. */
-export const canHandOver = ({ projects }: AppState): boolean => projects.some(({ inactive }) => !inactive);
+/** There is a project that could take the work; those on servers cannot yet. */
+export const canHandOver = ({ projects }: AppState): boolean => ownProjects(projects).some(({ inactive }) => !inactive);
 
 /** Shows the page on which it is handed over, in the window that has the list. */
 export function askHandOver(one: SavedSession, project: Project | undefined, to?: Worker): void {

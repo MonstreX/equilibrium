@@ -1,4 +1,5 @@
 import type { GroupInput, ProjectGroup } from "./groups";
+import type { MachineQuestion, MachineState } from "./machines";
 import type { NewProject } from "./new-project";
 import type {
   FoundSessions,
@@ -391,6 +392,18 @@ export interface Api {
   setBadge(badge: { picture: string; words: string } | null): void;
   /** The answer to `closing`: everything the user has typed has been given to the app. */
   readyToClose(): void;
+
+  /** Of the servers the app has tried to connect since its start. */
+  machineStates(): MachineState[];
+  machineQuestions(): MachineQuestion[];
+  /** Names from the settings of `ssh`. */
+  machineHosts(): string[];
+  connectMachine(id: string): void;
+  /** What runs on the server goes on. */
+  disconnectMachine(id: string): void;
+  /** `null`: no answer, so the connection is given up. */
+  answerMachine(questionId: string, answer: string | null): void;
+  pickKeyFile(): string | null;
 }
 
 /** Everything the main process tells the window. */
@@ -418,6 +431,9 @@ export interface Events {
   /** What is known about newer versions of the app. */
   update: UpdateState;
   gitChanged: { projectId: string };
+  machines: MachineState[];
+  /** All that wait for an answer now. */
+  machineQuestions: MachineQuestion[];
 }
 
 export type Invoke = <K extends keyof Api>(

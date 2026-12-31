@@ -223,7 +223,7 @@ it("says so once if it does not work, and the agent goes on as before", async ()
 });
 
 it("lets another agent take over, with its account or without any", async () => {
-  store.state.projects = [{ id: "p" } as Project];
+  store.state.projects = [{ id: "p", env: "win" } as Project];
   store.state.accounts = [...accounts, { ...main, id: "cx", provider: "codex", name: "Codex work" }];
   states.t = "idle";
   await switches.handlers().chatSwitch("t", { provider: "codex", accountId: "cx" }, {});
@@ -243,7 +243,7 @@ it("lets another agent take over, with its account or without any", async () => 
 });
 
 it("refuses an agent whose conversation is open in another tab", async () => {
-  store.state.projects = [{ id: "p" } as Project];
+  store.state.projects = [{ id: "p", env: "win" } as Project];
   states.t = "idle";
   Object.assign(chat("t"), { before: [{ provider: "codex", sessionId: "c" }] });
   Object.assign(chat("u"), { provider: "codex", sessionId: "c" });

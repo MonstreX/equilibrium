@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { NO_PROJECT } from "@shared/accounts";
 import { aboutAgent, PROVIDERS, setOwnAgents } from "@shared/agents";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
+import { ownProjects } from "@shared/machines";
 import { withoutZoom } from "@shared/sections";
 import { knownLanguage, setLanguage, t } from "@shared/texts";
 import { translateNames } from "@shared/texts/names";
@@ -210,8 +211,9 @@ export class Store {
     }
   }
 
+  /** One of a server is only in the list: everything in it belongs to the core there. */
   project(id: string) {
-    const project = this.state.projects.find((p) => p.id === id);
+    const project = ownProjects(this.state.projects).find((p) => p.id === id);
     if (!project) throw new Error(t().common.projectNotFound);
     return project;
   }

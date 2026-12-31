@@ -23,6 +23,7 @@ const state = { projects: [], open: true } as unknown as AppState;
 const control = {
   state: () => state,
   setWindow: vi.fn(),
+  followMachine: vi.fn(),
   windowLost: vi.fn(),
   mayEnd: vi.fn(),
   ending: vi.fn(),

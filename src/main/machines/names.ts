@@ -1,0 +1,74 @@
+import { serverOf } from "@shared/env";
+import type { EnvId, Project, SavedCommand, ShellInfo, TerminalTab } from "@shared/types";
+
+/**
+ * A server is `ssh:<id>` for the window and `linux` for its own core (ADR-0015). Only here one becomes the other, field by
+ * field: the text of a program or an agent may hold the same words.
+ */
+
+const THERE = "linux" satisfies EnvId;
+
+export const envHere = (machineId: string): EnvId => `ssh:${machineId}`;
+
+/** The usual shell is named like the environment, the others stand after it. */
+export const shellHere = (machineId: string, shell: string): string =>
+  shell === THERE ? envHere(machineId) : `${envHere(machineId)}/${shell}`;
+
+/** Any other environment stays as it is, and the core on the server refuses it. */
+export const envThere = (machineId: string, env: EnvId): EnvId => (serverOf(env) === machineId ? THERE : env);
+
+export function shellThere(machineId: string, shell: string): string {
+  const env = envHere(machineId);
+  if (shell === env) return THERE;
+  return shell.startsWith(`${env}/`) ? shell.slice(env.length + 1) : shell;
+}
+
+export function projectHere(machineId: string, project: Project): Project {
+  const { recent } = project;
+  return {
+    ...project,
+    env: envHere(machineId),
+    commands: project.commands.map((one) => ({ ...one, shell: shellHere(machineId, one.shell) })),
+    ...(recent && {
+      recent: recent.map((one) => ("shell" in one ? { shell: shellHere(machineId, one.shell) } : one)),
+    }),
+  };
+}
+
+export const terminalHere = (machineId: string, tab: TerminalTab): TerminalTab => ({
+  ...tab,
+  shell: shellHere(machineId, tab.shell),
+});
+
+export const shellInfoHere = (machineId: string, { id, name }: ShellInfo): ShellInfo => ({
+  id: shellHere(machineId, id),
+  name,
+  env: envHere(machineId),
+});
+
+type Named = { env?: EnvId; shell?: string; commands?: SavedCommand[] };
+
+/** What a call names in one of its arguments: a system, a shell, or the commands of a project. */
+function namedThere(machineId: string, one: Named): Named {
+  const { env, shell, commands } = one;
+  return {
+    ...one,
+    ...(env && { env: envThere(machineId, env) }),
+    ...(shell && { shell: shellThere(machineId, shell) }),
+    ...(commands && {
+      commands: commands.map((command) => ({ ...command, shell: shellThere(machineId, command.shell) })),
+    }),
+  };
+}
+
+/** How the arguments of a call name them; every other call has none in it. */
+const NAMING: Record<string, (machineId: string, args: unknown[]) => unknown[]> = {
+  listEnvDirs: (machineId, [env, ...rest]) => [envThere(machineId, env as EnvId), ...rest],
+  addProject: (machineId, [input]) => [namedThere(machineId, input as Named)],
+  createProject: (machineId, [input]) => [namedThere(machineId, input as Named)],
+  updateProject: (machineId, [id, patch]) => [id, namedThere(machineId, patch as Named)],
+  openTerminal: (machineId, [id, options]) => [id, namedThere(machineId, options as Named)],
+};
+
+export const argsThere = (machineId: string, method: string, args: unknown[]): unknown[] =>
+  Object.hasOwn(NAMING, method) ? NAMING[method](machineId, args) : args;

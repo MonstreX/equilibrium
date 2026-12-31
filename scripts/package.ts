@@ -4,23 +4,13 @@
 //   npm run package -- --only-build         only dist/Equilibrium
 //   npm run package -- --shortcuts          makes the shortcuts again, the first installation does it by itself
 import { execFileSync, spawn } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  globSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { isBuiltin } from "node:module";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import { ABOUT, install, runningFrom } from "../src/main/env/installation.ts";
+import { copyLibraries, needed } from "./libraries.ts";
 import { noticesOf } from "./notices.ts";
 import { about, ELECTRON, NAME, ROOT } from "./platform.ts";
 import { linux } from "./platform-linux.ts";
@@ -35,60 +25,6 @@ const NOBODY = "http://127.0.0.1:9/";
 const REMOVE = { recursive: true, force: true, maxRetries: 10, retryDelay: 200 };
 
 const say = (text: string) => console.log(text);
-
-/** The packages the built code asks for by their names. */
-function imported(): string[] {
-  const names = globSync("out/main/**/*.js", { cwd: ROOT }).flatMap((file) => {
-    const text = readFileSync(join(ROOT, file), "utf8");
-    return [...text.matchAll(/(?:\bfrom|\bimport|\bimport\(|\brequire\()\s*"([^"./][^"]*)"/g)].map(
-      ([, name = ""]) => name,
-    );
-  });
-  const packages = names.filter((name) => !isBuiltin(name) && name !== "electron");
-  return [
-    ...new Set(
-      packages.map((name) =>
-        name
-          .split("/")
-          .slice(0, name.startsWith("@") ? 2 : 1)
-          .join("/"),
-      ),
-    ),
-  ];
-}
-
-/** The folder of a package as the code in `from` finds it. */
-function find(name: string, from: string): string | undefined {
-  for (let folder = from; folder.startsWith(ROOT); folder = dirname(folder)) {
-    const place = join(folder, "node_modules", name);
-    if (existsSync(join(place, "package.json"))) return place;
-  }
-  return undefined;
-}
-
-/** The folders of these packages and of all they need. The agents are the ones the user has installed, so theirs stay out. */
-function needed(names: string[]): Set<string> {
-  const found = new Set<string>();
-  const add = (name: string, from: string, isOptional: boolean): void => {
-    if (/claude-agent-sdk-/.test(name)) return;
-    const folder = find(name, from);
-    if (!folder && !isOptional) throw new Error(`${name} is not installed, ${from} needs it`);
-    if (!folder || found.has(folder)) return;
-    found.add(folder);
-    const { dependencies, optionalDependencies, peerDependencies } = JSON.parse(
-      readFileSync(join(folder, "package.json"), "utf8"),
-    );
-    for (const one of Object.keys(dependencies ?? {})) add(one, folder, one in (optionalDependencies ?? {}));
-    for (const one of Object.keys({ ...optionalDependencies, ...peerDependencies })) add(one, folder, true);
-  };
-  for (const name of names) add(name, ROOT, false);
-  return found;
-}
-
-/** Without what is there for other systems, and for those who look for defects in the libraries. */
-const isUseful = (file: string) =>
-  !/\.(?:pdb|map|d\.[cm]?ts)$/.test(file) &&
-  (basename(dirname(file)) !== "prebuilds" || basename(file) === `${process.platform}-${process.arch}`);
 
 /** What the app is built from. An archive of the sources knows nothing of it. */
 function sources(): { commit?: string; changed?: boolean } {
@@ -116,11 +52,7 @@ function assemble(): void {
   platform.brand(program);
   const app = join(BUILD, "resources", "app");
   for (const name of ["out", "resources"]) cpSync(join(ROOT, name), join(app, name), { recursive: true });
-  for (const folder of needed(imported())) {
-    // A package inside of another one is found by itself and copied to its own place.
-    const filter = (file: string) => isUseful(file) && (file === folder || basename(file) !== "node_modules");
-    cpSync(folder, join(app, folder.slice(ROOT.length + 1)), { recursive: true, filter });
-  }
+  copyLibraries(app, (system) => system === `${process.platform}-${process.arch}`);
   const { name, productName, version, main, type } = about;
   writeFileSync(join(app, "package.json"), JSON.stringify({ name, productName, version, main, type }, null, 2));
   writeFileSync(join(BUILD, ABOUT), JSON.stringify({ version, ...sources(), built: new Date().toISOString() }, null, 2));
@@ -210,6 +142,7 @@ say("Building…");
 execFileSync(process.execPath, [join(ROOT, "node_modules", "electron-vite", "bin", "electron-vite.js"), "build"], {
   ...{ cwd: ROOT, stdio: ["ignore", "ignore", "inherit"] },
 });
+execFileSync(process.execPath, [join(ROOT, "scripts", "machine.ts")], { stdio: ["ignore", "ignore", "inherit"] });
 assemble();
 say("Starting it out of sight…");
 await tryOut();

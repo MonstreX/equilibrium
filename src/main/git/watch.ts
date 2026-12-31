@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { isHost } from "@shared/env";
+import { ownProjects } from "@shared/machines";
 import type { Project } from "@shared/types";
 import { hostPath } from "../env/paths";
 import type { Store } from "../store";
@@ -47,7 +48,9 @@ export class GitWatcher {
   /** Reading a file in a WSL system keeps the system running, so only the project in use is looked at there. */
   private projects(): Project[] {
     const { projects, activeProjectId } = this.store.state;
-    return projects.filter(({ id, env, inactive }) => !inactive && (isHost(env) || id === activeProjectId));
+    return ownProjects(projects).filter(
+      ({ id, env, inactive }) => !inactive && (isHost(env) || id === activeProjectId),
+    );
   }
 
   async look(project: Project): Promise<void> {

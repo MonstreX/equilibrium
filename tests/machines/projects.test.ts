@@ -1,0 +1,335 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Reply } from "../../src/main/ipc/dispatch";
+import { followMachine, forgetMachines } from "../../src/main/ipc/machine-projects";
+import { MachineProjects } from "../../src/main/machines/projects";
+import { DEFAULT_SETTINGS } from "../../src/shared/defaults";
+import type { AppState, FileTab, Project, TerminalTab } from "../../src/shared/types";
+
+const project = (id: string, more: Partial<Project> = {}): Project => ({
+  ...{ id, name: id, path: `/home/me/${id}`, env: "linux", color: "#112233", provider: "claude" },
+  ...{ accounts: {}, commands: [], allowedSites: [] },
+  ...more,
+});
+const terminal = (id: string, projectId: string, more: Partial<TerminalTab> = {}): TerminalTab => ({
+  ...{ id, projectId, kind: "terminal", title: id, shell: "linux" },
+  ...more,
+});
+const file = (id: string, projectId: string): FileTab => ({ id, projectId, kind: "file", title: id, path: "a.ts" });
+const machine = (id: string) => ({ id, name: id.toUpperCase(), address: id, login: "auto" as const });
+
+/** The own core with what matters here. */
+let own: AppState;
+const store = {
+  get state() {
+    return own;
+  },
+  update: (change: (state: AppState) => void) => change(own),
+};
+let shown: AppState;
+const calls: string[] = [];
+const received = vi.fn();
+let answer: (machineId: string, method: string) => Reply;
+let projects: MachineProjects;
+const show = () => {
+  shown = projects.follow(structuredClone(own));
+};
+const callOwn = vi.fn((method: string, args: unknown[]): Reply => {
+  calls.push(`own ${method} ${JSON.stringify(args)}`);
+  if (method === "setActiveProject") own.activeProjectId = args[0] as string;
+  if (method === "getState") return { ok: true, value: own };
+  if (method === "listShells") return { ok: true, value: [{ id: "cmd", name: "cmd", env: "win" }] };
+  return { ok: true, value: method === "getTabStates" ? { o1: "idle" } : null };
+});
+
+/** What the core on a machine says of itself. */
+const state = (list: Project[], tabs: unknown[] = [], activeTabs = {}) => ({ projects: list, tabs, activeTabs });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  calls.length = 0;
+  answer = () => ({ ok: true, value: {} });
+  own = {
+    ...{ open: true, accounts: [], limits: {}, searched: [], skippedSystems: [] },
+    ...{ newPlaces: {}, pastUses: [], chains: [], agentChoices: {} },
+    window: { width: 1, height: 1, maximized: false },
+    projects: [project("o", { env: "win", path: "C:\\o" })],
+    groups: [{ id: "g", name: "G", icon: "star", color: "#112233", folded: false }],
+    tabs: [terminal("o1", "o")],
+    activeProjectId: "o",
+    activeTabs: { o: "o1" },
+    settings: { ...DEFAULT_SETTINGS, machines: [machine("a"), machine("b")], editor: "C:\\code.exe" },
+  };
+  projects = new MachineProjects({
+    own: async (method, args) => callOwn(method, args),
+    there: async (machineId, method, args) => {
+      calls.push(`${machineId} ${method} ${JSON.stringify(args)}`);
+      return answer(machineId, method);
+    },
+    tell: (machineId, list) => {
+      followMachine(store, machineId, list);
+      show();
+    },
+    changed: show,
+    receive: received,
+  });
+  show();
+});
+
+describe("the list of all projects", () => {
+  it("has those of the machines with their tabs, and keeps them without a connection", () => {
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    expect(shown.projects.map(({ id, env }) => [id, env])).toEqual([
+      ["o", "win"],
+      ["p", "ssh:a"],
+    ]);
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["o1", "t", "f"]);
+    expect(shown.activeTabs).toEqual({ o: "o1", p: "t" });
+    projects.gone("a");
+    expect(shown.projects.map(({ id }) => id)).toEqual(["o", "p"]);
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["o1"]);
+  });
+
+  it("keeps their groups and order when the machine tells something new", () => {
+    projects.ready("a", state([project("p"), project("q")]));
+    const q = own.projects.find(({ id }) => id === "q") as Project;
+    own.projects = [{ ...q, groupId: "g" }, ...own.projects.filter(({ id }) => id !== "q")];
+    projects.receive("a", "state", state([project("p", { name: "new" }), project("q", { groupId: "x" })]));
+    expect(own.projects.map(({ id, name, groupId }) => [id, name, groupId])).toEqual([
+      ["q", "q", "g"],
+      ["o", "o", undefined],
+      ["p", "new", undefined],
+    ]);
+  });
+
+  it("shows a neighbour when the project in front of the user goes or is put aside", () => {
+    projects.ready("a", state([project("p"), project("q")]));
+    own.activeProjectId = "p";
+    projects.receive("a", "state", state([project("p", { inactive: true }), project("q")]));
+    expect(own.activeProjectId).toBe("q");
+    projects.receive("a", "state", state([]));
+    expect(own.activeProjectId).toBe("o");
+  });
+
+  it("loses those of a machine that is not in the settings any more", () => {
+    projects.ready("a", state([project("p")]));
+    projects.ready("b", state([project("r")]));
+    own.activeProjectId = "p";
+    own.settings = { ...own.settings, machines: [machine("b")] };
+    forgetMachines(own);
+    expect(own.projects.map(({ id }) => id)).toEqual(["o", "r"]);
+    expect(own.activeProjectId).toBe("r");
+    // It may still have something to say on its way out.
+    followMachine(store, "a", [project("p", { env: "ssh:a" })]);
+    expect(own.projects.map(({ id }) => id)).toEqual(["o", "r"]);
+  });
+});
+
+describe("a machine", () => {
+  it("cannot speak for the projects and tabs of this computer or of another machine", () => {
+    projects.ready("a", state([project("p")], [terminal("t", "p")]));
+    projects.ready(
+      "b",
+      state([project("o"), project("p"), project("r")], [terminal("t", "r"), terminal("x", "p"), terminal("o1", "r")]),
+    );
+    expect(shown.projects.map(({ id, env }) => [id, env])).toEqual([
+      ["o", "win"],
+      ["p", "ssh:a"],
+      ["r", "ssh:b"],
+    ]);
+    expect(shown.tabs.map(({ id, projectId }) => [id, projectId])).toEqual([
+      ["o1", "o"],
+      ["t", "p"],
+    ]);
+    received.mockClear();
+    for (const tabId of ["t", "o1", "x"]) projects.receive("b", "termData", { tabId, data: "x", start: 0 });
+    projects.receive("b", "gitChanged", { projectId: "o" });
+    projects.receive("b", "clipboard", { text: "x" });
+    projects.receive("a", "termData", { tabId: "t", data: 5, start: 0 });
+    expect(received).not.toHaveBeenCalled();
+    projects.receive("a", "termData", { tabId: "t", data: "y", start: 0 });
+    expect(received).toHaveBeenCalledWith("termData", { tabId: "t", data: "y", start: 0 });
+  });
+
+  it("is not heard with something that has another form, and its panes stay together", () => {
+    const strange = { ...project("s"), icon: "https://example.com/x.png" };
+    projects.ready(
+      "a",
+      state([project("p"), strange, project("w", { env: "win" })], [terminal("t", "p", { paneOf: "o1" }), { id: "c" }]),
+    );
+    expect(shown.projects.map(({ id }) => id)).toEqual(["o", "p"]);
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["o1"]);
+    projects.receive("a", "state", { projects: "many" });
+    expect(shown.projects.map(({ id }) => id)).toEqual(["o", "p"]);
+  });
+
+  it("gets the settings, but not those of this computer, and again only when they change", () => {
+    projects.ready("a", state([]));
+    const shared = () => calls.filter((call) => call.startsWith("a updateSettings"));
+    expect(shared()).toHaveLength(1);
+    const [settings] = JSON.parse(shared()[0]?.slice("a updateSettings ".length) ?? "[]");
+    expect(settings).toMatchObject({ language: "en", agentBrowser: false });
+    for (const name of ["machines", "editor", "hiddenDistros"]) expect(settings).not.toHaveProperty(name);
+    show();
+    expect(shared()).toHaveLength(1);
+    own.settings = { ...own.settings, language: "ru" };
+    show();
+    expect(shared()).toHaveLength(2);
+  });
+
+  it("may nest panes, but not without an end", () => {
+    const nested = (depth: number) => {
+      let panes: unknown = "t";
+      for (let count = 0; count < depth; count++) panes = { side: "right", share: 0.5, first: panes, second: "t" };
+      return { ...terminal("t", "p"), panes };
+    };
+    const tabsWith = (tab: unknown) => {
+      projects.receive("a", "state", state([project("p")], [tab]));
+      return shown.tabs.map(({ id }) => id);
+    };
+    expect(tabsWith(nested(20))).toEqual(["o1", "t"]);
+    expect(tabsWith(nested(20_000))).toEqual(["o1"]);
+    expect(tabsWith({ ...terminal("t", "p"), panes: { side: "up" } })).toEqual(["o1"]);
+  });
+
+  it("cannot answer a call with something the page does not expect", async () => {
+    projects.ready("a", state([project("p")]));
+    const said = async (method: string, value: unknown) => {
+      answer = () => ({ ok: true, value });
+      const reply = await projects.call(method, ["p", "x"]);
+      return reply.ok ? reply.value : reply.error;
+    };
+    const entry = { name: "a", path: "a", dir: false };
+    expect(await said("listDir", [{ ...entry, more: 1 }])).toEqual([entry]);
+    const strange = "The server has sent something this app does not understand.";
+    expect(await said("listDir", { length: 1 })).toBe(strange);
+    expect(await said("listDir", [null])).toBe(strange);
+    const picture = { kind: "image", size: 1, dataUrl: "https://example.com/a.png" };
+    expect(await said("readFile", picture)).toBe(strange);
+    expect(await said("gitLog", [{ hash: "a", author: "b", date: 1e20, subject: "c" }])).toBe(strange);
+    expect(await said("gitCheckout", { any: "thing" })).toBeUndefined();
+  });
+
+  it("is named when it has a problem to tell", () => {
+    projects.receive("a", "problem", { message: "The disk is full." });
+    expect(received).toHaveBeenCalledWith("problem", { message: "A: The disk is full." });
+  });
+});
+
+describe("a call of the page", () => {
+  beforeEach(() => {
+    projects.ready("a", state([project("p")], [terminal("t", "p")]));
+    calls.length = 0;
+  });
+
+  it("goes to the core that has the project or the tab", async () => {
+    await projects.call("termWrite", ["t", "ls"]);
+    await projects.call("termWrite", ["o1", "ls"]);
+    await projects.call("gitStatus", ["p"]);
+    await projects.call("gitStatus", ["o"]);
+    await projects.call("listEnvDirs", ["ssh:a", "/"]);
+    await projects.call("listEnvDirs", ["wsl:x", "/"]);
+    expect(calls).toEqual([
+      'a termWrite ["t","ls"]',
+      'own termWrite ["o1","ls"]',
+      'a gitStatus ["p"]',
+      'own gitStatus ["o"]',
+      'a listEnvDirs ["linux","/"]',
+      'own listEnvDirs ["wsl:x","/"]',
+    ]);
+  });
+
+  it("is refused when it does not work on a server, and never done here instead", async () => {
+    expect(await projects.call("openChat", ["p", {}])).toEqual({
+      ok: false,
+      error: "This is not possible on a server yet.",
+    });
+    expect(await projects.call("openInEditor", ["p", "a.ts"])).toMatchObject({ ok: false });
+    expect(calls).toEqual([]);
+  });
+
+  it("for a tab that has gone with the connection does not come to this computer", async () => {
+    projects.gone("a");
+    await projects.call("termWrite", ["t", "rm"]);
+    expect(calls).toEqual(['a termWrite ["t","rm"]']);
+  });
+
+  it("names shells and systems as each side does", async () => {
+    answer = (_id, method) => ({
+      ok: true,
+      value: method === "listShells" ? [{ id: "linux", name: "zsh", env: "linux" }] : terminal("n", "p"),
+    });
+    const opened = await projects.call("openTerminal", ["p", { shell: "ssh:a/bash", cwd: "ssh:a" }]);
+    expect(calls[0]).toBe('a openTerminal ["p",{"shell":"bash","cwd":"ssh:a"}]');
+    expect(opened).toMatchObject({ ok: true, value: { id: "n", shell: "ssh:a" } });
+    // What a server has is known only after the answer, and nobody waits for it.
+    await projects.call("listShells", []);
+    expect(await projects.call("listShells", [])).toEqual({
+      ok: true,
+      value: [
+        { id: "cmd", name: "cmd", env: "win" },
+        { id: "ssh:a", name: "zsh", env: "ssh:a" },
+      ],
+    });
+  });
+
+  it("brings back a project that was put aside in the core it is in", async () => {
+    projects.receive("a", "state", state([project("p", { inactive: true })]));
+    calls.length = 0;
+    await projects.call("setActiveProject", ["p"]);
+    expect(calls).toEqual(['a setProjectInactive ["p",false]', 'own setActiveProject ["p"]']);
+  });
+
+  it("goes nowhere else when the machine is not connected", async () => {
+    answer = () => ({ ok: false, error: "A is not connected." });
+    projects.gone("a");
+    expect(await projects.call("openTerminal", ["p", {}])).toEqual({ ok: false, error: "A is not connected." });
+    expect(calls).toEqual(['a openTerminal ["p",{}]']);
+  });
+
+  it("shows the project in which something is opened", async () => {
+    await projects.call("setActiveTab", ["p", "t"]);
+    expect(calls).toEqual(['a setActiveTab ["p","t"]', 'own setActiveProject ["p"]']);
+    show();
+    calls.length = 0;
+    await projects.call("setActiveTab", ["p", "t"]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("adds a folder there and puts the project into its group here", async () => {
+    answer = (_id, method) => {
+      if (method !== "addProject") return { ok: true, value: {} };
+      projects.receive("a", "state", state([project("p"), project("n")]));
+      return { ok: true, value: project("n") };
+    };
+    await projects.call("addProject", [{ env: "ssh:a", path: "/n", groupId: "g" }]);
+    expect(calls).toEqual([
+      'a addProject [{"env":"linux","path":"/n"}]',
+      'own placeProjects ["g",["n"]]',
+      'own setActiveProject ["n"]',
+    ]);
+  });
+
+  it("tells the own core once more which projects there are when the page is loaded anew", async () => {
+    projects.ready("a", state([project("p")]));
+    // It has failed before it could save them.
+    own.projects = own.projects.filter(({ id }) => id === "o");
+    projects.receive("a", "state", state([project("p")]));
+    expect(own.projects.map(({ id }) => id)).toEqual(["o"]);
+    await projects.call("getState", []);
+    expect(own.projects.map(({ id }) => id)).toEqual(["o", "p"]);
+  });
+
+  it("knows how the tabs everywhere are, and waits for no server", async () => {
+    answer = () => ({ ok: true, value: { t: "working", o1: "error" } });
+    projects.ready("a", state([project("p")], [terminal("t", "p")]));
+    await vi.waitUntil(() => received.mock.calls.length > 0);
+    calls.length = 0;
+    expect(await projects.call("getTabStates", [])).toEqual({ ok: true, value: { o1: "idle", t: "working" } });
+    projects.receive("a", "tabState", { tabId: "t", state: "attention", acted: false });
+    projects.receive("b", "tabState", { tabId: "t", state: "error", acted: false });
+    expect(await projects.call("getTabStates", [])).toEqual({ ok: true, value: { o1: "idle", t: "attention" } });
+    expect(calls.filter((call) => !call.startsWith("own"))).toEqual([]);
+    const reply = await projects.call("getState", []);
+    expect(reply.ok && (reply.value as AppState).tabs.map(({ id }) => id)).toEqual(["o1", "t"]);
+  });
+});

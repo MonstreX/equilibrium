@@ -1,4 +1,5 @@
 import type { FileContent } from "@shared/api";
+import { isServer } from "@shared/env";
 import { perLanguage, t } from "@shared/texts";
 import type { FileTab } from "@shared/types";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -8,7 +9,7 @@ import { languageOf } from "../code/language";
 import { numbered } from "../code/lines";
 import { IconButton } from "../components/IconButton";
 import { onLinux } from "../host";
-import { bridge, send, showError, useSettings } from "../state";
+import { bridge, send, showError, useSettings, useView } from "../state";
 import { useFileFacts } from "../status/facts";
 import { useTheme } from "../theme";
 import { Document, isDocument, LookSwitch, useSource } from "./Document";
@@ -126,6 +127,26 @@ function EditButtons({ tab }: { tab: FileTab }) {
   );
 }
 
+/** The programs of this computer do not reach the files of a server. */
+function OutsideButtons({ tab: { projectId, path } }: { tab: FileTab }) {
+  const env = useView(({ app }) => app?.projects.find(({ id }) => id === projectId)?.env);
+  if (env && isServer(env)) return null;
+  return (
+    <>
+      <IconButton
+        icon="external"
+        label={t().files.openInEditor}
+        onClick={() => send("openInEditor", projectId, path)}
+      />
+      <IconButton
+        icon="folder"
+        label={onLinux() ? t().files.revealOnLinux : t().files.reveal}
+        onClick={() => send("revealFile", projectId, path)}
+      />
+    </>
+  );
+}
+
 /** What the user should know about the file besides its text. */
 function noteOf(content: FileContent | null, isStale: boolean, isLost: boolean): string | null {
   if (isLost) return t().files.lost;
@@ -136,7 +157,7 @@ function noteOf(content: FileContent | null, isStale: boolean, isLost: boolean):
 
 /** Shows a file and lets the user change its text. */
 export function FileView({ tab }: { tab: FileTab }) {
-  const { projectId, path } = tab;
+  const { path } = tab;
   const { content, problem } = useContent(tab);
   useFileFacts(content);
   const { canEdit, text, isStale } = useEditing(tab, content);
@@ -158,16 +179,7 @@ export function FileView({ tab }: { tab: FileTab }) {
         {canEdit && !isEdited && !problem && (
           <IconButton icon="edit" label={t().files.edit} onClick={() => openEditor(tab.id, true)} />
         )}
-        <IconButton
-          icon="external"
-          label={t().files.openInEditor}
-          onClick={() => send("openInEditor", projectId, path)}
-        />
-        <IconButton
-          icon="folder"
-          label={onLinux() ? t().files.revealOnLinux : t().files.reveal}
-          onClick={() => send("revealFile", projectId, path)}
-        />
+        <OutsideButtons tab={tab} />
       </header>
       <div className="file-view__frame">
         <div className={`file-view__content${isEdited ? " file-view__content--edited" : ""}`}>

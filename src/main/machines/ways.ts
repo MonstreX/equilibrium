@@ -1,0 +1,221 @@
+import type { CoreHandlers } from "../ipc/dispatch";
+
+export type CoreMethod = keyof CoreHandlers;
+
+/** How the computer is found that a call is for; without any it is this one. */
+export type Way =
+  /** By the project in the first argument. */
+  | "project"
+  /** By the tab in the first argument. */
+  | "tab"
+  /** By the environment in the first argument. */
+  | "env"
+  /** By `env` in the first argument; the group of the project is only known here. */
+  | "input"
+  /** By `projectId` or `env` in the first argument. */
+  | "where"
+  /** By `env` of the conversation in the first argument. */
+  | "session"
+  /** By `env` in the second argument of `lookInto`; the others go on with the same look. */
+  | "look"
+  /** By the project the conversation goes to. */
+  | "handOver"
+  /** By the list the account is in. */
+  | "account"
+  /** By who has asked. */
+  | "request"
+  /** Every computer has its part of the answer. */
+  | "all"
+  /** Only this computer. */
+  | "own";
+
+/** A call without a way does not compile (ADR-0015). */
+export const WAYS: Record<CoreMethod, Way> = {
+  getState: "all",
+  getTabStates: "all",
+  updateSettings: "own",
+  listShells: "all",
+  listEnvs: "all",
+  listEnvDirs: "env",
+
+  addProject: "input",
+  createProject: "input",
+  updateProject: "project",
+  removeProject: "project",
+  placeProjects: "own",
+  addGroup: "own",
+  updateGroup: "own",
+  removeGroup: "own",
+  reorderGroups: "own",
+  setProjectInactive: "project",
+  setActiveProject: "own",
+
+  openTerminal: "project",
+  openCommand: "project",
+  openChat: "project",
+  openBrowser: "project",
+  openFile: "project",
+  openDiff: "project",
+  closeTab: "tab",
+  splitPane: "tab",
+  closePane: "tab",
+  setActivePane: "tab",
+  resizePanes: "tab",
+  setActiveTab: "project",
+  reorderTabs: "project",
+  renameTab: "tab",
+
+  termAttach: "tab",
+  termAck: "tab",
+  termWrite: "tab",
+  termResize: "tab",
+  termSubmit: "tab",
+  termTake: "tab",
+  termComplete: "tab",
+  termHistory: "tab",
+  termPress: "tab",
+  termRestart: "tab",
+  termStop: "tab",
+  termRun: "tab",
+  saveImage: "tab",
+  translatePaths: "tab",
+
+  chatOpen: "tab",
+  chatEarlier: "tab",
+  chatSend: "tab",
+  chatDraft: "tab",
+  chatShelf: "tab",
+  chatCloseTasks: "tab",
+  chatInterrupt: "tab",
+  chatStopWork: "tab",
+  chatAnswer: "tab",
+  chatConfigure: "tab",
+  chatRestart: "tab",
+  chatSwitch: "tab",
+  chatStay: "tab",
+  chatReport: "tab",
+  chatAside: "tab",
+  chatAsideStop: "tab",
+  chatToTerminal: "tab",
+  terminalToChat: "tab",
+
+  listSystems: "all",
+  skipSystem: "own",
+  keptSessions: "all",
+  listSessions: "where",
+  stopListing: "env",
+  readTexts: "where",
+  findTexts: "all",
+  textsSize: "all",
+  clearTexts: "all",
+  goneFolders: "env",
+  renameSession: "session",
+  archiveSession: "session",
+  checkSession: "session",
+  deleteSession: "session",
+  lookInto: "look",
+  lookEarlier: "look",
+  lookAway: "look",
+  handOver: "handOver",
+  stopHandOver: "handOver",
+
+  discoverAccounts: "all",
+  addAccount: "input",
+  updateAccount: "account",
+  removeAccount: "account",
+  openLogin: "env",
+  loginFor: "project",
+  checkLogin: "tab",
+  forgetNext: "tab",
+  checkAgent: "env",
+  agentVersion: "env",
+  refreshLimits: "account",
+  switchAccount: "project",
+  shareAccount: "project",
+
+  listDir: "project",
+  readFile: "project",
+  saveFile: "tab",
+  fileDraft: "tab",
+  readDraft: "tab",
+  searchFiles: "project",
+  existingFiles: "tab",
+  projectPathsFor: "tab",
+  openInEditor: "project",
+
+  gitStatus: "project",
+  gitBranches: "project",
+  gitCheckout: "project",
+  gitLog: "project",
+  gitDiff: "project",
+
+  browserAgents: "all",
+  browserTake: "tab",
+  answerSite: "request",
+};
+
+const THERE = [
+  "listEnvDirs",
+  "addProject",
+  "createProject",
+  "updateProject",
+  "removeProject",
+  "setProjectInactive",
+  "openTerminal",
+  "openCommand",
+  "openFile",
+  "openDiff",
+  "closeTab",
+  "splitPane",
+  "closePane",
+  "setActivePane",
+  "resizePanes",
+  "setActiveTab",
+  "reorderTabs",
+  "renameTab",
+  "termAttach",
+  "termAck",
+  "termWrite",
+  "termResize",
+  "termSubmit",
+  "termTake",
+  "termComplete",
+  "termHistory",
+  "termPress",
+  "termRestart",
+  "termStop",
+  "termRun",
+  "saveImage",
+  "listDir",
+  "readFile",
+  "saveFile",
+  "fileDraft",
+  "readDraft",
+  "searchFiles",
+  "existingFiles",
+  "projectPathsFor",
+  "gitStatus",
+  "gitBranches",
+  "gitCheckout",
+  "gitLog",
+  "gitDiff",
+] as const satisfies readonly CoreMethod[];
+export type ThereMethod = (typeof THERE)[number];
+
+/** What works on a server so far. Everything else is refused there with a word that says so, and never done here instead. */
+export const ON_SERVER: ReadonlySet<CoreMethod> = new Set<CoreMethod>(THERE);
+export const worksThere = (method: CoreMethod): method is ThereMethod => ON_SERVER.has(method);
+
+/** They need a program or a file of this computer, so they will never work there. */
+export const NEVER_ON_SERVER: ReadonlySet<CoreMethod> = new Set<CoreMethod>(["openInEditor", "translatePaths"]);
+
+/** A core shows the project of these. It is the one of this computer that knows which project is in front. */
+export const SHOWING: ReadonlySet<CoreMethod> = new Set<CoreMethod>([
+  "openTerminal",
+  "openCommand",
+  "openChat",
+  "openBrowser",
+  "openFile",
+  "openDiff",
+  "setActiveTab",
+]);

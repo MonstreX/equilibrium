@@ -1,4 +1,4 @@
-import { isHost, isWindows, pathsOf } from "./env";
+import { isHost, isServer, isWindows, pathsOf } from "./env";
 import type { AppState, EnvId } from "./types";
 
 /** A project whose folder is not there yet. */
@@ -20,7 +20,7 @@ const DEVICE = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i;
 export function isFolderName(env: EnvId, name: string): boolean {
   if (name !== name.trim() || !/^(?!\.\.?$)[^/\\\p{Cc}]{1,200}$/u.test(name)) return false;
   // The app reaches the files of WSL through Windows, so they follow its rules, too.
-  if (isHost(env) && !isWindows(env)) return true;
+  if (isServer(env) || (isHost(env) && !isWindows(env))) return true;
   return !/[<>:"|?*]|\.$/.test(name) && !DEVICE.test(name);
 }
 

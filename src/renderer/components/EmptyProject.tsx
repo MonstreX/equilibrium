@@ -1,4 +1,5 @@
 import type { SavedSession } from "@shared/api";
+import { isServer } from "@shared/env";
 import { perLanguage, t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { chosenWay } from "../choices";
@@ -60,7 +61,9 @@ const CommandsLabel = () => (
 
 /** A project without tabs offers what the menu "+" has, and its last conversations. */
 export function EmptyProject({ app, project }: Props) {
-  const { id, commands } = project;
+  const { id, commands, env } = project;
+  // Agents and the browser do not work on a server yet (ADR-0015).
+  const isAway = isServer(env);
   const { session, terminal, openFile } = t().newTab;
   const entries: { icon: IconName; text: string; onClick(): void }[] = [
     { icon: "chat", text: session, onClick: () => useView.setState({ session: { page: "new", projectId: id } }) },
@@ -71,12 +74,14 @@ export function EmptyProject({ app, project }: Props) {
   return (
     <div className="empty-project">
       <div className="empty-project__entries">
-        {entries.map(({ icon, text, onClick }) => (
-          <button key={icon} type="button" className="button empty-project__entry" onClick={onClick}>
-            <Icon name={icon} />
-            {text}
-          </button>
-        ))}
+        {entries
+          .filter(({ icon }) => !isAway || (icon !== "chat" && icon !== "globe"))
+          .map(({ icon, text, onClick }) => (
+            <button key={icon} type="button" className="button empty-project__entry" onClick={onClick}>
+              <Icon name={icon} />
+              {text}
+            </button>
+          ))}
         {commands.length > 0 && (
           <Menu label={t().newTab.commands} className="button empty-project__entry" icon={<CommandsLabel />}>
             <MenuGroup>
@@ -89,7 +94,7 @@ export function EmptyProject({ app, project }: Props) {
           </Menu>
         )}
       </div>
-      <LastSessions app={app} project={project} />
+      {!isAway && <LastSessions app={app} project={project} />}
     </div>
   );
 }

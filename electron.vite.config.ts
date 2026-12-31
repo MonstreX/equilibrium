@@ -31,6 +31,8 @@ export default defineConfig({
           index: resolve(import.meta.dirname, "src/main/index.ts"),
           // A program of its own, see ADR-0003.
           core: resolve(import.meta.dirname, "src/main/core.ts"),
+          // Joins the core on a server with the window, see ADR-0015.
+          relay: resolve(import.meta.dirname, "src/main/relay.ts"),
           // A thread of the core, see ADR-0008.
           "text-worker": resolve(import.meta.dirname, "src/main/agents/text-worker.ts"),
           // Puts a new version in place after the end of the app, see ADR-0013.

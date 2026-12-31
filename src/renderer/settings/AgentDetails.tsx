@@ -1,4 +1,5 @@
 import { aboutAgent, allAgents, type ProviderId } from "@shared/agents";
+import { ownProjects } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState, EnvId } from "@shared/types";
 import { envName } from "../accounts";
@@ -14,7 +15,7 @@ export const systemsOf = ({ accounts, projects }: AppState, provider: ProviderId
   ...new Set([
     bridge.host,
     ...accounts.filter((account) => account.provider === provider).map(({ env }) => env),
-    ...projects.map(({ env }) => env),
+    ...ownProjects(projects).map(({ env }) => env),
   ]),
 ];
 

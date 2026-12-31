@@ -1,4 +1,4 @@
-import { isHost } from "@shared/env";
+import { isHost, isServer } from "@shared/env";
 import { activePane } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
@@ -7,6 +7,7 @@ import { envName } from "../accounts";
 import { unsavedIn } from "../files/edits";
 import { Icon } from "../icons/Icon";
 import { putAside } from "../inactive";
+import { useGoneServer } from "../machines";
 import { splitPath } from "../paths";
 import { ask, send, showError, useView } from "../state";
 import { CommandsDialog } from "./CommandsDialog";
@@ -23,6 +24,25 @@ interface Props {
   active: boolean;
 }
 
+/** The folder, and before it the server it is on. */
+function Place({ project: { env, path }, isGone }: { project: Project; isGone: boolean }) {
+  const [start, end] = splitPath(path);
+  return (
+    <span className="project__place">
+      {isServer(env) && (
+        <span className="project__machine" title={isGone ? t().servers.gone : undefined}>
+          <Icon name="server" />
+          <span className="project__machine-name">{envName(env)}</span>
+        </span>
+      )}
+      <span className="project__path">
+        <span className="project__path-start">{start}</span>
+        <span className="project__path-end">{end}</span>
+      </span>
+    </span>
+  );
+}
+
 /** The card of a project: what it is and how much its active tab has used. The tabs are only in the bar. */
 export function ProjectCard({ project, active }: Props) {
   const shown = useView(({ app }) => {
@@ -33,7 +53,7 @@ export function ProjectCard({ project, active }: Props) {
   const [commanding, setCommanding] = useState(false);
   const [grouping, setGrouping] = useState(false);
   const { id, name, path, env } = project;
-  const [pathStart, pathEnd] = splitPath(path);
+  const gone = useGoneServer(project);
   const switching = useView((view) => view.switching.includes(id));
   const menu = useRef<HTMLDivElement>(null);
 
@@ -49,7 +69,11 @@ export function ProjectCard({ project, active }: Props) {
   };
 
   return (
-    <li className={`project${active ? " project--active" : ""}`} data-sort-id={id} data-row="">
+    <li
+      className={`project${active ? " project--active" : ""}${gone ? " project--gone" : ""}`}
+      data-sort-id={id}
+      data-row=""
+    >
       <div className="project__header">
         <button
           type="button"
@@ -67,34 +91,43 @@ export function ProjectCard({ project, active }: Props) {
           </span>
           <span className="project__titles">
             <span className="project__name">{name}</span>
-            <span className="project__path">
-              <span className="project__path-start">{pathStart}</span>
-              <span className="project__path-end">{pathEnd}</span>
-            </span>
+            <Place project={project} isGone={gone !== undefined} />
           </span>
           {switching && <span className="project__note">{t().project.switching}</span>}
           {!switching && shown && <TabUsage tab={shown} look="row" />}
         </button>
         <Menu label={t().project.actions(name)} icon={<Icon name="more" />} listRef={menu}>
-          <MenuGroup>
-            <MenuItem icon="edit" onSelect={() => setEditing(true)}>
-              {t().project.looks}
-            </MenuItem>
-            <MenuItem icon="command" onSelect={() => setCommanding(true)}>
-              {t().project.commands}
-            </MenuItem>
-          </MenuGroup>
+          {/* Only the core on the server can change it. */}
+          {gone && (
+            <MenuGroup>
+              <MenuItem icon="server" onSelect={() => send("connectMachine", gone)}>
+                {t().servers.connect}
+              </MenuItem>
+            </MenuGroup>
+          )}
+          {!gone && (
+            <MenuGroup>
+              <MenuItem icon="edit" onSelect={() => setEditing(true)}>
+                {t().project.looks}
+              </MenuItem>
+              <MenuItem icon="command" onSelect={() => setCommanding(true)}>
+                {t().project.commands}
+              </MenuItem>
+            </MenuGroup>
+          )}
           <MenuGroup>
             <GroupItems project={project} onNew={() => setGrouping(true)} />
           </MenuGroup>
-          <MenuGroup>
-            <MenuItem icon="archive" onSelect={() => putAside(project).catch(showError)}>
-              {t().project.makeInactive}
-            </MenuItem>
-            <MenuItem icon="trash" onSelect={() => void remove()}>
-              {t().project.remove}
-            </MenuItem>
-          </MenuGroup>
+          {!gone && (
+            <MenuGroup>
+              <MenuItem icon="archive" onSelect={() => putAside(project).catch(showError)}>
+                {t().project.makeInactive}
+              </MenuItem>
+              <MenuItem icon="trash" onSelect={() => void remove()}>
+                {t().project.remove}
+              </MenuItem>
+            </MenuGroup>
+          )}
         </Menu>
       </div>
       {commanding && <CommandsDialog projectId={id} onClose={() => setCommanding(false)} />}

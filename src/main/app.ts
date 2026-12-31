@@ -17,6 +17,7 @@ import { wasShown } from "./first-show";
 import { connect, sender, windowHandlers } from "./ipc/connect";
 import { speakAsBefore } from "./language";
 import { takeLoginVariables } from "./login";
+import { type Place as MachinePlace, MachinesDesk } from "./machines/desk";
 import { Notices } from "./notices";
 import { PagesDesk } from "./pages/desk";
 import { SlowLog } from "./slow";
@@ -41,13 +42,14 @@ function applySettings({ settings }: AppState): void {
   if (nativeTheme.themeSource !== source) nativeTheme.themeSource = source;
 }
 
-/** Only the user can decide about the work in a core that hangs. */
-async function askAboutCore(problem: "silent" | "ending"): Promise<"wait" | "end"> {
+/** Only the user can decide about the work in a core that hangs. `server`: its name, if the core is not the own one. */
+async function askAboutCore(problem: "silent" | "ending", server?: string): Promise<"wait" | "end"> {
   await app.whenReady();
+  const { coreSilent, coreStays } = server === undefined ? t().app : t().machines.core(server);
   const { response } = await dialog.showMessageBox({
     type: "warning",
     title: APP_NAME,
-    message: problem === "silent" ? t().app.coreSilent : t().app.coreStays,
+    message: problem === "silent" ? coreSilent : coreStays,
     detail: t().app.coreHangs,
     buttons: [t().app.waitMore, t().app.endByForce],
   });
@@ -73,8 +75,11 @@ export class App {
       this.send("settingsKey", null);
     },
   });
-  /** As the core has told it last. */
+  private readonly machines: MachinesDesk;
+  /** As the core has told it last, together with the tabs of the servers. */
   private state: AppState | undefined;
+  /** The same without the servers. */
+  private own: AppState | undefined;
   /** The last notification of every tab: one that is forgotten would not answer a click. */
   private readonly shown = new Map<string, Notification>();
   private readonly oneSound = new OneSound();
@@ -90,9 +95,18 @@ export class App {
   /** The end is only for a new version of the app. */
   private comesBack = false;
 
-  constructor(place: Place) {
+  constructor(place: Place, machines: MachinePlace) {
     this.dataDir = place.dataDir;
     speakAsBefore(place.dataDir);
+    this.machines = new MachinesDesk(machines, {
+      states: (states) => this.send("machines", states),
+      questions: (questions) => this.send("machineQuestions", questions),
+      receive: (event, payload) => this.receive(event, payload),
+      changed: () => this.own && this.showState(this.own),
+      own: (method, args) => this.background.call(method, args),
+      tell: (machineId, projects) => this.background.tell("followMachine", machineId, projects),
+      hangs: askAboutCore,
+    });
     this.slow = new SlowLog(join(place.dataDir, "app.log"));
     this.updates = updaterOf(place.dataDir, (state) => this.send("update", state));
     this.background = new Background(place, {
@@ -101,13 +115,11 @@ export class App {
         if (event === "browserCancel") return this.pages.cancel((payload as { id: string }).id);
         if (event === "browserAgents") this.pages.drivenNow((payload as Events["browserAgents"]).driven);
         if (event === "browserRelease") return this.pages.release((payload as { tabId: string }).tabId);
-        if (event === "state") this.follow(payload as AppState);
-        if (event === "tabState") this.tabChanged(payload as Events["tabState"]);
-        if (event === "problem") this.notices.tell((payload as { message: string }).message);
-        else this.send(event as keyof Events, payload as never);
+        if (event === "state") return this.showState(payload as AppState);
+        this.receive(event as keyof Events, payload as never);
       },
       lost: () => this.coreLost(),
-      hangs: askAboutCore,
+      hangs: (problem) => askAboutCore(problem),
     });
   }
 
@@ -117,13 +129,27 @@ export class App {
     return this.background.start();
   }
 
-  private follow(state: AppState): void {
+  /** What a core tells the page, the own one or that of a server. */
+  private receive<K extends keyof Events>(event: K, payload: Events[K]): void {
+    if (event === "tabState") this.tabChanged(payload as Events["tabState"]);
+    if (event === "problem") this.notices.tell((payload as Events["problem"]).message);
+    else this.send(event, payload);
+  }
+
+  private showState(own: AppState): void {
+    this.send("state", this.follow(own));
+  }
+
+  private follow(own: AppState): AppState {
+    this.own = own;
+    const state = this.machines.follow(own);
     applySettings(state);
     this.state = state;
     colourTitleBar(this.window, state);
     this.pages.follow(state);
     this.oneSound.follow(state, Date.now());
     this.updates.follow(state.settings.updateCheck);
+    return state;
   }
 
   /** The user sees it in the window while working there. */
@@ -151,7 +177,7 @@ export class App {
       this.focus();
       // The focus may have been in a page of the browser, and the tab with the agent takes its place.
       this.window?.webContents.focus();
-      void this.background.call("setActiveTab", [tab.projectId, tab.id]);
+      void this.machines.call("setActiveTab", [tab.projectId, tab.id]);
     });
     notification.show();
   }
@@ -162,10 +188,14 @@ export class App {
       {
         ...windowHandlers(
           () => this.window,
-          (projectId, path) => this.background.placeOnDisk(projectId, path),
+          async (projectId, path) => {
+            if (this.machines.isAway(projectId)) throw new Error(t().machines.notHere);
+            return this.background.placeOnDisk(projectId, path);
+          },
           () => this.pageReady(),
         ),
         ...this.pages.handlers(),
+        ...this.machines.handlers(),
         setBadge: (badge) => this.taskbar.setBadge(badge),
         ...updateHandlers(this.updates, () => {
           this.comesBack = true;
@@ -180,7 +210,7 @@ export class App {
           if (problem) throw new Error(problem);
         },
       },
-      (method, args) => this.slow.watch(method, this.background.call(method, args)),
+      (method, args) => this.slow.watch(method, this.machines.call(method, args)),
       () => this.window,
     );
     this.window = openWindow(state, {
@@ -203,6 +233,7 @@ export class App {
         // Linux does not ask beforehand.
         this.windowsEnds = Date.now() + END_REFUSED_MS;
         this.background.tell("ending");
+        this.machines.ending();
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LAST_WORDS_MS);
       },
     });
@@ -239,8 +270,13 @@ export class App {
         again = true;
       });
       this.lastWords()
-        .then(() => this.background.quit())
-        .catch((error: Error) => dialog.showErrorBox(t().app.closedWithError, error.message))
+        // Neither end may cut the other one off.
+        .then(() => Promise.allSettled([this.background.quit(), this.closeMachines()]))
+        .then((ends) => {
+          for (const end of ends) {
+            if (end.status === "rejected") dialog.showErrorBox(t().app.closedWithError, (end.reason as Error).message);
+          }
+        })
         .then(() => this.finishUpdate(again || this.comesBack))
         .finally(() => {
           stopped = true;
@@ -249,6 +285,11 @@ export class App {
         });
     });
     app.on("window-all-closed", () => app.quit());
+  }
+
+  private async closeMachines(): Promise<void> {
+    const left = await this.machines.close();
+    if (left.length > 0) dialog.showErrorBox(APP_NAME, t().machines.notStopped(left.join(", ")));
   }
 
   /** A new version that is ready gets into its place now. `starts`: the app comes back after its end. */

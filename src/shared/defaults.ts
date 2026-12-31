@@ -157,6 +157,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hiddenDistros: [],
   agentsOff: [],
   ownAgents: [],
+  machines: [],
+  machinesStop: false,
   commandField: true,
   confirmClose: "always",
   copyOnSelect: true,

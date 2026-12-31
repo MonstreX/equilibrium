@@ -1,5 +1,5 @@
 import { FIRST_AGENT, usualAgent } from "./agents";
-import { isHost, LINUX_SHELLS, usualShell } from "./env";
+import { isHost, isServer, LINUX_SHELLS, usualShell } from "./env";
 import type { Account, AppState, ChatTab, EnvId, Project, ProviderId, ShellInfo, Tab, TerminalTab } from "./types";
 
 type Known = Pick<AppState, "accounts" | "projects">;
@@ -7,17 +7,24 @@ type Known = Pick<AppState, "accounts" | "projects">;
 /** Stands in a tab with a login that was opened in the settings. It is in no list of tabs and ends with the app. */
 export const NO_PROJECT = "";
 
-/** The shells of WSL are named like their environment, and so is the usual one of Linux. Any other name is of Windows. */
+/**
+ * The shells of WSL are named like their environment, and so is the usual one of Linux. On a server the others stand after
+ * its environment: `ssh:<id>/zsh`. Any other name is of Windows.
+ */
 export function shellEnv(shell: string): EnvId {
+  if (shell.startsWith("ssh:")) return shell.replace(/\/.*/, "") as EnvId;
   if (shell.startsWith("wsl:")) return shell as EnvId;
   return shell === usualShell("linux") || LINUX_SHELLS.includes(shell) ? "linux" : "win";
 }
 
 /**
- * The shells to choose from in a project. cmd does not work in a folder of WSL: for Windows it lies in the network.
+ * The shells to choose from in a project: those of the computer it is on. cmd does not work in a folder of WSL: for
+ * Windows it lies in the network.
  */
 export function offeredShells(shells: ShellInfo[], { env }: Pick<Project, "env">): ShellInfo[] {
-  return isHost(env) ? shells : shells.filter(({ id }) => id !== "cmd");
+  if (isServer(env)) return shells.filter((shell) => shell.env === env);
+  const own = shells.filter((shell) => !isServer(shell.env));
+  return isHost(env) ? own : own.filter(({ id }) => id !== "cmd");
 }
 
 /** The agent that works in a tab, also one the user has typed into a shell. */

@@ -7,7 +7,7 @@ export type { ChatImage, ChatItem, ChatQuestion } from "./items";
 export type { Language, NewChat, Settings, Theme, ThemeColors } from "./settings";
 
 /** What it means is asked in `env.ts`. */
-export type EnvId = "win" | "linux" | `wsl:${string}`;
+export type EnvId = "win" | "linux" | `wsl:${string}` | `ssh:${string}`;
 export type { ProviderId };
 
 export interface SavedCommand {
@@ -228,6 +228,8 @@ export interface AppState {
   chains: Chain[];
   /** What the agents have told last of their choices, so that there is a choice also while none of them runs. */
   agentChoices: Partial<Record<ProviderId, AgentChoices>>;
+  /** Only for the page: servers with projects that are not connected, so their tabs are missing here but not closed. */
+  away?: string[];
 }
 
 export interface ShellInfo {

@@ -153,7 +153,7 @@ async function stopAll({ accounts, agents, terminals, chats }: Parts): Promise<v
   await Promise.all([terminals.stopAll(), chats.closeAll()]);
 }
 
-/** `restMs`: how long a core without an app stays after its last work; only tests give it. */
+/** `restMs`: how long a core without an app stays after its last work; the relay on a server and tests give it. */
 async function start(dataDir: string, scripts: string, restMs?: number): Promise<void> {
   const server = new Server(dataDir, await buildOf(import.meta.filename, scripts));
   // Before the state is read: only one core may work with it.

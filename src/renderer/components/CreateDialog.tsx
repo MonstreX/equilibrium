@@ -5,6 +5,7 @@ import type { EnvId } from "@shared/types";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { envName } from "../accounts";
 import { useEnvs } from "../envs";
+import { envOfServer, useOnlineServers } from "../machines";
 import { bridge, showError, useView } from "../state";
 import { Modal } from "./Dialogs";
 import { FolderDialog } from "./FolderDialog";
@@ -64,7 +65,8 @@ interface Props {
 
 /** Makes the folder of a new project and opens it. */
 export function CreateDialog({ groupId, onClose }: Props) {
-  const envs = useEnvs();
+  const servers = useOnlineServers().map(({ id }) => envOfServer(id));
+  const envs = [...useEnvs(), ...servers];
   const note = useId();
   const [env, setEnv] = useState<EnvId>(bridge.host);
   const [place, setPlace] = usePlace(env);

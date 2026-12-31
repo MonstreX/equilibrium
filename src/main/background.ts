@@ -39,6 +39,8 @@ export interface Place {
   script: string;
   /** The scripts from `resources/shell`. */
   scripts: string;
+  /** How long the core stays without an app after its last work; without it as long as `Idle` says. */
+  restMs?: number;
 }
 
 export interface BackgroundEvents {
@@ -101,7 +103,13 @@ export class Background {
   }
 
   call(method: string, args: unknown[]): Promise<Reply> {
-    return this.link?.call(method, args) ?? Promise.resolve({ ok: false, error: t().background.notRunning });
+    return this.pass("page", method, args);
+  }
+
+  /** Also for the relay on a server, which passes on what the window there asks of the core itself. */
+  pass(to: "page" | "core", method: string, args: unknown[]): Promise<Reply> {
+    const reply = to === "page" ? this.link?.call(method, args) : this.link?.pass(to, method, args);
+    return reply ?? Promise.resolve({ ok: false, error: t().background.notRunning });
   }
 
   /** Says something that needs no answer; without a core there is nobody to say it to. */
@@ -175,9 +183,9 @@ export class Background {
   }
 
   private async launch(build: string): Promise<Link> {
-    const { dataDir, script, scripts } = this.place;
+    const { dataDir, script, scripts, restMs } = this.place;
     const log = join(dataDir, "core.log");
-    const child = spawnDetached(script, [dataDir, scripts], log);
+    const child = spawnDetached(script, [dataDir, scripts, ...(restMs ? [String(restMs)] : [])], log);
     const failure = failureOf(child);
     const end = Date.now() + START_MS;
     while (Date.now() < end) {

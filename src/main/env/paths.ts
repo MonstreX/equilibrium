@@ -1,6 +1,7 @@
 import { posix, win32 } from "node:path";
-import { distroOf, inOneCase, isWindows, pathsOf } from "@shared/env";
+import { distroOf, inOneCase, isServer, isWindows, pathsOf } from "@shared/env";
 import { powershellQuote } from "@shared/quote";
+import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 
 const rulesOf = (env: EnvId) => (isWindows(env) ? win32 : posix);
@@ -21,8 +22,9 @@ export function wslToWindows(distro: string, path: string): string {
   return `\\\\wsl.localhost\\${distro}${path.replaceAll("/", "\\")}`;
 }
 
-/** Path native to `env` → path the main process can use with `fs`. */
+/** Path native to `env` → path the main process can use with `fs`. On a server there is none, and here may be the same one. */
 export function hostPath(env: EnvId, path: string): string {
+  if (isServer(env)) throw new Error(t().machines.wrongComputer);
   const distro = distroOf(env);
   return distro ? wslToWindows(distro, path) : path;
 }

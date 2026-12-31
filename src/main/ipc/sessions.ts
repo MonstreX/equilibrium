@@ -2,6 +2,7 @@ import { isOpenIn } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { FoundSessions, SavedSession, SessionRef, SystemInfo } from "@shared/api";
 import { distroOf, isHost } from "@shared/env";
+import { ownProjects } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { EnvId, Project, ProviderId } from "@shared/types";
 import type { KeptSession } from "../chat/agent";
@@ -74,7 +75,7 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
       const where = { env, provider, path: project?.path, place };
       const { sessions, isWhole } = await listed.read(where, keeper, signal);
       if (isWhole && !project) await forget(texts.keep(env, provider, sessions));
-      const projectOf = project ? () => project : await projectFinder(store.state.projects, env);
+      const projectOf = project ? () => project : await projectFinder(ownProjects(store.state.projects), env);
       return { sessions: sessions.map((one) => withProject(one, projectOf(one))), isWhole };
     });
   const isHidden = (env: EnvId) => store.state.settings.hiddenDistros.includes(distroOf(env) ?? "");
@@ -106,7 +107,7 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
       const lists = listed.all().filter(({ env }) => !isHidden(env));
       return Promise.all(
         lists.map(async ({ env, provider, at, sessions }) => {
-          const projectOf = await projectFinder(store.state.projects, env, true);
+          const projectOf = await projectFinder(ownProjects(store.state.projects), env, true);
           const shown = sessions.map((one) => ({ ...withProject(one, projectOf(one)), isOld: true }));
           return { env, provider, at, sessions: shown };
         }),

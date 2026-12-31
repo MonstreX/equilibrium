@@ -12,6 +12,7 @@ import {
 import { aboutAgent, agentsOn, agentsWithAccounts, usualAgent } from "@shared/agents";
 import type { SwitchResult } from "@shared/api";
 import { isHost, usualShell } from "@shared/env";
+import { ownProjects } from "@shared/machines";
 import type { AfterLogin, LoginResult } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, ChatTab, EnvId, Project, ProviderId, Tab, TabState, TerminalTab } from "@shared/types";
@@ -63,7 +64,7 @@ export class AccountDesk {
 
   /** Finds the user's profiles if none are known yet, and brings the limits up to date. */
   async start(): Promise<void> {
-    const { projects } = this.store.state;
+    const projects = ownProjects(this.store.state.projects);
     await discoverOnce(this.store, host.env);
     // This version may look for more than the one the projects were added with. A system that does not answer now is
     // asked again at the next start, and one that is stopped is not started for this.

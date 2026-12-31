@@ -1,4 +1,4 @@
-import type { Socket } from "node:net";
+import type { Duplex } from "node:stream";
 
 /** Nobody has a reason to say more than this before both sides know each other. */
 const STRANGER_LIMIT = 10_000;
@@ -7,6 +7,8 @@ const STRANGER_LIMIT = 10_000;
 export class Wire {
   /** Resolves when the other side is gone. */
   readonly closed: Promise<void>;
+  /** When the last piece has come, also one of a long message that is still on its way. */
+  heard: number | undefined;
   private readonly early: unknown[] = [];
   private listener: ((message: unknown) => void) | undefined;
   /** Pieces of a line whose end has not come yet. */
@@ -14,17 +16,20 @@ export class Wire {
   private length = 0;
   private limit = STRANGER_LIMIT;
 
-  constructor(private readonly socket: Socket) {
+  constructor(private readonly socket: Duplex) {
     socket.setEncoding("utf8");
-    socket.on("data", (text) => this.receive(String(text)));
+    socket.on("data", (text) => {
+      this.heard = Date.now();
+      this.receive(String(text));
+    });
     // The end of the other side is an ordinary event here, and `close` always follows.
     socket.on("error", () => undefined);
     this.closed = new Promise((resolve) => socket.once("close", () => resolve()));
   }
 
-  /** From now on lines may have any length. */
-  trust(): void {
-    this.limit = Number.POSITIVE_INFINITY;
+  /** From now on lines may be longer. */
+  trust(limit = Number.POSITIVE_INFINITY): void {
+    this.limit = limit;
   }
 
   send(message: unknown): void {

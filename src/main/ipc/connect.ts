@@ -1,7 +1,16 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import type { Events } from "@shared/api";
 import { t } from "@shared/texts";
 import { type BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron";
-import { dispatch, type PageMethod, type Reply, type UpdateMethod, type WindowHandlers } from "./dispatch";
+import {
+  dispatch,
+  type MachineMethod,
+  type PageMethod,
+  type Reply,
+  type UpdateMethod,
+  type WindowHandlers,
+} from "./dispatch";
 import { webUrl } from "./links";
 
 export const CALL_CHANNEL = "ade:call";
@@ -38,14 +47,19 @@ export function windowHandlers(
   /** The path of a file of a project as Windows sees it; the core refuses places that must not be opened. */
   placeOnDisk: (projectId: string, path: string) => Promise<string>,
   readyToClose: () => void,
-): Omit<WindowHandlers, PageMethod | UpdateMethod | "setBadge" | "appFacts" | "openLogs"> {
+): Omit<
+  WindowHandlers,
+  PageMethod | UpdateMethod | Exclude<MachineMethod, "pickKeyFile"> | "setBadge" | "appFacts" | "openLogs"
+> {
+  const pick = async (kind: "openDirectory" | "openFile", defaultPath?: string) => {
+    const parent = window();
+    const options = { defaultPath, properties: [kind, ...(defaultPath ? ["showHiddenFiles" as const] : [])] };
+    const result = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+    return result.filePaths[0] ?? null;
+  };
   return {
-    pickFolder: async () => {
-      const parent = window();
-      const options = { properties: ["openDirectory" as const] };
-      const result = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
-      return result.filePaths[0] ?? null;
-    },
+    pickFolder: () => pick("openDirectory"),
+    pickKeyFile: () => pick("openFile", join(homedir(), ".ssh")),
     openLink: (link) => shell.openExternal(webUrl(link)),
     revealFile: async (projectId, path) => shell.showItemInFolder(await placeOnDisk(projectId, path)),
     clipboardImage: async () => {

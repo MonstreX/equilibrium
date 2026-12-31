@@ -4,6 +4,7 @@ import type { Project } from "@shared/types";
 import { useEffect, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { Resizer } from "../components/Resizer";
+import { useGoneServer } from "../machines";
 import { useSettings } from "../state";
 import { Branch } from "./Branch";
 import { FolderContent } from "./FileTree";
@@ -13,6 +14,7 @@ import { refreshFiles, useFiles } from "./store";
 /** Files and git of the active project. */
 export function SidePanel({ project }: { project: Project }) {
   const { rightWidth, arrangement } = useSettings();
+  const isGone = useGoneServer(project) !== undefined;
   const side = sideOf(arrangement, "files");
   const [width, setWidth] = useState<number | null>(null);
   const view = useFiles(({ panel }) => panel);
@@ -50,11 +52,9 @@ export function SidePanel({ project }: { project: Project }) {
         />
       </header>
       <div className="side-panel__content">
-        {view === "files" ? (
-          <FolderContent key={project.id} project={project} path="" />
-        ) : (
-          <GitPanel key={project.id} project={project} />
-        )}
+        {isGone && <p className="side-panel__note">{t().servers.gone}</p>}
+        {!isGone && view === "files" && <FolderContent key={project.id} project={project} path="" />}
+        {!isGone && view === "git" && <GitPanel key={project.id} project={project} />}
       </div>
       <Resizer name="rightWidth" max={900} side={side === "left" ? "right" : "left"} onResize={setWidth} />
     </aside>

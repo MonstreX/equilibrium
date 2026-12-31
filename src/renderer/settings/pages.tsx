@@ -9,6 +9,7 @@ import { check, choice, grouped, type Item, number } from "./controls";
 import { Distros } from "./Distros";
 import { EditorChoice } from "./EditorChoice";
 import { Keys, keyWords } from "./Keys";
+import { Machines } from "./Machines";
 import { sectionLook } from "./SectionLook";
 import { sound, volume } from "./Sound";
 import { TextIndex } from "./TextIndex";
@@ -106,6 +107,16 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
       check("resumeSessions"),
       check("agentTasks"),
       { id: "usage", names: USAGE_NAMES, draw: () => <UsagePlaces />, wide: true, words: usageWords },
+    ],
+  },
+  {
+    id: "machines",
+    items: [
+      { id: "machines", names: ["machines"], hasParts: true, draw: () => <Machines />, wide: true },
+      choice("machinesStop", () => [
+        { value: false, name: t().servers.goesOn },
+        { value: true, name: t().servers.stops },
+      ]),
     ],
   },
   { id: "browser", items: [check("localLinks"), check("agentBrowser")] },

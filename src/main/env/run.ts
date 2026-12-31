@@ -1,5 +1,5 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
-import { distroOf, isHost, isWindows } from "@shared/env";
+import { distroOf, isHost, isServer, isWindows } from "@shared/env";
 import { shellQuote } from "@shared/quote";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
@@ -43,8 +43,14 @@ export interface SpawnRequest {
 
 export type AgentProcess = ChildProcessWithoutNullStreams;
 
+/** On a server only the core there starts something; a call that went the wrong way must not run it here. */
+function refuseServer(env: EnvId): void {
+  if (isServer(env)) throw new Error(t().machines.wrongComputer);
+}
+
 /** Starts an agent or tool in the given environment with piped stdio. */
 export function spawnIn({ env, command, args, isQuoted, cwd, vars, signal }: SpawnRequest): AgentProcess {
+  refuseServer(env);
   const distro = distroOf(env);
   if (distro) {
     const home = process.env.ADE_WSL_HOME ? { HOME: process.env.ADE_WSL_HOME } : {};
@@ -97,12 +103,13 @@ export function runAgent(request: Omit<SpawnRequest, "signal">, input: string, t
 }
 
 /** Runs a short command that needs no login environment (git, readlink, mkdir…). */
-export function runIn(
+export async function runIn(
   env: EnvId,
   command: string,
   args: string[],
   options: { cwd?: string; timeout?: number; input?: string; maxBuffer?: number; vars?: Record<string, string> } = {},
 ): Promise<RunResult> {
+  refuseServer(env);
   const { cwd, vars = {}, ...rest } = options;
   const distro = distroOf(env);
   if (!distro) return run(command, args, { ...rest, cwd, env: cleanEnv({ WSL_UTF8: "1", ...vars }) });

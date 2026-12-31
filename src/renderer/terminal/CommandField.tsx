@@ -2,6 +2,7 @@ import { t } from "@shared/texts";
 import { type KeyboardEvent, type Ref, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Choices } from "../chat/ComposerParts";
 import { fieldAction } from "../keys";
+import { isAway } from "../machines";
 import { showError } from "../state";
 import { FieldActions, type Offer, replaceText } from "./field-actions";
 import type { FieldState } from "./prompt";
@@ -17,10 +18,14 @@ export interface FieldHandle {
 
 interface Props {
   tabId: string;
+  projectId: string;
   session: TerminalSession;
   state: FieldState;
   ref: Ref<FieldHandle>;
 }
+
+/** What stood in the fields of a server when its connection broke. */
+const parted = new Map<string, string>();
 
 /** The width of the prompt before the text, or `null` if it leaves too little place for it. */
 function useIndent() {
@@ -47,7 +52,7 @@ function useIndent() {
 const numbered = <T,>(items: T[]) => items.map((item, id) => ({ id, item }));
 
 /** The place of the command under the output. It begins with the prompt of the shell, and the shell runs its text. */
-export function CommandField({ tabId, session, state, ref }: Props) {
+export function CommandField({ tabId, projectId, session, state, ref }: Props) {
   const field = useRef<HTMLTextAreaElement>(null);
   /** What has come while the field was not there. */
   const waiting = useRef("");
@@ -84,12 +89,20 @@ export function CommandField({ tabId, session, state, ref }: Props) {
   useLayoutEffect(() => {
     const element = field.current;
     if (!open || !element || !id) return;
-    const text = waiting.current + session.fieldShown();
+    const text = (parted.get(tabId) ?? "") + waiting.current + session.fieldShown();
+    parted.delete(tabId);
     waiting.current = "";
     // Without the focus: the user may be working in another pane.
     element.value = text;
     element.setSelectionRange(text.length, text.length);
-  }, [open, id, session]);
+  }, [open, id, session, tabId]);
+  useLayoutEffect(
+    () => () => {
+      const text = field.current?.value;
+      if (text && isAway(projectId)) parted.set(tabId, text);
+    },
+    [tabId, projectId],
+  );
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;

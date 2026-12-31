@@ -1,10 +1,13 @@
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { APP_NAME } from "@shared/name";
 import { currentLanguage, t } from "@shared/texts";
-import { app, dialog, Menu, session } from "electron";
+import { app, dialog, Menu, net, session } from "electron";
 import { App } from "./app";
 import { desktop } from "./desktop";
 import { resourceOf } from "./resources";
+
+const shortHash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 
 const scripts = resourceOf("shell");
 // The project that is being worked on must not touch the tabs of the installed app.
@@ -15,7 +18,17 @@ app.setPath("userData", dataDir);
 desktop.introduce(APP_NAME, app.isPackaged);
 
 if (app.requestSingleInstanceLock()) {
-  const ade = new App({ dataDir, scripts, script: join(import.meta.dirname, "core.js") });
+  const ade = new App(
+    { dataDir, scripts, script: join(import.meta.dirname, "core.js") },
+    {
+      dataDir,
+      archive: join(import.meta.dirname, "..", "machine.tar.gz"),
+      askScript: resourceOf("ssh", "ask.cjs"),
+      // On a server the installed app and any other one keep their states apart, too.
+      data: app.isPackaged && !process.env.ADE_DATA_DIR ? "data" : `data-${shortHash(dataDir)}`,
+      load: (url) => net.fetch(url),
+    },
+  );
   // For what Chromium itself shows, such as the window with colours. It takes another language only when it starts.
   app.commandLine.appendSwitch("lang", currentLanguage());
   app.on("second-instance", () => ade.focus());

@@ -1,14 +1,20 @@
 import { accountOf, accountsOf } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { SwitchHow, SwitchResult } from "@shared/api";
-import { distroOf, isWindows } from "@shared/env";
+import { distroOf, isWindows, serverOf } from "@shared/env";
 import { lastKnowing } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, ChatTab, EnvId, Project, ProviderId } from "@shared/types";
 import type { Worker } from "./choices";
 import { ask, bridge, sendShown, useView } from "./state";
 
+/** The system as the user knows it. */
 export function envName(env: EnvId): string {
+  const server = serverOf(env);
+  if (server !== null) {
+    const machines = useView.getState().app?.settings.machines ?? [];
+    return machines.find(({ id }) => id === server)?.name ?? t().machines.unnamed;
+  }
   return distroOf(env) ?? (isWindows(env) ? "Windows" : "Linux");
 }
 

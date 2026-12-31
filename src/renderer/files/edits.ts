@@ -1,4 +1,5 @@
 import type { FileContent, FileDraft } from "@shared/api";
+import { serverOf } from "@shared/env";
 import { t } from "@shared/texts";
 import type { AppState, FileTab, Tab } from "@shared/types";
 import { create } from "zustand";
@@ -27,6 +28,18 @@ export const useEdits = create<EditsView>(() => ({ edits: {}, open: {} }));
 const KEEP_MS = 500;
 const waiting = new Map<string, number>();
 const saving = new Set<string>();
+/** The project of every file that is open. */
+const places = new Map<string, string>();
+/** Files whose server is not connected: their tabs are missing in the state, but nobody has closed them. */
+const parted = new Set<string>();
+/** Files whose text has not arrived where it is kept. */
+const unsent = new Set<string>();
+
+/** The first state of a page comes without an event, so the place is also noted with the first change. */
+function note(tabId: string): void {
+  const tab = useView.getState().app?.tabs.find(({ id }) => id === tabId);
+  if (tab) places.set(tabId, tab.projectId);
+}
 
 const editOf = (tabId: string) => useEdits.getState().edits[tabId];
 
@@ -40,12 +53,20 @@ export function isUnsaved({ edits }: EditsView, tab: Tab): boolean {
 function keep(tabId: string): void {
   window.clearTimeout(waiting.get(tabId));
   waiting.delete(tabId);
+  if (parted.has(tabId)) {
+    unsent.add(tabId);
+    return;
+  }
   const edit = editOf(tabId);
   const draft = edit && !edit.saved ? { text: edit.text, version: edit.version } : null;
-  bridge.invoke("fileDraft", tabId, draft).catch(showError);
+  bridge.invoke("fileDraft", tabId, draft).catch((error) => {
+    unsent.add(tabId);
+    showError(error);
+  });
 }
 
 function put(tabId: string, edit: Edit | null): void {
+  note(tabId);
   useEdits.setState(({ edits }) => ({ edits: { ...edits, [tabId]: edit } }));
   if (!edit || edit.saved) keep(tabId);
   else if (!waiting.has(tabId)) {
@@ -62,6 +83,7 @@ export function keepEdits(): void {
 }
 
 export function openEditor(tabId: string, open: boolean): void {
+  note(tabId);
   useEdits.setState((view) => ({ open: { ...view.open, [tabId]: open } }));
 }
 
@@ -137,8 +159,25 @@ export async function dropEdit(tab: FileTab): Promise<void> {
   openEditor(tab.id, false);
 }
 
-function forgetClosed({ tabs }: AppState): void {
+/** Tabs of files that are not in the state any more. Returns those that come back with the connection to their server. */
+function partedNow({ projects, away = [] }: AppState, open: ReadonlySet<string>): string[] {
+  const gone = new Set(projects.filter(({ env }) => away.includes(serverOf(env) ?? "")).map(({ id }) => id));
+  for (const [tabId, projectId] of places) if (!open.has(tabId) && !gone.has(projectId)) places.delete(tabId);
+  return [...places.keys()].filter((tabId) => !open.has(tabId));
+}
+
+/** What the user has typed stays until the tab is really closed, also while its server is out of reach. */
+export function forgetClosed(app: AppState): void {
+  const { tabs } = app;
   const open = new Set(tabs.map(({ id }) => id));
+  for (const tab of tabs) if (tab.kind === "file") places.set(tab.id, tab.projectId);
+  const back = [...parted].filter((tabId) => open.has(tabId));
+  parted.clear();
+  for (const tabId of partedNow(app, open)) {
+    parted.add(tabId);
+    open.add(tabId);
+  }
+  for (const tabId of unsent) if (!open.has(tabId)) unsent.delete(tabId);
   for (const [tabId, timer] of waiting) {
     if (open.has(tabId)) continue;
     window.clearTimeout(timer);
@@ -146,6 +185,7 @@ function forgetClosed({ tabs }: AppState): void {
   }
   const { edits, open: editors } = useEdits.getState();
   useEdits.setState({ edits: onlyOpen(edits, open), open: onlyOpen(editors, open) });
+  for (const tabId of back) if (unsent.delete(tabId)) keep(tabId);
 }
 
 /** Names of the files of a project with changes that would be lost with their tabs. */

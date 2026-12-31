@@ -6,6 +6,7 @@ import { shellEnv } from "@shared/accounts";
 import { setOwnAgents } from "@shared/agents";
 import { usualShell } from "@shared/env";
 import { restingTabs } from "@shared/inactive";
+import { ownProjects } from "@shared/machines";
 import { setLanguage, t } from "@shared/texts";
 import { translateNames } from "@shared/texts/names";
 import type { ChatImage, EnvId, Project, TerminalTab } from "@shared/types";
@@ -30,6 +31,7 @@ import type { EditDesk } from "./edits";
 import type { FileDesk } from "./files";
 import { groupHandlers } from "./groups";
 import { InactiveProjects } from "./inactive";
+import { forgetMachines } from "./machine-projects";
 import { removePane, removeWholeTab, resizePanes, setActivePane, splitPane } from "./panes";
 import { pathsForTab } from "./paths";
 import { activate, addProject, createProject, listEnvDirs, updateProject } from "./projects";
@@ -151,6 +153,7 @@ function savedHandlers(parts: Parts): Pick<CoreHandlers, SavedMethod> {
       if (patch.ownAgents) setOwnAgents(patch.ownAgents);
       store.update((state) => {
         Object.assign(state.settings, patch);
+        if (patch.machines) forgetMachines(state);
         if (patch.language) translateNames(state);
       });
       if (patch.agentBrowser !== undefined) browser.settingsChanged();
@@ -299,7 +302,8 @@ export function createHandlers(parts: Parts): CoreHandlers {
     ...groupHandlers(store),
     ...inactive.handlers(),
     setActiveProject: async (id) => {
-      await inactive.bringBack(id);
+      // In one of a server the core there has the say.
+      if (ownProjects(store.state.projects).some((one) => one.id === id)) await inactive.bringBack(id);
       activate(store, id);
     },
 

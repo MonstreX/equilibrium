@@ -8,6 +8,12 @@ const SAY_MARK = `printf '%s%s' '${MARK[0]}' '${MARK[1]}'`;
 /** They belong to the shell that has been asked, not to the user. */
 const OWN = new Set(["_", "PWD", "OLDPWD", "SHLVL"]);
 
+/** Without any language a shell counts bytes instead of letters, and names in other alphabets break in it. */
+export function withEncoding(variables: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const { LC_ALL, LC_CTYPE, LANG } = variables;
+  return LC_ALL || LC_CTYPE || LANG ? variables : { ...variables, LANG: "C.UTF-8" };
+}
+
 /**
  * The variables of a terminal of the user in Linux. A program that was not started from one does not have the PATH that
  * the files of the shell make, for example of nvm. Empty if the shell does not tell in time.

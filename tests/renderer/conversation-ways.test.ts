@@ -1,10 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SavedSession } from "../../src/shared/api";
 import { setLanguage } from "../../src/shared/texts";
-import type { Account, Tab } from "../../src/shared/types";
+import type { Account, AppState, Tab } from "../../src/shared/types";
 
 vi.stubGlobal("window", { ade: { invoke: async () => undefined, on: () => undefined } });
 const { actionsOf } = await import("../../src/renderer/components/ConversationWays");
+const { canHandOver } = await import("../../src/renderer/components/ConversationItems");
 
 const one = { env: "win", provider: "claude", sessionId: "s", title: "talk" } as SavedSession;
 const worker = { provider: "claude", account: { id: "main", name: "Main", provider: "claude" } as Account } as const;
@@ -41,4 +42,10 @@ it("has one action for a chat that takes it over, and for another agent", () => 
   expect(told(one, { ...way, worker: { provider: "codex" }, isUsual: false }, false)).toEqual([
     ["Hand over…", undefined, true],
   ]);
+});
+
+it("can hand work over only to an active project of this computer", () => {
+  const state = (...projects: { env: string; inactive?: boolean }[]) => ({ projects }) as unknown as AppState;
+  expect(canHandOver(state({ env: "win" }, { env: "ssh:a" }))).toBe(true);
+  expect(canHandOver(state({ env: "win", inactive: true }, { env: "ssh:a" }))).toBe(false);
 });

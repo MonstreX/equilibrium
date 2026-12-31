@@ -104,7 +104,7 @@ export function TerminalView({ tab, visible, current, place, settings, theme }: 
       )}
       <div className="terminal-view__screen">
         <div className="terminal-view__host" ref={host} />
-        {session && <CommandField ref={input} tabId={tabId} session={session} state={field} />}
+        {session && <CommandField ref={input} tabId={tabId} projectId={projectId} session={session} state={field} />}
       </div>
       {!running && !tab.commandId && (
         <div className="terminal-view__ended">

@@ -1,6 +1,7 @@
 import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
+import type { Machine } from "./machines";
 import type { UpdatePeriod } from "./updates";
 
 export interface ThemeColors {
@@ -66,6 +67,10 @@ export interface Settings {
   /** Agents the app does not offer. */
   agentsOff: string[];
   ownAgents: OwnAgent[];
+  /** Servers with a core of their own, reached over SSH. */
+  machines: Machine[];
+  /** The cores there end together with the app; otherwise their agents finish their work. */
+  machinesStop: boolean;
   /** Shells that can take their commands from a field of the app, as in Warp. */
   commandField: boolean;
   /** Ask before a chat or a terminal is closed; `busy`: only while an agent or a command works in it. */

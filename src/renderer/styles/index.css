@@ -9,6 +9,7 @@
 @import "./menu.css" layer(blocks);
 @import "./projects.css" layer(blocks);
 @import "./groups.css" layer(blocks);
+@import "./servers.css" layer(blocks);
 @import "./inactive.css" layer(blocks);
 @import "./past.css" layer(blocks);
 @import "./session.css" layer(blocks);
