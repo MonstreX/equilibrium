@@ -107,8 +107,14 @@
 .setting__control {
   display: grid;
   grid-column: 3;
+  gap: var(--space-2);
   justify-items: end;
-  max-inline-size: calc(18 * var(--rem));
+  max-inline-size: calc(24 * var(--rem));
+
+  /* A list with long words must not reach over the title. */
+  & > .field {
+    max-inline-size: 100%;
+  }
 }
 
 .setting__control:has(> .setting__look) {
@@ -194,5 +200,12 @@
   .settings {
     grid-template-columns: calc(9 * var(--rem)) minmax(0, 1fr);
     gap: var(--space-2);
+  }
+
+  /* Beside the title there is no room for the words of a list. */
+  .setting:not(.setting--wide) > .setting__control:has(> select) {
+    grid-column: 1 / -1;
+    justify-items: start;
+    max-inline-size: none;
   }
 }

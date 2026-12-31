@@ -3,7 +3,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  margin-block-end: var(--space-3);
+}
+
+.server > .form__line {
+  align-items: center;
 }
 
 .server__address {

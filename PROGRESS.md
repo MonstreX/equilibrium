@@ -15,7 +15,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1811 unit tests, none failed; 573 tests of the built app on Windows, none failed; 462 on Debian, five of `server-core.e2e.ts` failed by a race in the test, which is corrected: after that all 62 with a server passed there.
+Last whole runs: 1811 unit tests, none failed; 578 tests of the built app on Windows, none failed; 462 on Debian, five of `server-core.e2e.ts` failed by a race in the test, which is corrected: after that all 62 with a server passed there.
 
 ## Known defects
 
@@ -50,6 +50,9 @@ Last whole runs: 1811 unit tests, none failed; 573 tests of the built app on Win
 - Updates: the question for the password on a desktop of Linux, and a download from GitHub there. On Windows 0.1.0 was updated to 0.2.0 from GitHub.
 
 ## Tests that fail now and then
+
+`Stage.shot` fails if words or controls of the page lie on each other (`tests/app/overlaps.ts`): that is a defect of the layout, not of the test. `layout.e2e.ts` looks for it in every language and in the smallest window.
+In parts of the run on 2026-12-31 one test each of `chat-history` and `sessions` and two of `chat` missed their time once; alone and in the whole run after that they passed.
 
 One file of the tests with a window takes up to 0.9 GB. Three at a time have stopped a machine with 2 GB and no swap: give such a one a single worker.
 

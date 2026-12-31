@@ -8,6 +8,7 @@ import { afterAll, afterEach } from "vitest";
 import { host } from "../../src/main/env/host";
 import { windowsToWsl } from "../../src/main/env/paths";
 import type { EnvId, Project, Tab } from "../../src/shared/types";
+import { overlaps } from "./overlaps";
 import { AGENTS_DIR } from "./setup";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -218,12 +219,20 @@ export class Stage {
       [method, args] as [string, unknown[]],
     );
 
-  shot(name: string): Promise<Buffer> {
+  private picture(name: string): Promise<Buffer> {
     return this.page.screenshot({ path: join(SHOTS, `${name}.png`) });
   }
 
+  /** A picture to look at. Words and controls that lie on each other are found without looking. */
+  async shot(name: string): Promise<Buffer> {
+    const picture = await this.picture(name);
+    const found = await overlaps(this.page);
+    if (found.length > 0) throw new Error(`In ${name}.png one lies on the other: ${found.join("; ")}`);
+    return picture;
+  }
+
   failed(): Promise<Buffer> {
-    return this.shot(`failure-${this.name}`);
+    return this.picture(`failure-${this.name}`);
   }
 
   /** Collects the output of all terminals; the screen itself is drawn on a canvas and cannot be read. */
