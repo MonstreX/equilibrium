@@ -5,8 +5,8 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2026-12-31)
 
-Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
-(R1 to R10, ADR-0015) are built and in no release yet; nobody but the tests has worked with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
+Version 0.3.0 is the release of 2026-12-31, after 0.2.0 on the same day; 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
+(R1 to R10, ADR-0015) are new in 0.3.0; besides the tests the user has only begun to work with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
 The tests of projects on a server have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
@@ -15,7 +15,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1811 unit tests, none failed; 578 tests of the built app on Windows, none failed; 462 on Debian, five of `server-core.e2e.ts` failed by a race in the test, which is corrected: after that all 62 with a server passed there.
+Last whole runs, of 0.3.0: 1820 unit tests, 579 tests of the built app on Windows and 468 on Debian, none failed.
 
 ## Known defects
 

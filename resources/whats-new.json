@@ -1,46 +1,33 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "date": "2026-12-31",
   "title": {
-    "en": "A toolbar, and sessions that open from their own row",
-    "ru": "Панель инструментов и сессии, которые открываются прямо из строки"
+    "en": "Projects on a server over SSH, and a manual",
+    "ru": "Проекты на сервере по SSH и руководство"
   },
   "sections": [
     {
       "kind": "new",
       "points": [
         {
-          "en": "A toolbar at the left: projects, sessions, files, Git, updates and settings",
-          "ru": "Панель инструментов слева: проекты, сессии, файлы, Git, обновления и настройки"
+          "en": "A folder on a server with Linux can be a project: terminals, chats, accounts, conversations, files, Git and the browser work there over SSH",
+          "ru": "Проектом может быть папка на сервере с Linux: терминалы, чаты, аккаунты, разговоры, файлы, Git и браузер работают там по SSH"
         },
         {
-          "en": "Updates have a window of their own",
-          "ru": "Отдельное окно обновлений"
+          "en": "Agents on a server go on when the connection breaks or the app is closed, and nothing you have typed is lost",
+          "ru": "Агенты на сервере продолжают работу при обрыве связи и при закрытой программе, а набранный текст не теряется"
         },
         {
-          "en": "A session goes on in a chat or in a terminal right from its row in the list",
-          "ru": "Сессию можно продолжить в чате или терминале прямо из её строки в списке"
+          "en": "In the browser of such a project localhost is the server, without forwarding any ports",
+          "ru": "В браузере такого проекта localhost — это сам сервер, пробрасывать порты не нужно"
         },
         {
-          "en": "If another program holds a conversation of Codex, the chat says which one",
-          "ru": "Если разговор Codex занят другой программой, чат говорит, какой именно"
-        }
-      ]
-    },
-    {
-      "kind": "better",
-      "points": [
-        {
-          "en": "The list of sessions always shows the folder, the branch and the time",
-          "ru": "В списке сессий всегда видны папка, ветка и время"
+          "en": "Codex on a server can be logged in with a code or through the browser of this computer",
+          "ru": "В Codex на сервере можно войти по коду или через браузер этого компьютера"
         },
         {
-          "en": "“Create project…” is the first entry of the menu",
-          "ru": "«Создать проект…» теперь первый пункт меню"
-        },
-        {
-          "en": "The message at a change of the agent in a chat is easier to read",
-          "ru": "Сообщение при смене агента в чате легче читать"
+          "en": "A manual in English and Russian, with a quick start, on the page of the project at GitHub",
+          "ru": "Руководство на русском и английском с быстрым стартом, на странице проекта в GitHub"
         }
       ]
     },
@@ -48,12 +35,8 @@
       "kind": "fixed",
       "points": [
         {
-          "en": "The sign that the agent is at work stands exactly at the line of its command",
-          "ru": "Значок работы агента стоит ровно по строке команды"
-        },
-        {
-          "en": "At a change of the agent the chat no longer makes it look as if that agent had no conversations in the project",
-          "ru": "При смене агента чат больше не создаёт впечатление, что у того не было разговоров в этом проекте"
+          "en": "Lists in the settings no longer lie over the title beside them, also in a narrow window",
+          "ru": "Списки в настройках больше не налезают на название рядом, в том числе в узком окне"
         }
       ]
     }

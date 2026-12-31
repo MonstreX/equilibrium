@@ -91,7 +91,7 @@ on Linux in `~/.local/share/Equilibrium/app`. The same command updates it later,
 ## Privacy
 
 The app has no server, no account and no telemetry. It asks GitHub for new versions and tells it nothing about you but what every request does, the
-address of your connection; Settings → General switches this off. It does not read, copy or store passwords or tokens: you log in with the
+address of your connection; Settings → General switches this off. For your first server it downloads Node.js from nodejs.org. It does not read, copy or store passwords or tokens: you log in with the
 agent itself. What you write goes to the agent you have chosen, under its own terms.
 
 ## Reporting a defect
