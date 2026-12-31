@@ -1,5 +1,5 @@
 import { FIRST_AGENT, usualAgent } from "./agents";
-import { isHost, isServer, LINUX_SHELLS, usualShell } from "./env";
+import { isHost, isServer, LINUX_SHELLS, serverOf, usualShell } from "./env";
 import type { Account, AppState, ChatTab, EnvId, Project, ProviderId, ShellInfo, Tab, TerminalTab } from "./types";
 
 type Known = Pick<AppState, "accounts" | "projects">;
@@ -40,6 +40,15 @@ export function isOpenIn(tab: Tab, sessionId: string): boolean {
   if (tab.kind === "chat")
     return tab.sessionId === sessionId || tab.before?.some((part) => part.sessionId === sessionId) === true;
   return tab.kind === "terminal" && [tab.agent?.sessionId, tab.running?.sessionId].includes(sessionId);
+}
+
+/** The tab a conversation is open in. The same id on another computer is another conversation. */
+export function tabWith(
+  { tabs, projects }: Pick<AppState, "tabs" | "projects">,
+  { env, sessionId }: { env: EnvId; sessionId: string },
+): Tab | undefined {
+  const placeOf = (tab: Tab) => projects.find(({ id }) => id === tab.projectId)?.env ?? "win";
+  return tabs.find((tab) => isOpenIn(tab, sessionId) && serverOf(placeOf(tab)) === serverOf(env));
 }
 
 /** Whether the agent of a tab can be started again under another account: not one the user has started by hand. */

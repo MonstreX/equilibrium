@@ -25,7 +25,8 @@ import { chains, pastUses } from "./past";
 const recent = listOf<Recent>(z.union([choice, z.strictObject({ shell: text }), z.strictObject({ commandId: id })]));
 
 const project = z.object({
-  id,
+  // Also the name of a folder here: that with the cookies of its pages.
+  id: id.regex(/^[\da-z-]+$/),
   name: text,
   path,
   env: z.literal("linux"),

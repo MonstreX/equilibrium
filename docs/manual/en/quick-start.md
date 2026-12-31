@@ -25,6 +25,7 @@ Press `+` above the list of projects.
 
 - **Create project…** makes a new folder, with a git repository if you like.
 - **Add an existing folder** takes one of this computer. Below it stand your WSL systems with their own folders.
+- **Add a server…** opens a folder of a server over SSH, see [Projects on a server](servers.md).
 
 The project appears in the list and opens. Nothing in its folder changes.
 

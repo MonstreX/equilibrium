@@ -33,13 +33,16 @@ const OF_SETUP: Rule[] = [
   [/Read-only file system|(?:mkdir|mktemp|tar|cannot create).*Permission denied/i, ({ noRight }) => noRight],
 ];
 
+/** `ssh` writes the letters of the system in another language as numbers, which nobody can read. */
+const UNREADABLE = /:?[ \t]*(?:\\[23][0-7]{2}){2}.*$/gm;
+
 function explained(rules: Rule[], said: string, host: string): string {
   const [, reason] = rules.find(([words]) => words.test(said)) ?? [];
   return reason ? `${reason(t().machines.reasons, host, said)}\n${said}` : said;
 }
 
 /** Why `ssh` could not connect. */
-export const whyNot = (said: string, host: string): string => explained(OF_SSH, said, host);
+export const whyNot = (said: string, host: string): string => explained(OF_SSH, said.replace(UNREADABLE, ""), host);
 
 /** The code of a shell for a file it may not run. */
 export const NOT_RUN = 126;

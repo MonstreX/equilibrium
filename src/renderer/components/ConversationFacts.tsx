@@ -1,4 +1,4 @@
-import { accountFor, accountsOf, isOpenIn } from "@shared/accounts";
+import { accountFor, accountsOf, tabWith } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
 import { perLanguage, t } from "@shared/texts";
@@ -20,7 +20,7 @@ interface Props {
 
 /** The account of the tab it is open in, or all that have it. Some agents share conversations only by projects. */
 export function accountsText({ app, project, one }: Props): string {
-  const tab = app.tabs.find((tab) => isOpenIn(tab, one.sessionId));
+  const tab = tabWith(app, one);
   const own = tab?.kind === "chat" || tab?.kind === "terminal" ? accountFor(app, tab, one.provider) : undefined;
   if (own) return own.name;
   const isShared = aboutAgent(one.provider).shares === "everything" || project !== undefined;

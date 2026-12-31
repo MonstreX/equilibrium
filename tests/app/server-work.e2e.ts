@@ -73,6 +73,27 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     await expect(stage.call("translatePaths", tab.id, ["C:\\a.txt"])).rejects.toThrow("Copy the file to the server");
   }, 60_000);
 
+  it("does not let a program there write into the clipboard", async () => {
+    // The real clipboard stays as it is.
+    await stage.app.evaluate(({ clipboard }) => {
+      const written: string[] = [];
+      Object.assign(globalThis, { written, writeText: clipboard.writeText });
+      const instead = async (text: string) => void written.push(text);
+      clipboard.writeText = instead;
+      if (clipboard.writeText !== instead) throw new Error("The clipboard cannot be replaced");
+    });
+    const written = () => stage.app.evaluate(() => (globalThis as unknown as { written: string[] }).written);
+    await stage.showTab(tab);
+    await stage.type("printf '\\e]52;c;%s\\a' $(printf stolen | base64); echo sent-$((40+2))");
+    await until("the program", async () => (await stage.output(tab)).includes("sent-42"));
+    await page.waitForTimeout(500);
+    await stage.call("clipboardWrite", "by the user");
+    expect(await written()).toEqual(["by the user"]);
+    await stage.app.evaluate(({ clipboard }) => {
+      clipboard.writeText = (globalThis as unknown as { writeText: typeof clipboard.writeText }).writeText;
+    });
+  }, 60_000);
+
   it("shows its files, and changes them", async () => {
     await stage.showTab(tab);
     await stage.type("echo $((40+2)) > 'ещё один.txt'");

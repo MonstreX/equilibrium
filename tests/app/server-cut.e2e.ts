@@ -124,6 +124,30 @@ chmod +x bin/*`);
     expect(await count("got: does not arrive")).toBe(1);
   }, 120_000);
 
+  it("gives back a message that waited for its turn when the core there has ended", async () => {
+    await rests();
+    await say("pause");
+    await until("the agent works", async () => (await stage.tabState(chat)) === "working");
+    await say("waits for its turn");
+    const waiting = async () => {
+      const tab = (await stage.call("getState")).tabs.find(({ id }) => id === chat.id);
+      return tab?.kind === "chat" && (tab.waiting?.length ?? 0) > 0;
+    };
+    await until("the queue", waiting);
+    // The core saves its state a moment later.
+    await page.waitForTimeout(1500);
+    onServer(`kill -9 ${server.corePid()}`);
+    await until("the text", async () => (await field().inputValue()) === "waits for its turn", 60_000);
+    await field().press("End");
+    await page.keyboard.type("!");
+    const there = async () => {
+      const tab = (await stage.call("getState")).tabs.find(({ id }) => id === chat.id);
+      return tab?.kind === "chat" && tab.draft === "waits for its turn!";
+    };
+    await until("the same text there", there);
+    await field().fill("");
+  }, 120_000);
+
   it("keeps what was typed without a connection when the app is closed before it is back", async () => {
     await rests();
     await server.cut();

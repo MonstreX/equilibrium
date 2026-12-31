@@ -1,11 +1,18 @@
 import { NO_PROJECT, shellEnv } from "@shared/accounts";
 import { serverOf } from "@shared/env";
-import type { AppState, Tab } from "@shared/types";
+import { paneIds } from "@shared/panes";
+import type { AppState, Tab, TerminalTab } from "@shared/types";
 import { accountHere, envHere, terminalHere } from "./names";
 import type { Told } from "./told";
 
 /** The login of an agent that was opened in the settings. */
 const isAlone = (tab: Tab) => tab.projectId === NO_PROJECT && tab.kind === "terminal" && tab.login === true;
+
+/** Without panes if one of them is a tab of somebody else. */
+function withOwnPanes(tab: TerminalTab, places: ReadonlyMap<string, string>): TerminalTab {
+  const { panes, activePane, ...rest } = tab;
+  return !panes || paneIds(panes).every((id) => places.get(id) === tab.projectId) ? tab : rest;
+}
 
 /** The tabs of one server that belong to a project of it or to none, with the names of this computer. */
 function tabsOf(machineId: string, told: Told, projects: ReadonlySet<string>, taken: ReadonlySet<string>): Tab[] {
@@ -17,7 +24,7 @@ function tabsOf(machineId: string, told: Told, projects: ReadonlySet<string>, ta
       const paneOf = tab.kind === "terminal" ? tab.paneOf : undefined;
       return paneOf === undefined || placeOf.get(paneOf) === tab.projectId;
     })
-    .map((tab) => (tab.kind === "terminal" ? terminalHere(machineId, tab) : tab));
+    .map((tab) => (tab.kind === "terminal" ? terminalHere(machineId, withOwnPanes(tab, placeOf)) : tab));
 }
 
 /** What the servers bring into the state of this computer. */

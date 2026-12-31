@@ -227,7 +227,7 @@ process that was killed.
   - The keys work in every keyboard layout: the physical key counts, not the letter.
   - A selection made with the mouse is copied at once, with a short notice. This can be switched off.
   - Selecting with the mouse, a double and a triple click. `Shift` + mouse selects also when a program uses the mouse.
-  - A program in the terminal may write to the clipboard (OSC 52), but not read it.
+  - A program in the terminal may write to the clipboard (OSC 52), but not read it. One on a server (R3) may do neither.
   - Before several lines are pasted into an ordinary shell the app asks. The input field (T8) does not ask: it runs nothing without Enter.
 - **T5. Pictures:** if the clipboard holds a picture, `Ctrl+V` saves it to a temporary PNG and types a path that the environment of the tab
   understands, in WSL one like `/mnt/c/…`. Dropped files work in the same way.

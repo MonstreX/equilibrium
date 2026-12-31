@@ -18,6 +18,8 @@ export const CLOSED: FieldState = { phase: "closed", prompt: [], id: 0 };
 
 /** A shorter command would only make the field flicker. */
 const SENT_MS = 150;
+/** So soon after a terminal is read anew the keys go on with what stood in its field. */
+const SAME_LINE_MS = 1000;
 /** Shells show it before a line that belongs to the one above. */
 const GOES_ON: Run[][] = [[{ text: ">> ", style: { opacity: 0.6 } }]];
 
@@ -57,6 +59,9 @@ export class Prompt {
   private held: string[] | null = null;
   /** What has been taken from the line of the shell and is not in the field yet. */
   private taken = "";
+  /** What stood in the field when the output was read anew. */
+  private kept = "";
+  private keptAt = 0;
   /** The number of the command that is on its way to the shell, or 0. */
   private submitting = 0;
   private submitted = 0;
@@ -99,8 +104,11 @@ export class Prompt {
     if (text) bridge.invoke("termSubmit", this.tabId, text, false).catch(showError);
   }
 
-  /** The output from before is about to come once more. */
+  /** The output from before is about to come once more, perhaps that of a new shell. */
   replays(): void {
+    if (this.isOpen) this.kept = this.listener.text();
+    this.keptAt = Date.now();
+    this.reset();
     this.replaying = true;
   }
 
@@ -129,11 +137,12 @@ export class Prompt {
     return this.held !== null;
   }
 
-  /** The new field is on the page. Returns the text that belongs into it. */
-  shown(): string {
+  /** The new field is on the page. Returns the text that belongs into it; `before` is what has come for it meanwhile. */
+  shown(before = ""): string {
     const keys = this.held ?? [];
     this.held = null;
-    const { text, entered, rest } = typeInto(this.taken, keys);
+    const { text, entered, rest } = typeInto(before + this.kept + this.taken, keys);
+    this.kept = "";
     this.taken = "";
     if (!entered) return text;
     this.held = rest;
@@ -141,9 +150,19 @@ export class Prompt {
     return "";
   }
 
-  /** Keys have gone to the program or to the shell past the field. */
+  /** Text has gone to the program or to the shell past the field. */
   wasTyped(): void {
     this.typed = true;
+  }
+
+  /** Keys are about to go that way. Returns what belongs before them. */
+  passes(): string {
+    this.wasTyped();
+    // Several lines would run, and what is typed later may be meant for a program that asks something.
+    if (this.kept.includes("\n") || Date.now() - this.keptAt > SAME_LINE_MS) return "";
+    const { kept } = this;
+    this.kept = "";
+    return kept;
   }
 
   /** Returns whether the mark says something new about the shell. */
@@ -208,9 +227,7 @@ export class Prompt {
     this.submitting = 0;
     const keys = this.held;
     this.held = null;
-    if (!keys?.length) return;
-    this.typed = true;
-    send("termWrite", this.tabId, keys.join(""));
+    if (keys?.length) send("termWrite", this.tabId, this.passes() + keys.join(""));
   }
 
   private settle(prompt?: Run[][]): void {

@@ -12,6 +12,8 @@ The app consists of a window and a background process. The background process ru
 - if the whole app crashes, agents and terminals go on for another half an hour after their last work, and the next start joins them;
 - if you close the app in the ordinary way, everything is ended properly.
 
+For [projects on a server](servers.md) the background process runs there, and the window reaches it over SSH. So the agents on a server go on when the connection breaks or the app is closed.
+
 ## The app starts your agents, it does not replace them
 
 A chat is the agent `claude` or `codex` from your computer, started in the folder of the project. So your rules, skills, servers (MCP) and settings hold as in the terminal, and a new version of an agent works here as soon as you have installed it. The
@@ -48,6 +50,7 @@ An answer that was cut off does not go on by itself: write "go on".
 | Projects, tabs, settings, themes, the index of the search | `%APPDATA%\Equilibrium`, on Linux `~/.config/Equilibrium` |
 | Logs | There too: `app.log` and `core.log` |
 | Conversations, logins and settings of the agents | In the folders of the agents: `~/.claude`, `~/.codex` and those of your other accounts |
+| The part of the app on a server | There, in `~/.equilibrium` |
 | Former folders after a merge of conversations | In the folder of the account: `backups/ade` |
 
 ## What goes out of your computer

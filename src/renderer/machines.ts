@@ -57,8 +57,8 @@ export function useGoneServer(project: Pick<Project, "env"> | undefined): string
 }
 
 /** The tab belongs to a project on a server. */
-export function isOnServer(tabId: string): boolean {
-  const { projects = [], tabs = [] } = useView.getState().app ?? {};
+export function isOnServer(tabId: string, app = useView.getState().app): boolean {
+  const { projects = [], tabs = [] } = app ?? {};
   const projectId = tabs.find(({ id }) => id === tabId)?.projectId;
   return projects.some(({ id, env }) => id === projectId && serverOf(env) !== null);
 }

@@ -114,6 +114,13 @@ describe("why it does not work", () => {
     expect(reason.endsWith(`\n${said}`)).toBe(true);
   });
 
+  it("leaves out words that `ssh` has written as numbers", () => {
+    const said = "ssh: Could not resolve hostname box: \\335\\362\\356\\362 \\365\\356\\361\\362. ";
+    expect(whyNot(`${said}\nLoad key "C:\\123\\x"`, "box")).toMatch(
+      /\nssh: Could not resolve hostname box\nLoad key "C:\\123\\x"$/,
+    );
+  });
+
   it("names a changed key as `ssh` has kept it, but nothing that a shell would run", () => {
     const changed = (name: string) =>
       whyNot(`REMOTE HOST IDENTIFICATION HAS CHANGED!\nHost key for ${name} has changed and you have requested`, "box");

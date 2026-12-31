@@ -1,4 +1,4 @@
-import { accountFor, accountOfTab, accountsOf, agentOf, isOpenIn } from "@shared/accounts";
+import { accountFor, accountOfTab, accountsOf, agentOf, tabWith } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
 import { type AgentCheck, isSession, type SessionView } from "@shared/session-choice";
@@ -75,7 +75,7 @@ export interface Way {
 function usualWay(app: AppState, one: SavedSession, project: Project | undefined, { from, accountId }: From) {
   const { provider, sessionId, env } = one;
   const place = project ?? { env, accounts: {} };
-  const tab = app.tabs.find((tab) => isOpenIn(tab, sessionId));
+  const tab = tabWith(app, one);
   const usual = startAccount(app, place, provider);
   if (tab?.kind === "chat" || tab?.kind === "terminal") {
     return { tab, account: accountFor(app, tab, provider) ?? usual, view: tab.kind };

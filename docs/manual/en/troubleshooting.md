@@ -7,7 +7,7 @@
 ### "not installed", though the agent is there
 
 - For a project inside WSL the agent has to be installed in that Linux system, not in Windows.
-- If you have just installed it, restart the app.
+- If you have just installed it, restart the app. On a server that is not needed.
 - Try the command, for example `claude --version`, in an ordinary terminal of the same system. If it does not work there either, repair the installation of the agent first.
 
 ### "not logged in"
@@ -55,6 +55,30 @@ Look into the output of the server first: is it running, and on which port? If s
 
 - **Agents can use the built-in browser** has to be on in **Settings** → **Browser**, and the agent has to be started after that.
 - Agents other than Claude Code and Codex have the browser only in chats.
+
+## Servers
+
+### The server cannot be connected
+
+The window says why, and below it stand the words of `ssh` itself. Try the same address with `ssh` in an ordinary terminal: if it does not work there either, the cause is outside of the app. Options such as a jump host belong into `~/.ssh/config`; enter the name from
+there as the address.
+
+### The key of the server has changed
+
+Either the server was set up anew, or somebody stands between you and it. Ask whoever runs it. Only if you know the reason, run the command that the window shows and connect again.
+
+### The agents have stopped after the connection ended
+
+The server ends everything together with your login. Run `loginctl enable-linger` there once and connect again.
+
+### The browser shows no page of the server
+
+- **Does the program there listen at it?** means that nothing answers at this port: look into the output of the program.
+- If the server does not pass connections on, its administrator has to allow it: `AllowTcpForwarding yes` in `/etc/ssh/sshd_config`.
+
+### "The last run ended with a crash or together with the computer"
+
+After a restart of the server this is normal. Projects, tabs and conversations are back, only what ran in terminals has ended.
 
 ## The app itself
 

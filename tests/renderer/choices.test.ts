@@ -119,6 +119,12 @@ describe("a saved conversation", () => {
   };
   const wayIn = (app: AppState, chosen = {}, from = {}) => chosenWay(app, one, project, from, chosen);
 
+  it("is not open in a tab of another computer that has one with the same id", () => {
+    const tab = { id: "t", projectId: "p", kind: "chat", provider: "claude", sessionId: one.sessionId } as Tab;
+    expect(wayIn(state({ tabs: [tab] })).tab).toBe(tab);
+    expect(wayIn(state({ tabs: [tab], projects: [{ ...project, env: "ssh:a" }] })).tab).toBeUndefined();
+  });
+
   it("goes on as when its tab was closed", () => {
     expect(wayIn(state())).toMatchObject({ worker: { account: main }, view: "chat", isUsual: true });
     const pastUses = [{ sessionId: "s", accountId: "work", view: "terminal" as const }];

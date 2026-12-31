@@ -44,7 +44,7 @@ interface ChatsView {
 /** The text is saved this long after a change, also if the user goes on typing. */
 const SAVE_MS = 300;
 const typed = new Unsent("chat", SAVE_MS, {
-  send: (tabId) => bridge.invoke("chatDraft", tabId, draftOf(tabId).text),
+  send: sendDraft,
   text: (tabId) => draftOf(tabId).text,
   putBack: (tabId, text) => setDraft(tabId, { text }),
 });
@@ -83,8 +83,48 @@ export function draftOf(tabId: string): Draft {
   return useChats.getState().drafts[tabId] ?? { text: savedText(useView.getState().app, tabId), images: [] };
 }
 
+/** The texts the core may have as the draft of a chat: the last one that has surely arrived, and those after it. */
+const sentTexts = new Map<string, string[]>();
+
+function sendDraft(tabId: string): Promise<unknown> {
+  const { text } = draftOf(tabId);
+  const sent = sentTexts.get(tabId) ?? [];
+  if (sent.at(-1) !== text) sentTexts.set(tabId, [...sent, text]);
+  const sending = bridge.invoke("chatDraft", tabId, text);
+  const arrived = () => {
+    const known = sentTexts.get(tabId) ?? [];
+    sentTexts.set(tabId, known.slice(Math.max(known.indexOf(text), 0)));
+  };
+  // Whoever has asked for it hears of a failure.
+  sending.then(arrived, () => undefined);
+  return sending;
+}
+
+/** The draft of every chat on a server, as its core has told it last. */
+const toldDrafts = new Map<string, string>();
+
+/**
+ * A message that its agent has not taken goes back to the draft. If that happens while nobody is connected, only the state
+ * tells it, and the window with a draft of its own would neither show it nor keep it.
+ */
+function takeGivenBack(app: AppState): void {
+  for (const { id, kind } of app.tabs) {
+    if (kind !== "chat" || !isOnServer(id, app)) continue;
+    const told = savedText(app, id);
+    const isNew = toldDrafts.get(id) !== told;
+    toldDrafts.set(id, told);
+    const own = useChats.getState().drafts[id];
+    if (!isNew || !own) continue;
+    const known = (sentTexts.get(id) ?? []).filter((text) => told === text || told.endsWith(`\n\n${text}`));
+    const text = told.slice(0, told.length - Math.max(0, ...known.map(({ length }) => length))).trimEnd();
+    // The window may have been told of it already.
+    if (text && !own.text.startsWith(text)) returnToDraft(id, { text, images: [] });
+  }
+}
+
 export function setDraft(tabId: string, patch: Partial<Draft>): void {
   typed.note(tabId);
+  if (!sentTexts.has(tabId)) sentTexts.set(tabId, [savedText(useView.getState().app, tabId)]);
   const draft = { ...draftOf(tabId), ...patch };
   useChats.setState(({ drafts }) => ({ drafts: { ...drafts, [tabId]: draft } }));
   if (patch.text === "") typed.now(tabId);
@@ -100,6 +140,22 @@ interface Doubt {
   before: number;
 }
 const doubts = new Map<string, Doubt>();
+/** The text stays on this computer for the next window, and so does the doubt about it. */
+const doubtPlace = (tabId: string) => `doubt:${tabId}`;
+
+function setDoubt(tabId: string, doubt: Doubt): void {
+  doubts.set(tabId, doubt);
+  // Pictures do not outlive the window.
+  window.localStorage.setItem(doubtPlace(tabId), JSON.stringify({ ...doubt, images: 0 }));
+}
+
+function takeDoubt(tabId: string): Doubt | undefined {
+  const kept = window.localStorage.getItem(doubtPlace(tabId));
+  const doubt: Doubt | undefined = doubts.get(tabId) ?? (kept === null ? undefined : JSON.parse(kept));
+  doubts.delete(tabId);
+  if (kept !== null) window.localStorage.removeItem(doubtPlace(tabId));
+  return doubt;
+}
 
 const timesIn = (items: ChatItem[], text: string): number =>
   items.filter((item) => item.type === "user" && item.text.trim() === text.trim()).length;
@@ -107,21 +163,20 @@ const timesIn = (items: ChatItem[], text: string): number =>
 /** Gives a message to the agent. If that fails it comes back into the field. */
 export async function sendToAgent(tabId: string, message: Draft): Promise<void> {
   const before = timesIn(useChats.getState().chats[tabId]?.items ?? [], message.text);
-  doubts.delete(tabId);
+  takeDoubt(tabId);
   try {
     await bridge.invoke("chatSend", tabId, message);
   } catch (error) {
     returnToDraft(tabId, message);
     // The connection may have been cut before the answer: the chat tells whether the message has arrived.
-    if (isOnServer(tabId)) doubts.set(tabId, { text: message.text, images: message.images.length, before });
+    if (isOnServer(tabId)) setDoubt(tabId, { text: message.text, images: message.images.length, before });
     throw error;
   }
 }
 
 /** The chat has been read anew. A message that has arrived after all must not wait in the field to be sent again. */
 function settleDoubt(tabId: string, items: ChatItem[]): void {
-  const doubt = doubts.get(tabId);
-  doubts.delete(tabId);
+  const doubt = takeDoubt(tabId);
   if (!doubt || timesIn(items, doubt.text) <= doubt.before) return;
   const { text, images } = draftOf(tabId);
   // What has been typed and added since stands after it.
@@ -199,7 +254,9 @@ function withEarlier(known: OpenChat | undefined, chat: OpenChat): OpenChat {
  * project comes back, and one of a server that is out of reach, but their conversations are read anew.
  */
 function forgetClosed(app: AppState): void {
+  takeGivenBack(app);
   const open = typed.follow(app);
+  for (const texts of [sentTexts, toldDrafts]) for (const id of texts.keys()) if (!open.has(id)) texts.delete(id);
   const resting = restingTabs(app);
   const running = new Set(app.tabs.flatMap(({ id }) => (resting.has(id) ? [] : [id])));
   const { chats, failed, drafts, foldedTasks, foldedWork, asides } = useChats.getState();

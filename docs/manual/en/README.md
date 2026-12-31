@@ -20,6 +20,7 @@ installed yourself: Claude Code, Codex, OpenCode and others.
 - [Terminals](terminals.md): shells, panes, the input field, commands of a project.
 - [Files and Git](files-and-git.md): the file tree, the editor, changes and branches.
 - [Browser](browser.md): the page you and the agent see together.
+- [Projects on a server](servers.md): work with a server over SSH as with this computer, and let the agents go on there.
 
 ## Go deeper
 
@@ -40,4 +41,4 @@ Words in bold are written in the window exactly like this. Keys look like `Ctrl`
 | Account | A login at the maker of an agent. One agent can have several |
 | Session, conversation | What you and an agent have said to each other. The agent keeps it on your disk |
 | Tab | What is open in a project: a chat, a terminal, a file, changes or a web page |
-| System | Windows or Linux itself, or one of the Linux systems inside WSL |
+| System | Windows or Linux itself, one of the Linux systems inside WSL, or a server |

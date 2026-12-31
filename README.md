@@ -20,6 +20,7 @@ This is an early version for testers. Expect defects, and please [report them](#
 - **An account per project.** Different projects work under different accounts at the same time, each with its limits in view.
 - **Chat and terminal are two views of one conversation**: go on in the other one whenever you like.
 - **WSL side by side with Windows.** The project, its agent, git and servers may all live inside WSL.
+- **Projects on a server over SSH.** Terminals, agents, files and the browser work there, and the agents go on when the connection breaks.
 - **Everything comes back** after a restart: projects, tabs, terminals and conversations.
 - Past conversations with a search in their texts, files and git, a built-in browser that agents can use, themes, sounds.
 

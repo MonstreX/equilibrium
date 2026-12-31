@@ -38,7 +38,7 @@ function start() {
   prompt.replayed();
   /** What the terminal does with a key that has not gone to the field. */
   const type = (keys: string) => {
-    for (const key of keys) if (!prompt.hold(key)) send("termWrite", "tab", key);
+    for (const key of keys) if (!prompt.hold(key)) send("termWrite", "tab", prompt.passes() + key);
   };
   const ask = () => {
     prompt.mark("D", ["0", "", "input"]);
@@ -201,6 +201,45 @@ describe("the way of the keys into the field", () => {
     expect(prompt.shown()).toBe("");
     expect(submitted()).toEqual(["$kept = 1; 'printed ' + 'once'"]);
     expect(written()).toBe("");
+  });
+
+  it("runs a line whole whose beginning stood in the field before", async () => {
+    const { prompt, type, ask } = start();
+    ask();
+    type("ho again\r");
+    await settled();
+    expect(prompt.shown("ec")).toBe("");
+    expect(submitted()).toEqual(["echo again"]);
+    expect(written()).toBe("");
+  });
+
+  it("keeps a line together that is being typed when the terminal is read anew and has a new shell", async () => {
+    const { prompt, type, ask } = start();
+    ask();
+    await settled();
+    prompt.shown();
+    prompt.replays();
+    prompt.replayed();
+    type(" and more\r");
+    expect(written()).toBe("in the field and more\r");
+    ask();
+    await settled();
+    expect(prompt.shown()).toBe("");
+  });
+
+  it("gives what stood in the field back to the next one, and not to a program that asks something later", async () => {
+    const { prompt, type, ask } = start();
+    ask();
+    await settled();
+    prompt.shown();
+    prompt.replays();
+    prompt.replayed();
+    await vi.advanceTimersByTimeAsync(2000);
+    type("yes\r");
+    expect(written()).toBe("yes\r");
+    ask();
+    await settled();
+    expect(prompt.shown()).toBe("in the field");
   });
 
   it("puts an unfinished line into the field", async () => {

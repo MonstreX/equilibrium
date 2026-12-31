@@ -42,7 +42,8 @@ function isAnew(tabId: string): boolean {
   const login = loginIn(tabId);
   if (login?.projectId === NO_PROJECT) return true;
   const asked = login?.next?.tabId;
-  return asked !== undefined && useView.getState().app?.tabs.some(({ id }) => id === asked) === true;
+  const isAsked = ({ id, projectId }: Tab) => id === asked && projectId === login?.projectId;
+  return asked !== undefined && useView.getState().app?.tabs.some(isAsked) === true;
 }
 
 const WORKS: (TabState | undefined)[] = ["working", "attention", "background"];
@@ -83,7 +84,7 @@ async function openNext(tabId: string, { accountId }: LoginResult): Promise<void
   if (!isWanted()) return;
   const account = app.accounts.find(({ id }) => id === accountId);
   const { tabId: askedId } = tab.next;
-  const asked = app.tabs.find(({ id }) => id === askedId);
+  const asked = app.tabs.find((one) => one.id === askedId && one.projectId === project.id);
   if (asked) return goOnIn(project, asked, account, tab);
   // It was closed meanwhile, so nothing is left to go on with.
   if (askedId) return void (await bridge.invoke("forgetNext", tabId));

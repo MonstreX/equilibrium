@@ -64,6 +64,15 @@ it("closes the login from the settings only after a new one, or if the user says
   ]);
 });
 
+it("does nothing in a tab of another project, whatever the login says", async () => {
+  show("login", { next: { ...next, tabId: "foreign" } });
+  const { app } = useView.getState();
+  if (app) app.tabs.push({ ...tab("foreign"), projectId: "other" } as Tab);
+  answers({ state: "ready", accountId: "main" });
+  await goOnAfterLogin("login");
+  expect(called()).toEqual(["checkLogin", "forgetNext"]);
+});
+
 it("opens nothing as long as the login is missing, or while the user is in another tab", async () => {
   show("login");
   answers({ state: "loggedOut" });

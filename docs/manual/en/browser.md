@@ -1,6 +1,6 @@
 # Browser
 
-[Contents](README.md) · Back: [Files and Git](files-and-git.md) · Next: [Good habits](good-habits.md)
+[Contents](README.md) · Back: [Files and Git](files-and-git.md) · Next: [Projects on a server](servers.md)
 
 A tab with a web page inside the project. Its main use: you and the agent look at the same page of your own site.
 
@@ -22,7 +22,7 @@ Claude Code and Codex have the browser in chats and in terminals, other agents o
 
 ## Which sites it may use
 
-- On `localhost` and `127.0.0.1` it works without asking: that is your own computer.
+- On `localhost` and `127.0.0.1` it works without asking: that is your own computer, or in a project on a server that [server](servers.md#what-is-different).
 - For any other site it asks: **Allow until the end of the answer**, **Always in this project** or **Deny**. Until you answer, it learns only the name of the site.
 
 What you have allowed for good stands in the menu of the project under **Name and icon…**, and can be taken back there.

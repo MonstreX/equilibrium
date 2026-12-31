@@ -5,23 +5,22 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2026-12-31)
 
-Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4) and projects on a server (R1 to R10), which are in work
-(ADR-0015). The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
+Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
+(R1 to R10, ADR-0015) are built and in no release yet; nobody but the tests has worked with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Of projects on a server there are the connection (R1, R2, R10), terminals, files, git, agents (chats, accounts, logins, limits and notices) and past conversations with
-the search in them. They stand cuts, a frozen line, sleep, a restart of the server and an update of the app. The browser shows the pages of the server, also to agents. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
+The tests of projects on a server have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
 (`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`), and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1763 unit tests, none failed; 561 tests of the built app on Windows, none failed. On Debian 395 before the work on servers, none failed;
-since then only those of servers, none failed.
+Last whole runs: 1778 unit tests, none failed; 572 tests of the built app on Windows, none failed; 461 on Debian, none failed.
 
 ## Known defects
 
-- Servers: the manual says nothing about them yet. A command that was entered in a terminal at the moment of a cut may have run and also come back into the field; it is not entered again by itself.
+- Servers: a command that was entered in a terminal at the moment of a cut may have run and also come back into the field; it is not entered again by itself. Pictures of a message that waited for its turn are lost if
+  its agent ends while nobody is connected; its text comes back into the field.
 - Linux: if the computer is shut down while the app is open, the next start says that the last run ended with a crash. Nothing is lost. The cause is not known.
 - An agent typed into a shell by hand stays under the old account after the usual account of the project has been changed. Only `AgentWatch` knows the real one.
 - If `/usage` answers with an empty list of limits, it replaces the numbers known last, and the bars are gone until the next answer (`LimitReader.update`).

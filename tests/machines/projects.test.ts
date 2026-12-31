@@ -191,6 +191,27 @@ describe("a machine", () => {
     expect(tabsWith({ ...terminal("t", "p"), panes: { side: "up" } })).toEqual(["o1"]);
   });
 
+  it("has no project whose name would lead to another folder here", () => {
+    projects.ready("a", state([project("p"), project("../q"), project("P"), project("a/b")]));
+    expect(shown.projects.map(({ id }) => id)).toEqual(["o", "p"]);
+  });
+
+  it("has no panes of somebody else", () => {
+    const split = (second: string) => ({ side: "right", share: 0.5, first: "t", second }) as const;
+    const tell = (second: string) => {
+      const tabs = [
+        terminal("t", "p", { panes: split(second), activePane: second }),
+        terminal("u", "p", { paneOf: "t" }),
+      ];
+      projects.receive("a", "state", state([project("p")], tabs));
+      return shown.tabs.find(({ id }) => id === "t");
+    };
+    projects.ready("a", state([project("p")]));
+    expect(tell("u")).toMatchObject({ panes: split("u"), activePane: "u" });
+    expect(tell("o1")).not.toHaveProperty("panes");
+    expect(tell("o1")).not.toHaveProperty("activePane");
+  });
+
   it("cannot answer a call with something the page does not expect", async () => {
     projects.ready("a", state([project("p")]));
     const said = async (method: string, value: unknown) => {

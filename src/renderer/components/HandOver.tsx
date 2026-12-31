@@ -1,4 +1,4 @@
-import { accountFor, accountsOf, isOpenIn } from "@shared/accounts";
+import { accountFor, accountsOf, tabWith } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { PastConversation } from "@shared/api";
 import { projectsBeside } from "@shared/machines";
@@ -101,7 +101,7 @@ function HandOverForm({ app, source, first, past, to: wanted, onBack }: FormProp
   const [isWorking, setWorking] = useState(false);
   const attempt = useGivingUp(past.sessionId);
   const taker = useAccount(app, target, provider, undefined, wanted?.accountId);
-  const tab = app.tabs.find((one) => isOpenIn(one, past.sessionId));
+  const tab = tabWith(app, past);
   const isWork = tab?.kind === "chat" || tab?.kind === "terminal";
   const place = source ?? { env: past.env, accounts: {} };
   const writer = useAccount(app, place, past.provider, isWork ? accountFor(app, tab, past.provider) : undefined);

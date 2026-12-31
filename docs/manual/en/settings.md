@@ -19,6 +19,7 @@
 | **Agents and accounts** | **New chats** | The permissions, model and effort they begin with, for each agent |
 | | **Agents keep a list of their tasks in chats** | The panel with tasks |
 | **Browser** | **Agents can use the built-in browser** | Off: they have none |
+| **Servers** | **Agents on servers when the app is closed** | Go on or end, see [Projects on a server](servers.md#when-you-close-the-app) |
 | **Files and git** | **Changes** | One or two columns |
 | **Notifications** | **Sound when an agent asks** | And others for its end; each has a button to listen |
 

@@ -1,6 +1,6 @@
 # Good habits
 
-[Contents](README.md) · Back: [Browser](browser.md) · Next: [How it works](how-it-works.md)
+[Contents](README.md) · Back: [Projects on a server](servers.md) · Next: [How it works](how-it-works.md)
 
 None of this is required. These are the ways of working the app was built for.
 

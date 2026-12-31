@@ -103,7 +103,15 @@ describe.skipIf(whyNoStand())("the core on a server", async () => {
     await server.openMenu("Add a server…");
     await server.tryAddress(`${SshStand.NAME}-again`);
     await server.dialog.getByText(`This is the same server as “${SshStand.NAME}”.`).waitFor({ timeout: CONNECT_MS });
-    await until("the first one", async () => (await stageOf(first)) === "online", 20_000);
+    // It may still show the connection that the second name has just taken from it.
+    const holds = async () => {
+      for (let step = 0; step < 20; step++) {
+        if ((await stageOf(first)) !== "online") return false;
+        await page.waitForTimeout(100);
+      }
+      return true;
+    };
+    await until("the first one", holds, 30_000);
     await server.dialog.getByRole("button", { name: "Cancel" }).click();
     await server.dialog.waitFor({ state: "detached" });
     expect((await stage.call("getState")).settings.machines).toHaveLength(1);

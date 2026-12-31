@@ -1,5 +1,6 @@
 import { serverOf } from "@shared/env";
 import type { AppState, Tab } from "@shared/types";
+import { isOnServer } from "./machines";
 import { showError, useView } from "./state";
 
 export interface Typed {
@@ -51,9 +52,7 @@ export class Unsent {
   now(tabId: string): void {
     this.stop(tabId);
     if (this.parted.has(tabId)) {
-      this.unsent.add(tabId);
-      this.searched.add(tabId);
-      window.localStorage.setItem(this.place(tabId), this.typed.text(tabId));
+      this.keep(tabId);
       return;
     }
     this.typed.send(tabId).then(
@@ -61,10 +60,18 @@ export class Unsent {
         if (this.searched.has(tabId)) window.localStorage.removeItem(this.place(tabId));
       },
       (error) => {
-        this.unsent.add(tabId);
+        // The connection may break for good before the window is told of it.
+        if (this.parted.has(tabId) || isOnServer(tabId)) this.keep(tabId);
+        else this.unsent.add(tabId);
         showError(error);
       },
     );
+  }
+
+  private keep(tabId: string): void {
+    this.unsent.add(tabId);
+    this.searched.add(tabId);
+    window.localStorage.setItem(this.place(tabId), this.typed.text(tabId));
   }
 
   private place(tabId: string): string {

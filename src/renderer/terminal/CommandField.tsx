@@ -89,7 +89,7 @@ export function CommandField({ tabId, projectId, session, state, ref }: Props) {
   useLayoutEffect(() => {
     const element = field.current;
     if (!open || !element || !id) return;
-    const text = (parted.get(tabId) ?? "") + waiting.current + session.fieldShown();
+    const text = session.fieldShown((parted.get(tabId) ?? "") + waiting.current);
     parted.delete(tabId);
     waiting.current = "";
     // Without the focus: the user may be working in another pane.

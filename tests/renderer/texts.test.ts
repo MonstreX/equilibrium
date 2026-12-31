@@ -139,6 +139,20 @@ it("tells that something is missing if a file cannot be read or the system ends"
   expect(core.asked).toHaveLength(4);
 });
 
+it("does not wait for a server, and tells the end only when all are read", async () => {
+  reader.add({ env: "ssh:a", provider: "claude" });
+  reader.add(WIN);
+  reader.add(LINUX);
+  expect(core.asked.map(([where]) => where)).toEqual([{ env: "ssh:a" }, { env: "win" }]);
+  const [server] = core.answers.splice(0, 1);
+  await answer({ left: 0, total: 100 });
+  await answer({ left: 0, total: 50 });
+  expect(core.asked).toHaveLength(3);
+  core.slow?.();
+  server({ left: 0, total: 10 });
+  await vi.waitFor(() => expect(state).toMatchObject({ total: 160, state: "done", turn: 3 }));
+});
+
 it("asks for the texts of a project only", () => {
   new TextReader({ id: "p" }, () => undefined).add(WIN);
   expect(core.asked).toEqual([[{ projectId: "p" }, "claude", true]]);

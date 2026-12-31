@@ -206,6 +206,8 @@ export class Machine {
     };
     limit(within);
     while (this.stage !== "online" && BUSY.has(this.stage)) {
+      // Whoever wants the end of everything there does not wait for the work in the core of another version.
+      if (this.stage === "busy") this.replace();
       await new Promise<void>((resolve) => this.watchers.push(resolve));
     }
     const { session } = this;

@@ -397,6 +397,19 @@ describe("the core on a machine", () => {
     await ended;
   });
 
+  it("is ended also while a core of another version is still at work", async () => {
+    machine.connect();
+    const ssh = await connection(1);
+    ssh.login();
+    ssh.say({ busy: true });
+    await reach("busy");
+    const ended = machine.quit(3000);
+    await vi.waitUntil(() => ssh.heard.includes('{"decision":"end"}'));
+    ssh.say({ ready: { kept: false, state: {} } });
+    await endCore(ssh);
+    await ended;
+  });
+
   it("is ended also after the connection has broken", async () => {
     create({ again: [60_000] });
     (await goOnline()).end(255);

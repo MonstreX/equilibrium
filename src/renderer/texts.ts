@@ -34,14 +34,15 @@ interface Known extends TextProgress {
 /** A turn that takes longer is shown while it goes on. Most of the time there is nothing new, and nothing should flash. */
 const SLOW_MS = 300;
 
-/** Has the core read what was said in the conversations of the list, one part after the other. */
+/** Has the cores read what was said in the conversations of the list. Each reads one part after the other, and no computer waits for another. */
 export class TextReader {
   private queue: Waiting[] = [];
   private readonly known = new Map<string, Known>();
   private isPaused = false;
   private isOver = false;
-  private isBusy = false;
-  private isSlow = false;
+  private readonly busy = new Set<string>();
+  /** How many turns take long. */
+  private slow = 0;
   private turn = 0;
 
   constructor(
@@ -55,7 +56,7 @@ export class TextReader {
     const others = this.queue.filter((one) => one.env !== env || one.provider !== provider);
     this.queue = [...others, { env, provider, isNew: true }];
     if (this.isPaused) this.tell();
-    void this.run();
+    void this.run(indexOf(env));
   }
 
   /** The user does not want this system any more. */
@@ -73,7 +74,7 @@ export class TextReader {
   goOn(): void {
     this.isPaused = false;
     this.tell();
-    void this.run();
+    for (const computer of new Set(this.queue.map(({ env }) => indexOf(env)))) void this.run(computer);
   }
 
   close(): void {
@@ -91,22 +92,25 @@ export class TextReader {
   private stateWith(left: number): TextState["state"] {
     if (this.queue.length === 0) return "done";
     if (this.isPaused) return "paused";
-    return left > 0 || this.isSlow ? "reading" : "done";
+    return left > 0 || this.slow > 0 ? "reading" : "done";
   }
 
-  private async run(): Promise<void> {
-    if (this.isBusy) return;
-    this.isBusy = true;
-    for (let next = this.queue[0]; next && !this.isPaused && !this.isOver; next = this.queue[0]) await this.read(next);
-    this.isBusy = false;
+  private async run(computer: string): Promise<void> {
+    if (this.busy.has(computer)) return;
+    this.busy.add(computer);
+    const next = () => this.queue.find(({ env }) => indexOf(env) === computer);
+    for (let one = next(); one && !this.isPaused && !this.isOver; one = next()) await this.read(one);
+    this.busy.delete(computer);
   }
 
   /** One turn of the core. */
   private async read(source: Waiting): Promise<void> {
     const { env, provider, isNew } = source;
     source.isNew = false;
+    let isSlow = false;
     const slow = window.setTimeout(() => {
-      this.isSlow = true;
+      isSlow = true;
+      this.slow++;
       this.tell();
     }, SLOW_MS);
     const where = this.project ? { projectId: this.project.id } : { env };
@@ -114,19 +118,20 @@ export class TextReader {
       if (!this.isOver) showError(error);
     });
     window.clearTimeout(slow);
-    this.isSlow = false;
+    if (isSlow) this.slow--;
     // Meanwhile the user may have turned away from it, or its list was read anew.
-    if (this.queue[0] === source) this.take(source, progress);
+    if (this.queue.includes(source)) this.take(source, progress);
     this.tell();
   }
 
-  private take({ env, provider }: Source, progress: TextProgress | undefined): void {
+  private take(source: Waiting, progress: TextProgress | undefined): void {
+    const { env, provider } = source;
     const name = `${env} ${provider}`;
     const isCut = !progress || progress.isStopped === true;
     // The last thing that is known stays, for some of it may be missing.
     this.known.set(name, { ...(isCut ? (this.known.get(name) ?? { left: 0, total: 0 }) : progress), isCut });
     this.turn++;
-    if (isCut || progress.left === 0) this.queue.shift();
+    if (isCut || progress.left === 0) this.queue = this.queue.filter((one) => one !== source);
   }
 }
 

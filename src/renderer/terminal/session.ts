@@ -87,8 +87,6 @@ export class TerminalSession {
   private entered = false;
   /** The server is out of reach, so keys have nowhere to go. */
   private isClosed = false;
-  /** What stood in the input field when the output was read anew. */
-  private kept = "";
   private readonly prompt: Prompt;
   private readonly blocks: Blocks;
   private readonly placing: Placing;
@@ -212,9 +210,8 @@ export class TerminalSession {
   }
 
   /** The field has come; it takes the keys from the terminal, but not from the name of a tab. Returns its text. */
-  fieldShown(): string {
-    const text = this.kept + this.prompt.shown();
-    this.kept = "";
+  fieldShown(before: string): string {
+    const text = this.prompt.shown(before);
     if (!this.prompt.isOpen) return "";
     const { activeElement } = document;
     const free = !activeElement || activeElement === document.body || activeElement === this.terminal.textarea;
@@ -325,11 +322,10 @@ export class TerminalSession {
   }
 
   private beginAnew(): void {
-    if (this.prompt.isOpen) this.kept = this.listener.text();
     this.terminal.reset();
     this.unreported = 0;
-    this.noShell();
     this.prompt.replays();
+    this.blocks.reset();
     this.placing.reset();
   }
 
@@ -376,7 +372,8 @@ export class TerminalSession {
       return true;
     });
     this.terminal.parser.registerOscHandler(52, (payload) => {
-      const text = this.replaying ? null : clipboardText(payload);
+      // A server reaches nothing of this computer (ADR-0015).
+      const text = this.replaying || isServer(shellEnv(this.shell)) ? null : clipboardText(payload);
       if (text !== null) copyText(text);
       return true;
     });
@@ -431,8 +428,7 @@ export class TerminalSession {
       this.listener.insert(plainText(data));
       return;
     }
-    this.prompt.wasTyped();
-    send("termWrite", this.tabId, data);
+    send("termWrite", this.tabId, this.prompt.passes() + data);
   }
 
   /** What has been selected with the mouse is copied when the button is released, wherever this happens. */
