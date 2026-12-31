@@ -35,7 +35,7 @@ none failed.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
-- Updates: a real update from GitHub (0.1.0 to 0.2.0 is the first one that can be tried), and the question for the password on a desktop of Linux.
+- Updates: the question for the password on a desktop of Linux, and a download from GitHub there. On Windows 0.1.0 was updated to 0.2.0 from GitHub.
 
 ## Tests that fail now and then
 
