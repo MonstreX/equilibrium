@@ -1,3 +1,4 @@
+import { isServer } from "@shared/env";
 import { localPage } from "@shared/sites";
 import type { AppState, Tab } from "@shared/types";
 import { bridge, send, showError, useView } from "../state";
@@ -19,12 +20,16 @@ export type Around = (opening: () => Promise<unknown>) => Promise<unknown>;
 
 const simply: Around = (opening) => opening();
 
-/** A page of the user's own computer opens in the project, everything else in the usual browser of the user. */
+/**
+ * A page of the user's own computer opens in the project, everything else in the usual browser of the user. That one
+ * does not reach a page of a server, whatever the settings say.
+ */
 export function openWeb(link: string, projectId?: string, around = simply): void {
   const { app } = useView.getState();
   const project = projectId ?? app?.activeProjectId;
   const page = localPage(link);
-  if (!app?.settings.localLinks || !project || !page) {
+  const isThere = app?.projects.some(({ id, env }) => id === project && isServer(env));
+  if (!app || !(app.settings.localLinks || isThere) || !project || !page) {
     send("openLink", page ?? link);
     return;
   }

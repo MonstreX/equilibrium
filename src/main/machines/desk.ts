@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { join } from "node:path";
-import type { Events } from "@shared/api";
+import type { BrowserAgentsState, Events } from "@shared/api";
 import { isWindows, serverOf } from "@shared/env";
 import type { Machine as About, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
 import { currentLanguage, t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
+import type { Order, Outcome } from "../browser/orders";
 import { host } from "../env/host";
-import { configuredHosts, connectSsh, findSsh, keyProblem } from "../env/ssh";
+import { configuredHosts, connectSsh, findSsh, freePort, keyProblem } from "../env/ssh";
 import type { MachineMethod, Reply, WindowHandlers } from "../ipc/dispatch";
+import { MachineBrowser } from "./browser";
 import { Machine, type Tools } from "./machine";
 import { NodeFiles } from "./node-files";
 import { MachineProjects } from "./projects";
@@ -38,6 +40,14 @@ export interface DeskEvents {
   /** The way to the own core. */
   own(method: string, args: unknown[]): Promise<Reply>;
   tell(machineId: string, projects: Project[]): void;
+  /** The pages of the built-in browser, for the agents on the servers. */
+  pages: {
+    perform(order: Order): unknown;
+    cancel(orderId: string): void;
+    release(tabId: string): void;
+    /** What the agents on the servers do in it has changed, see `browserAgents`. */
+    changed(): void;
+  };
   /** The core on the machine with this name hangs. */
   hangs(problem: "silent" | "ending", machine: string): Promise<"wait" | "end">;
 }
@@ -68,6 +78,7 @@ export class MachinesDesk {
   private hasBegun = false;
   private listed: About[] = [];
   private readonly projects: MachineProjects;
+  private readonly browser: MachineBrowser;
 
   constructor(
     private readonly place: Place,
@@ -79,6 +90,15 @@ export class MachinesDesk {
         const reply = this.machines.get(id)?.call(method, args);
         return reply ?? Promise.resolve({ ok: false, error: t().machines.notConnected(this.nameOf(id)) });
       },
+    });
+    this.browser = new MachineBrowser({
+      ofTab: (tabId) => this.projects.serverOfTab(tabId),
+      ofProject: (projectId) => this.projects.serverOf(projectId),
+      tell: (id, method, ...args) => this.machines.get(id)?.tell(method, args),
+      perform: (order) => events.pages.perform(order),
+      cancel: (orderId) => events.pages.cancel(orderId),
+      release: (tabId) => events.pages.release(tabId),
+      changed: () => events.pages.changed(),
     });
     this.nodes = new NodeFiles(join(place.dataDir, "machines"), place.load);
     this.questions = new Questions(place.askScript, (questions) => {
@@ -98,8 +118,36 @@ export class MachinesDesk {
   }
 
   /** A call of the page for any core. */
-  call(method: string, args: unknown[]): Promise<Reply> {
-    return this.projects.call(method, args);
+  async call(method: string, args: unknown[]): Promise<Reply> {
+    const asks = method === "answerSite" ? this.browser.whoAsks(args[0]) : undefined;
+    if (asks !== undefined) return this.machines.get(asks)?.call(method, args) ?? { ok: true, value: undefined };
+    const reply = await this.projects.call(method, args);
+    if (method !== "browserAgents" || !reply.ok) return reply;
+    return { ok: true, value: this.browserAgents(reply.value as BrowserAgentsState) };
+  }
+
+  /** What agents do in the browser, those of this computer and those of the servers. */
+  browserAgents(own: BrowserAgentsState): BrowserAgentsState {
+    return this.browser.all(own);
+  }
+
+  /** An order for a page is done; `false` if it came from this computer. */
+  orderDone(orderId: string, outcome: Outcome): boolean {
+    return this.browser.done(orderId, outcome);
+  }
+
+  /** Tells the core that has the tab something about its page; `false` if that is the one of this computer. */
+  tellOwner(tabId: string, method: "pageAt" | "pageOpens", args: unknown[]): boolean {
+    const id = this.projects.serverOfTab(tabId);
+    if (id === undefined) return false;
+    this.machines.get(id)?.tell(method, args);
+    return true;
+  }
+
+  /** The pages of a project on a server come through its connection, or not at all. */
+  through(projectId: string): { port?: number } | null {
+    const id = this.projects.serverOf(projectId);
+    return id === undefined ? null : { port: this.machines.get(id)?.socks };
   }
 
   /** The app has started: machines with projects are joined by themselves. */
@@ -127,6 +175,7 @@ export class MachinesDesk {
       }
       this.machines.delete(id);
       if (machine.mayRun) this.changed.add(id);
+      this.browser.lost(id);
       this.projects.forget(id);
       machine.disconnect();
       this.events.states(this.states());
@@ -135,7 +184,7 @@ export class MachinesDesk {
 
   /** The project is on a server, so no program of this computer reaches its files. */
   isAway(projectId: string): boolean {
-    return this.projects.isAway(projectId);
+    return this.projects.serverOf(projectId) !== undefined;
   }
 
   handlers(): Omit<Pick<WindowHandlers, MachineMethod>, "pickKeyFile"> {
@@ -218,9 +267,10 @@ export class MachinesDesk {
   }
 
   private states(): MachineState[] {
-    return [...this.machines.values()].map(({ about, stage, problem }) => ({
+    return [...this.machines.values()].map(({ about, stage, problem, noPages }) => ({
       ...{ id: about.id, stage },
       ...(problem === undefined ? {} : { problem }),
+      ...(noPages === undefined ? {} : { noPages }),
     }));
   }
 
@@ -230,14 +280,24 @@ export class MachinesDesk {
     const machine: Machine = new Machine(about, tools, {
       changed: (stage) => {
         if (!isCurrent()) return;
+        if (stage !== "online") this.browser.lost(id);
         if (RESTORING.has(stage)) this.projects.part(id);
         else if (stage !== "online") this.projects.gone(id);
         this.events.states(this.states());
         this.giveBack(id);
       },
       refuses: (state) => (isCurrent() ? this.refuses(id, state) : undefined),
-      ready: (state) => isCurrent() && this.projects.ready(id, state),
-      receive: (event, payload) => isCurrent() && this.projects.receive(id, event, payload),
+      ready: (state) => {
+        if (!isCurrent()) return;
+        this.projects.ready(id, state);
+        // Agents may have gone on meanwhile, and one may wait for a word about a site.
+        void machine.call("browserAgents", []).then((reply) => {
+          if (isCurrent() && reply.ok) this.browser.told(id, reply.value);
+        });
+      },
+      receive: (event, payload) => {
+        if (isCurrent() && !this.browser.receive(id, event, payload)) this.projects.receive(id, event, payload);
+      },
       hangs: (problem) => this.events.hangs(problem, machine.about.name),
     });
     machine.mayRun = this.changed.delete(id);
@@ -254,7 +314,7 @@ export class MachinesDesk {
     });
     return {
       connect: (way, line, ask) => connectSsh(ssh, way, line, ask),
-      keyProblem,
+      ...{ keyProblem, freePort },
       questions: this.questions,
       files: { app: archive, node: (cpu) => this.nodes.get(cpu) },
       boot: () => ({ build, folder: ".equilibrium", data, language: currentLanguage() }),

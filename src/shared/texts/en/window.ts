@@ -408,6 +408,12 @@ export const window = {
     failed: (reason: string) => `The page has not opened: ${reason}`,
     wslHint:
       "If the server runs inside WSL and listens, Windows may have stopped passing localhost on to WSL. Restarting WSL helps.",
+    serverHint: (name: string) => `This is an address on the server ${name}. Does the program there listen at it?`,
+    serverGone: (name: string) => `${name} is not connected. The page is loaded again when the connection is back.`,
+    serverForbids: (name: string) =>
+      `${name} does not pass connections on. For the browser its administrator has to allow it: AllowTcpForwarding yes in /etc/ssh/sshd_config.`,
+    serverNoPort: (name: string) =>
+      `No free port was found on this computer for the pages of ${name}. Disconnect the server in the settings and connect it again.`,
     crashed: (reason: string) => `The page has closed: ${reason}`,
     driven: "An agent is using the browser",
     takeControl: "Take control",

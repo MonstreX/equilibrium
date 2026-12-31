@@ -59,6 +59,9 @@ export const ABORTED = -3;
 /** For a server that is just being started, one in WSL, and a page that got lost: see `Page.failed`. */
 const TRIES = 4;
 const TRY_AGAIN_MS = 700;
+/** Nothing listens at the address; the second one is what is known of it if the page comes through a server. */
+const REFUSED = "ERR_CONNECTION_REFUSED";
+const REFUSED_THERE = "ERR_SOCKS_CONNECTION_FAILED";
 /** Electron may tell what a server has answered only after it has told that the loading has stopped. */
 const TOLD_LATE_MS = 300;
 const ELSEWHERE_MS = 100;
@@ -110,11 +113,15 @@ export class Page {
   constructor(
     session: Session,
     private readonly events: PageEvents,
+    /** For pages that come through a server: when the way there is set. */
+    private readonly way: () => Promise<void> | undefined = () => undefined,
   ) {
     this.view = new WebContentsView({ webPreferences: { session, sandbox: true, contextIsolation: true } });
     this.contents = this.view.webContents;
     this.leaving = new Leaving(this.contents);
     this.view.setBackgroundColor("#ffffff");
+    // A call with sound and picture would otherwise go past the server.
+    if (way()) this.contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
     this.follow();
     this.guard();
     this.watchBoxes();
@@ -213,12 +220,33 @@ export class Page {
     const { tries } = own;
     // The end of an earlier try may be told late, or never.
     const isThis = () => this.trying === own && own.tries === tries;
-    this.contents.loadURL(own.url).then(
+    const way = this.way();
+    const loaded = way
+      ? way.then(() => (this.isStill(own) ? this.contents.loadURL(own.url) : undefined))
+      : this.contents.loadURL(own.url);
+    loaded.then(
       () => {
         if (isThis()) this.settled();
       },
       ({ code }: { code?: string }) => (isThis() ? this.failed(own, code) : undefined),
     );
+  }
+
+  /** No program listens at an address of the computer the page comes from. */
+  private isRefused(url: string, code: string | undefined): boolean {
+    return isLocal(url) && code === (this.way() ? REFUSED_THERE : REFUSED);
+  }
+
+  /** The tab may be closed before the way to the server is set. */
+  private isStill(own: Opening): boolean {
+    return this.trying === own && !this.contents.isDestroyed();
+  }
+
+  /** The way to the server is there again. */
+  tryAgain(): void {
+    if (this.error === undefined || this.trying || this.ended !== undefined) return;
+    const url = this.contents.getURL();
+    if (isWeb(url)) this.navigate(url);
   }
 
   /**
@@ -230,7 +258,7 @@ export class Page {
   private async failed(own: Opening, code: string | undefined): Promise<void> {
     if (own.waits) return;
     own.waits = true;
-    const refused = code === "ERR_CONNECTION_REFUSED" && isLocal(own.url);
+    const refused = this.isRefused(own.url, code);
     if (code === "ERR_FAILED" && !own.arrived) await pause(TOLD_LATE_MS);
     if (this.trying !== own) return;
     const crashed = own.answer === undefined && this.crashed;
@@ -316,12 +344,12 @@ export class Page {
       this.logs.requests = [];
       changed();
     });
-    contents.on("did-fail-load", (_event, code, description, _url, isMainFrame) => {
+    contents.on("did-fail-load", (_event, code, description, url, isMainFrame) => {
       if (!isMainFrame || code === ABORTED) return;
       this.arrived();
       this.ended = undefined;
       this.crashed = false;
-      this.error = description || String(code);
+      this.error = this.isRefused(url, description) ? REFUSED : description || String(code);
       changed();
     });
     contents.on("render-process-gone", (_event, { reason }) => {

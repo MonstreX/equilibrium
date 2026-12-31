@@ -1,9 +1,11 @@
 import { NO_PROJECT } from "@shared/accounts";
 import { FIRST_AGENT } from "@shared/agents";
 import type { Chain, PastUse, Recent } from "@shared/session-choice";
+import { isWeb } from "@shared/sites";
 import type {
   Account,
   AppState,
+  BrowserTab,
   ChatTab,
   DiffTab,
   FileTab,
@@ -91,8 +93,17 @@ const diff = z.object({
   file: path.optional(),
 }) satisfies z.ZodType<DiffTab>;
 const chat = z.object({ ...base, ...chatParts }) satisfies z.ZodType<ChatTab>;
-/** Pages of the browser are not on servers yet. */
-export const tab = z.discriminatedUnion("kind", [terminal, chat, file, diff]);
+const browser = z.object({
+  ...base,
+  kind: z.literal("browser"),
+  // The page is opened here, and another scheme would reach files and programs of this computer.
+  url: z
+    .string()
+    .max(1024 * 1024)
+    .refine(isWeb)
+    .catch(""),
+}) satisfies z.ZodType<BrowserTab>;
+export const tab = z.discriminatedUnion("kind", [terminal, chat, file, diff, browser]);
 
 const state = z.object({
   projects: z.array(z.unknown()).max(2000),

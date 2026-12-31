@@ -1,5 +1,4 @@
 import { partsOf, rearranged } from "@shared/arrangement";
-import { isHost } from "@shared/env";
 import { t } from "@shared/texts";
 import { type PointerEvent, useEffect } from "react";
 import { AboutDialog } from "./about/AboutDialog";
@@ -140,7 +139,7 @@ function ActivePage() {
         <ChatView key={tab.id} tab={tab} project={project} />
       </div>
     );
-  if (tab.kind === "browser") return <BrowserView key={tab.id} tab={tab} inWsl={!isHost(project.env)} />;
+  if (tab.kind === "browser") return <BrowserView key={tab.id} tab={tab} env={project.env} />;
   if (tab.kind !== "file" && tab.kind !== "diff") return null;
   return (
     <div className="section" data-section="editor">

@@ -51,7 +51,9 @@ so this call has to stay as it is in every version. `STATE_FORMAT` stands in the
 **A server has one window at a time.** The last one gets it, and the one before says so and does not take it back by itself. If the same server is in the list under two names, it is recognized by its projects,
 and only the first name keeps it.
 
-**The browser** of such a project looks from the server: its pages go through the same `ssh` (`-D`, a SOCKS proxy on 127.0.0.1), so `localhost:3000` is the port of the server.
+**The browser** of such a project looks from the server: all its pages go through the same `ssh` (`-D`, a SOCKS proxy on 127.0.0.1), so `localhost:3000` is the port of the server. The port is another one with
+every connection. Without a connection the proxy of the project leads nowhere: a page fails, and never shows the `localhost` of this computer instead. Agents on the server use the browser as those here do. Their orders are
+checked for form, and a server reaches only the tabs of its own projects. Which sites an agent may use is decided by the core on the server, where the permissions of the project are.
 
 In the code a server is a `machine`: "server" has another meaning there.
 
@@ -69,5 +71,6 @@ In the code a server is a `machine`: "server" has another meaning there.
 - The package grows by the archive of the core, about 6 MB.
 - After an update of the app the core of every server is replaced, too: conversations go on, programs in terminals end.
 - Conversations are not handed over between computers, logins are not copied, and files of a server do not open in programs of this computer.
+- Who controls a server also controls what is open in the browser of its projects, with the logins there. Each project has cookies of its own, so nothing else is within reach.
 - While a server is connected, every program of this computer can use the SOCKS port. The same is true of the forwarded ports of VS Code.
 - A new function has to work on a server, too. The table of the ways makes the compiler ask, and the tests on the stand run with the others: an own `sshd` without administrator rights and a line that can be slowed down, frozen and cut.

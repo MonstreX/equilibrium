@@ -167,7 +167,7 @@ describe("a machine", () => {
     const shared = () => calls.filter((call) => call.startsWith("a updateSettings"));
     expect(shared()).toHaveLength(1);
     const [settings] = JSON.parse(shared()[0]?.slice("a updateSettings ".length) ?? "[]");
-    expect(settings).toMatchObject({ language: "en", agentBrowser: false });
+    expect(settings).toMatchObject({ language: "en", agentBrowser: true });
     for (const name of ["machines", "editor", "hiddenDistros"]) expect(settings).not.toHaveProperty(name);
     show();
     expect(shared()).toHaveLength(1);
@@ -239,11 +239,10 @@ describe("a call of the page", () => {
   });
 
   it("is refused when it does not work on a server, and never done here instead", async () => {
-    expect(await projects.call("openBrowser", ["p"])).toEqual({
+    expect(await projects.call("openInEditor", ["p", "a.ts"])).toEqual({
       ok: false,
-      error: "This is not possible on a server yet.",
+      error: "The programs of this computer do not reach the files of a server.",
     });
-    expect(await projects.call("openInEditor", ["p", "a.ts"])).toMatchObject({ ok: false });
     expect(calls).toEqual([]);
   });
 

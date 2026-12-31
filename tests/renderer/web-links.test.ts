@@ -20,8 +20,9 @@ import type { AppState } from "../../src/shared/types";
 
 describe("a link", () => {
   const tab = { id: "b", projectId: "p", kind: "browser", title: "", url: "http://localhost:3000/old" };
-  const show = (localLinks = true, tabs: object[] = []) => {
-    const app = { settings: { ...DEFAULT_SETTINGS, localLinks }, tabs, activeProjectId: "p" };
+  const show = (localLinks = true, tabs: object[] = [], env = "windows") => {
+    const projects = [{ id: "p", env }];
+    const app = { settings: { ...DEFAULT_SETTINGS, localLinks }, projects, tabs, activeProjectId: "p" };
     useView.setState({ app: app as unknown as AppState });
   };
   beforeEach(() => invoke.mockClear());
@@ -61,6 +62,16 @@ describe("a link", () => {
     invoke.mockClear();
     openWeb("http://localhost:3000/a", "p", around);
     await vi.waitFor(() => expect(steps).toEqual(["before 0", "after 1"]));
+  });
+
+  it("to a page of a server opens in the project, whatever the user wants for those of this computer", () => {
+    show(false, [], "ssh:m");
+    openWeb("http://localhost:3000/a", "p");
+    openWeb("https://example.com/", "p");
+    expect(invoke.mock.calls).toEqual([
+      ["openBrowser", "p", "http://localhost:3000/a"],
+      ["openLink", "https://example.com/"],
+    ]);
   });
 
   it("goes to the usual browser if the user wants it so", () => {

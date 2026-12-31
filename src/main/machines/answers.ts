@@ -73,6 +73,8 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   openCommand: tab,
   openFile: tab,
   openDiff: tab,
+  openBrowser: tab,
+  browserTake: nothing,
   closeTab: nothing,
   splitPane: tab,
   closePane: nothing,

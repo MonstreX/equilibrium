@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { alertKind, soundFor } from "@shared/alerts";
-import type { Events } from "@shared/api";
+import type { BrowserAgentsState, Events } from "@shared/api";
 import { findTheme } from "@shared/defaults";
 import { isWindows } from "@shared/env";
 import { APP_NAME } from "@shared/name";
@@ -67,9 +67,16 @@ export class App {
   private readonly taskbar = new Taskbar(() => this.window);
   private readonly pages = new PagesDesk(() => this.window, {
     state: (state) => this.send("browserState", state),
-    at: (tabId, url, title) => this.background.tell("pageAt", tabId, url, title),
-    opens: (tabId, url) => this.background.tell("pageOpens", tabId, url),
-    done: (orderId, outcome) => this.background.tell("browserDone", orderId, outcome),
+    at: (...said) => {
+      if (!this.machines.tellOwner(said[0], "pageAt", said)) this.background.tell("pageAt", ...said);
+    },
+    opens: (...said) => {
+      if (!this.machines.tellOwner(said[0], "pageOpens", said)) this.background.tell("pageOpens", ...said);
+    },
+    done: (orderId, outcome) => {
+      if (!this.machines.orderDone(orderId, outcome)) this.background.tell("browserDone", orderId, outcome);
+    },
+    through: (projectId) => this.machines.through(projectId),
     settings: () => {
       this.window?.webContents.focus();
       this.send("settingsKey", null);
@@ -80,6 +87,8 @@ export class App {
   private state: AppState | undefined;
   /** The same without the servers. */
   private own: AppState | undefined;
+  /** What the agents of this computer do in the browser. */
+  private browsing: BrowserAgentsState = { driven: [], requests: [] };
   /** The last notification of every tab: one that is forgotten would not answer a click. */
   private readonly shown = new Map<string, Notification>();
   private readonly oneSound = new OneSound();
@@ -105,6 +114,12 @@ export class App {
       changed: () => this.own && this.showState(this.own),
       own: (method, args) => this.background.call(method, args),
       tell: (machineId, projects) => this.background.tell("followMachine", machineId, projects),
+      pages: {
+        perform: (order) => this.pages.perform(order),
+        cancel: (orderId) => this.pages.cancel(orderId),
+        release: (tabId) => this.pages.release(tabId),
+        changed: () => this.showBrowsing(),
+      },
       hangs: askAboutCore,
     });
     this.slow = new SlowLog(join(place.dataDir, "app.log"));
@@ -113,7 +128,7 @@ export class App {
       receive: (event, payload) => {
         if (event === "browserOrder") return void this.pages.perform(payload as Order);
         if (event === "browserCancel") return this.pages.cancel((payload as { id: string }).id);
-        if (event === "browserAgents") this.pages.drivenNow((payload as Events["browserAgents"]).driven);
+        if (event === "browserAgents") return this.showBrowsing(payload as BrowserAgentsState);
         if (event === "browserRelease") return this.pages.release((payload as { tabId: string }).tabId);
         if (event === "state") return this.showState(payload as AppState);
         this.receive(event as keyof Events, payload as never);
@@ -134,6 +149,14 @@ export class App {
     if (event === "tabState") this.tabChanged(payload as Events["tabState"]);
     if (event === "problem") this.notices.tell((payload as Events["problem"]).message);
     else this.send(event, payload);
+  }
+
+  /** Everything the agents do in the browser, those of this computer and those of the servers. */
+  private showBrowsing(own = this.browsing): void {
+    this.browsing = own;
+    const all = this.machines.browserAgents(own);
+    this.pages.drivenNow(all.driven);
+    this.send("browserAgents", all);
   }
 
   private showState(own: AppState): void {
@@ -335,6 +358,7 @@ export class App {
   private coreLost(): void {
     console.error("The core has failed.");
     this.pages.coreLost();
+    this.browsing = { driven: [], requests: [] };
     this.notices.hold();
     const again = () => void this.restart();
     const wait = this.windowsEnds - Date.now();

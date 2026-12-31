@@ -1,6 +1,6 @@
 import { join, resolve } from "node:path";
 import { run } from "../../src/main/env/exec";
-import { connectSsh, findSsh, keyProblem } from "../../src/main/env/ssh";
+import { connectSsh, findSsh, freePort, keyProblem } from "../../src/main/env/ssh";
 import type { Tools } from "../../src/main/machines/machine";
 import { NodeFiles } from "../../src/main/machines/node-files";
 import { Questions } from "../../src/main/machines/questions";
@@ -33,8 +33,7 @@ export function realTools(): { tools: Tools; questions: Questions } {
   // Beside the project: it is large, and the same for every run.
   const nodes = new NodeFiles(join(ROOT, "test-results", "machines"), fetch);
   const tools: Tools = {
-    questions,
-    keyProblem,
+    ...{ questions, keyProblem, freePort },
     connect: (way, line, ask) => connectSsh(ssh, way, line, ask),
     files: { app: join(ROOT, "out", "machine.tar.gz"), node: (cpu) => nodes.get(cpu) },
     boot: () => ({ build: "test-build", folder: FOLDER, data: "data", language: "en" }),

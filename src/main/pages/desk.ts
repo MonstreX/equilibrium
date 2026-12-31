@@ -6,7 +6,7 @@ import { type BrowserWindow, dialog } from "electron";
 import type { Order, Outcome, Report } from "../browser/orders";
 import { Driver } from "./driver";
 import type { Page, PageEvents } from "./page";
-import { Pages } from "./pages";
+import { Pages, type Through } from "./pages";
 
 export interface PagesDeskEvents {
   state(state: BrowserState): void;
@@ -14,6 +14,8 @@ export interface PagesDeskEvents {
   at(tabId: string, url: string, title: string): void;
   opens(tabId: string, url: string): void;
   done(orderId: string, outcome: Outcome): void;
+  /** How the pages of a project get to their sites. */
+  through(projectId: string): Through;
   /** The key for the settings of the app was pressed in a page. */
   settings(): void;
 }
@@ -35,7 +37,11 @@ export class PagesDesk {
     private readonly window: () => BrowserWindow | undefined,
     private readonly events: PagesDeskEvents,
   ) {
-    this.pages = new Pages(window, (tabId) => this.eventsOf(tabId));
+    this.pages = new Pages(
+      window,
+      (tabId) => this.eventsOf(tabId),
+      (projectId) => events.through(projectId),
+    );
   }
 
   follow(state: AppState): void {

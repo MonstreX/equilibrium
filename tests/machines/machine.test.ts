@@ -32,6 +32,7 @@ function create(changed: Partial<typeof times> = {}, address = "server", keyFile
       connections.push(new Ssh(ask !== undefined));
       return last() as unknown as Connection;
     },
+    freePort: async () => 40_000,
     keyProblem: async (file) => (file === "gone" ? "There is no such key." : undefined),
     questions: { allow },
     files: { app: archive, node: async () => archive },
@@ -136,6 +137,38 @@ describe("connecting", () => {
     expect(machine.problem).toBe(
       "Equilibrium could not be set up on the server. The user has no right to write into the home folder on the server.\nmktemp: Permission denied",
     );
+  });
+});
+
+describe("the port for the browser", () => {
+  it("is there with the connection, and a page without an answer is no reason for anything", async () => {
+    const ssh = await goOnline();
+    expect(machine.socks).toBe(40_000);
+    ssh.stderr.write("channel 5: open failed: connect failed: Connection refused\r\n");
+    expect(machine.noPages).toBeUndefined();
+    ssh.stderr.write("the line is broken\n");
+    ssh.end(255);
+    await reach("waiting");
+    expect(machine.problem).toBe("the line is broken");
+    expect(machine.socks).toBeUndefined();
+  });
+
+  it("tells that the server passes nothing on", async () => {
+    const ssh = await goOnline();
+    ssh.stderr.write("channel 3: open failed: administratively prohibited: open failed\r\n");
+    await vi.waitUntil(() => machine.noPages === "forbidden");
+    expect(stages.slice(-2)).toEqual(["online", "online"]);
+  });
+
+  it("is missing when another program was faster", async () => {
+    machine.connect();
+    const ssh = await connection(1);
+    ssh.stderr.write("channel_setup_fwd_listener_tcpip: cannot listen to port: 40000\r\n");
+    ssh.stderr.write("Could not request local forwarding.\r\n");
+    ssh.ready();
+    await reach("online");
+    expect(machine.noPages).toBe("port");
+    expect(machine.socks).toBeUndefined();
   });
 });
 

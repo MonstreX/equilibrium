@@ -24,7 +24,7 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     const offered = page.locator(".empty-project");
     await offered.getByRole("button", { name: "Terminal", exact: true }).waitFor();
     await offered.getByRole("button", { name: "Session with an agent…" }).waitFor();
-    expect(await offered.getByRole("button", { name: "Browser" }).count()).toBe(0);
+    await offered.getByRole("button", { name: "Browser" }).waitFor();
     await panel.getByText("a.txt").waitFor();
     await stage.shot("server-project");
   }, 120_000);
@@ -116,8 +116,8 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     await until("this computer", async () => /^here/m.test(await stage.output(here)));
     const { projects } = await stage.call("getState");
     expect(projects.map(({ env }) => env.startsWith("ssh:"))).toEqual([false, false, true, true]);
-    // The browser is not possible yet, and never opens here instead.
-    await expect(stage.call("openBrowser", project.id)).rejects.toThrow("not possible on a server yet");
+    // What needs a program of this computer never opens the file of the same name here instead.
+    await expect(stage.call("openInEditor", project.id, "a.txt")).rejects.toThrow("do not reach the files of a server");
   }, 60_000);
 
   it("has made no defect in the page", () => {

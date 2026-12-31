@@ -17,9 +17,7 @@ import { type CoreMethod, NEVER_ON_SERVER, QUIET, SHOWING, type ThereMethod, WAY
 function sharedSettings(settings: Settings): Partial<Settings> {
   const { machines, machinesStop, hiddenDistros, editor, ...shared } = settings;
   // An older version may have left something in the file that no core knows any more.
-  const known = Object.entries(shared).filter(([name]) => Object.hasOwn(DEFAULT_SETTINGS, name));
-  // The browser is in the process with the window, and an agent there would be shown the pages of this computer.
-  return { ...Object.fromEntries(known), agentBrowser: false };
+  return Object.fromEntries(Object.entries(shared).filter(([name]) => Object.hasOwn(DEFAULT_SETTINGS, name)));
 }
 
 export interface Ways {
@@ -84,8 +82,12 @@ export class MachineProjects {
     return state;
   }
 
-  isAway(projectId: string): boolean {
-    return this.state !== undefined && machineOfProject(this.state, projectId) !== undefined;
+  /** The server of a project, `undefined` for one of this computer. */
+  serverOf(projectId: string): string | undefined {
+    return this.state && machineOfProject(this.state, projectId);
+  }
+  serverOfTab(tabId: string): string | undefined {
+    return this.state && machineOfTab(this.state, tabId);
   }
 
   /** Another server that has a project of this state: the same core, reached by two names. */

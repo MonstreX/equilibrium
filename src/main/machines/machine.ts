@@ -1,5 +1,5 @@
 import { Duplex } from "node:stream";
-import { type Machine as About, type MachineStage, readAddress, targetOf } from "@shared/machines";
+import { type Machine as About, type MachineStage, type NoPages, readAddress, targetOf } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState } from "@shared/types";
 import type { Vars } from "../env/exec";
@@ -35,6 +35,11 @@ const LEAVE_MS = 2000;
 const SSH_FAILED = 255;
 /** The words of `ssh` itself. The files of a login shell may say "Permission denied" about anything. */
 const REFUSED = /Permission denied \(|Host key verification failed|Too many authentication failures/;
+/** The port for the browser, see `freePort`. */
+const PORT_TAKEN = /cannot listen to port|Could not request local forwarding/;
+/** A page has asked for something, and nothing has answered. That says nothing about the connection itself. */
+const NO_ANSWER = /^channel \d+: open failed: .*\r?\n/gm;
+const FORBIDDEN = /open failed: administratively prohibited/;
 const BUSY = new Set<MachineStage>(["connecting", "installing", "online", "busy"]);
 
 export interface MachineEvents {
@@ -50,6 +55,7 @@ export interface MachineEvents {
 export interface Tools {
   /** Without `ask` nobody is asked for anything. */
   connect(way: Way, line: string, ask?: Vars): Connection;
+  freePort(): Promise<number | undefined>;
   /** Why `ssh` cannot use this key file, if it cannot. */
   keyProblem(file: string): Promise<string | undefined>;
   questions: Pick<Questions, "allow">;
@@ -61,6 +67,9 @@ export interface Tools {
 interface Session {
   connection: Connection;
   errors: string;
+  /** Where the browser gets to the server. */
+  socks?: number;
+  noPages?: NoPages;
   /** The machine has said its first line, so the login has worked. */
   hasSpoken?: boolean;
   isInstalling?: boolean;
@@ -101,6 +110,15 @@ export class Machine {
     private readonly events: MachineEvents,
     private readonly times = TIMES,
   ) {}
+
+  /** The port of this computer through which pages are loaded from the server, for as long as it is connected. */
+  get socks(): number | undefined {
+    return this.stage === "online" ? this.session?.socks : undefined;
+  }
+
+  get noPages(): NoPages | undefined {
+    return this.stage === "online" ? this.session?.noPages : undefined;
+  }
 
   /** The user asks for it, so `ssh` may ask the user. */
   connect(): void {
@@ -162,6 +180,11 @@ export class Machine {
     return reply === LOST ? { ok: false, error: t().machines.notConnected(this.about.name) } : reply;
   }
 
+  /** Something the core has to know that is no call of the page. */
+  tell(method: string, args: unknown[]): void {
+    void this.session?.calls?.send("core", method, given(args));
+  }
+
   /**
    * Ends the core there with everything that runs in it. A machine that is only being connected is waited for: its core
    * may be at work already. One that has been left with a running core is connected once more. Fails if the core has not
@@ -212,18 +235,18 @@ export class Machine {
     const problem = target.keyFile === undefined ? undefined : await this.tools.keyProblem(target.keyFile);
     if (attempt !== this.attempt) return;
     if (problem) return this.turn("failed", problem);
+    const socks = await this.tools.freePort();
+    if (attempt !== this.attempt) return;
     const asked = mayAsk ? await this.tools.questions.allow(this.about.id, () => this.disconnect()) : undefined;
     if (attempt !== this.attempt) {
       asked?.stop();
       return;
     }
-    const way = { ...target, login: this.about.login };
+    const way = { ...target, login: this.about.login, socks };
     const connection = this.tools.connect(way, bootLine(this.tools.boot()), asked?.vars);
-    const session: Session = { connection, errors: "" };
+    const session: Session = { connection, errors: "", socks, ...(socks === undefined ? { noPages: "port" } : {}) };
     this.session = session;
-    connection.stderr.setEncoding("utf8").on("data", (text) => {
-      session.errors = (session.errors + text).slice(-KEPT_ERRORS);
-    });
+    connection.stderr.setEncoding("utf8").on("data", (text) => this.hear(session, text));
     // The end of the connection tells everything that matters.
     connection.stdin.on("error", () => undefined);
     const ended = new Promise<number | null>((resolve) => {
@@ -243,6 +266,16 @@ export class Machine {
     asked?.stop();
     this.hasTold ||= asked?.hasTold() ?? false;
     this.over(session, code);
+  }
+
+  private hear(session: Session, text: string): void {
+    const said = session.errors + text;
+    session.errors = said.replace(NO_ANSWER, "").slice(-KEPT_ERRORS);
+    if (session.noPages !== undefined) return;
+    if (PORT_TAKEN.test(said)) Object.assign(session, { noPages: "port", socks: undefined });
+    else if (FORBIDDEN.test(said)) session.noPages = "forbidden";
+    else return;
+    if (this.stage === "online") this.events.changed(this.stage);
   }
 
   /** Returns when the relay speaks, or the connection is over. */

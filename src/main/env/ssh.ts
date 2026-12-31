@@ -1,5 +1,6 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { open, readFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Login, Target } from "@shared/machines";
@@ -26,6 +27,20 @@ const ALIVE_S = 15;
 
 export interface Way extends Target {
   login: Login;
+  /** A free port of this computer: what goes there comes out on the server (SOCKS). */
+  socks?: number;
+}
+
+/** Another program may take it before `ssh` does; then `ssh` says so and goes on without it. */
+export function freePort(): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.once("error", () => resolve(undefined));
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close(() => resolve(typeof address === "object" ? address?.port : undefined));
+    });
+  });
 }
 
 const atHome = (path: string): string => path.replace(/^~(?=[\\/])/, homedir());
@@ -44,7 +59,7 @@ function loginOptions({ login, keyFile }: Way): string[] {
  * nobody and fails if it would have to.
  */
 export function connectSsh(program: string, way: Way, line: string, ask?: Vars): Connection {
-  const { host, user, port } = way;
+  const { host, user, port, socks } = way;
   const config = ownConfig();
   const options = [
     ...(config ? ["-F", config] : []),
@@ -54,6 +69,9 @@ export function connectSsh(program: string, way: Way, line: string, ask?: Vars):
     ...["-o", "RemoteCommand=none"],
     // Nothing of this computer is lent to the server.
     ...["-o", "ForwardAgent=no", "-o", "ForwardX11=no"],
+    // The app reads what `ssh` says, also about the port.
+    ...["-o", "LogLevel=INFO", "-o", "ExitOnForwardFailure=no", "-o", "ClearAllForwardings=no"],
+    ...(socks === undefined ? [] : ["-D", `127.0.0.1:${socks}`]),
     ...loginOptions(way),
     ...(user === undefined ? [] : ["-l", user]),
     ...(port === undefined ? [] : ["-p", String(port)]),

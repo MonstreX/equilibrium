@@ -9,14 +9,14 @@ Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers.
 (ADR-0015). The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
 Of projects on a server there are the connection (R1, R2, R10), terminals, files, git, agents (chats, accounts, logins, limits and notices) and past conversations with
-the search in them. They stand cuts, a frozen line, sleep, a restart of the server and an update of the app. The browser is not offered there yet. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
+the search in them. They stand cuts, a frozen line, sleep, a restart of the server and an update of the app. The browser shows the pages of the server, also to agents. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
 (`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`), and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1748 unit tests, none failed; 561 tests of the built app on Windows, none failed. On Debian 395 before the work on servers, none failed;
+Last whole runs: 1763 unit tests, none failed; 561 tests of the built app on Windows, none failed. On Debian 395 before the work on servers, none failed;
 since then only those of servers, none failed.
 
 ## Known defects

@@ -1,6 +1,6 @@
 import { offeredShells, shellEnv } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
-import { isHost, isServer, usualShell } from "@shared/env";
+import { isHost, usualShell } from "@shared/env";
 import { t } from "@shared/texts";
 import type { AppState, Project, ShellInfo } from "@shared/types";
 import { useEffect, useState } from "react";
@@ -147,10 +147,8 @@ function NewTabItems({ project }: { project: Project }) {
   const app = useView((view) => view.app);
   const found = useShells();
   if (!app) return null;
-  const { id, commands, env } = project;
+  const { id, commands } = project;
   const shells = offeredShells(found ?? [], project);
-  // The browser does not show pages of a server yet (ADR-0015).
-  const isAway = isServer(env);
   return (
     <>
       {/* A shell of which nothing is known yet would come into the rows later. */}
@@ -160,11 +158,9 @@ function NewTabItems({ project }: { project: Project }) {
           {t().newTab.session}
         </MenuItem>
         <TerminalEntry project={project} shells={shells} />
-        {!isAway && (
-          <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>
-            {t().browser.name}
-          </MenuItem>
-        )}
+        <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>
+          {t().browser.name}
+        </MenuItem>
         <MenuItem icon="file" onSelect={() => useView.setState({ findFile: id })}>
           {t().newTab.openFile}
         </MenuItem>

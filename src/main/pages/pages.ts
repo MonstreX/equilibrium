@@ -13,12 +13,25 @@ const ALLOWED = new Set(["clipboard-sanitized-write", "fullscreen", "pointerLock
 /** With these answers of a server the page before stays. */
 const NO_PAGE = new Set([204, 205]);
 
+/** How the pages of a project get to their sites: `null` from this computer, otherwise through a server, or not at all. */
+export type Through = { port?: number } | null;
+/** Nothing listens there, so without a connection a page fails. Directly it would show another `localhost`. */
+const NOWHERE = 1;
+
+/** The way of a project whose pages come through a server. */
+interface Route {
+  port: number;
+  /** Nothing may be loaded before. */
+  ready: Promise<void>;
+}
+
 const partition = (projectId: string) => `persist:project-${projectId}`;
 
 /** Pages of the browser tabs. A page is loaded when its tab is shown or an agent needs it. */
 export class Pages {
   private readonly pages = new Map<string, Page>();
   private readonly sessions = new Map<string, Session>();
+  private readonly routes = new Map<string, Route>();
   private state: Pick<AppState, "tabs" | "projects"> = { tabs: [], projects: [] };
   private shown: { tabId: string; rect: Rect } | undefined;
   /** A window nobody sees: only a page inside of a window is drawn, and an agent takes pictures of hidden ones. */
@@ -27,6 +40,7 @@ export class Pages {
   constructor(
     private readonly window: () => BrowserWindow | undefined,
     private readonly events: (tabId: string) => PageEvents,
+    private readonly through: (projectId: string) => Through = () => null,
   ) {}
 
   /** Follows the state of the core: pages end with their tabs, and the data of a project with the project. */
@@ -38,6 +52,7 @@ export class Pages {
       if (state.projects.some((project) => project.id === id)) continue;
       this.forget(id).catch((error: Error) => console.error(`Data of a removed project: ${error.message}`));
     }
+    for (const [projectId, own] of this.sessions) this.route(projectId, own);
   }
 
   /** The browser tab with this number, if there is one that may have a page: its project is not put aside. */
@@ -58,7 +73,9 @@ export class Pages {
     if (opened) return opened;
     const tab = this.tab(tabId);
     if (!tab) throw new Error("This browser tab is closed.");
-    const page = new Page(this.session(tab.projectId), this.events(tabId));
+    const { projectId } = tab;
+    const own = this.session(projectId);
+    const page = new Page(own, this.events(tabId), () => this.routes.get(projectId)?.ready);
     this.pages.set(tabId, page);
     this.place(tabId, page);
     const address = first || tab.url;
@@ -106,6 +123,7 @@ export class Pages {
   /** Nobody can reach the data of a removed project any more. */
   private async forget(projectId: string): Promise<void> {
     this.sessions.delete(projectId);
+    this.routes.delete(projectId);
     await session.fromPartition(partition(projectId)).clearData();
   }
 
@@ -124,6 +142,25 @@ export class Pages {
     this.backstage.contentView.addChildView(view);
     const { width, height } = view.getBounds();
     if (width === 0 || height === 0) view.setBounds({ x: 0, y: 0, ...DEFAULT_SIZE });
+  }
+
+  /** The port is another one with every connection. */
+  private route(projectId: string, own: Session): void {
+    const through = this.through(projectId);
+    if (!through) return;
+    const { port = NOWHERE } = through;
+    const before = this.routes.get(projectId);
+    if (before?.port === port) return;
+    const turn = async () => {
+      await before?.ready;
+      // Also `localhost`, which otherwise never goes through a proxy.
+      await own.setProxy({ proxyRules: `socks5://127.0.0.1:${port}`, proxyBypassRules: "<-loopback>" });
+      if (before) await own.closeAllConnections();
+    };
+    this.routes.set(projectId, { port, ready: turn() });
+    if (!before || port === NOWHERE) return;
+    // The connection is back, and with it what could not be loaded meanwhile.
+    for (const [tabId, page] of this.pages) if (this.tab(tabId)?.projectId === projectId) page.tryAgain();
   }
 
   /** Each project has cookies and storage of its own. */
@@ -150,6 +187,7 @@ export class Pages {
     own.webRequest.onErrorOccurred((request) => log(request.webContentsId, request.error, request));
     own.on("will-download", (_event, item, contents) => this.find(contents?.id)?.downloads(item.getURLChain()));
     this.sessions.set(projectId, own);
+    this.route(projectId, own);
     return own;
   }
 

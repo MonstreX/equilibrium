@@ -42,7 +42,11 @@ export interface MachineState {
   stage: MachineStage;
   /** Why it is not connected. */
   problem?: string;
+  noPages?: NoPages;
 }
+
+/** Why the browser reaches nothing on a server that is connected: its settings forbid it, or no port was free here. */
+export type NoPages = "forbidden" | "port";
 
 /** What `ssh` wants to know from the user. The answer is passed on and never stored. */
 export interface MachineQuestion {

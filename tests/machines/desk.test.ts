@@ -12,6 +12,7 @@ const { connections, connect } = vi.hoisted(() => ({ connections: [] as Ssh[], c
 vi.mock("../../src/main/env/ssh", () => ({
   findSsh: () => "ssh",
   keyProblem: async () => undefined,
+  freePort: async () => 40_000,
   configuredHosts: async () => [],
   connectSsh: connect,
 }));
@@ -38,6 +39,7 @@ let shown: AppState;
 let states: MachineState[] = [];
 let desk: MachinesDesk;
 const receive = vi.fn<DeskEvents["receive"]>();
+const pages = { perform: vi.fn(), cancel: vi.fn(), release: vi.fn(), changed: vi.fn() };
 const show = () => {
   shown = desk.follow(own);
 };
@@ -73,6 +75,7 @@ beforeEach(() => {
       changed: () => desk === mine && show(),
       own: async (method) => ({ ok: true, value: method === "getState" ? own : null }),
       tell: () => undefined,
+      pages,
       hangs: async () => "end",
     },
   );

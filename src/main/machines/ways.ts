@@ -167,6 +167,7 @@ const THERE = [
   "openCommand",
   "openFile",
   "openDiff",
+  "openBrowser",
   "closeTab",
   "splitPane",
   "closePane",
@@ -247,6 +248,7 @@ const THERE = [
   "gitCheckout",
   "gitLog",
   "gitDiff",
+  "browserTake",
 ] as const satisfies readonly CoreMethod[];
 export type ThereMethod = (typeof THERE)[number];
 
