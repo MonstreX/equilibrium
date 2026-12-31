@@ -4,6 +4,7 @@ import type { Settings, TerminalTab, Theme } from "@shared/types";
 import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { draggedFiles } from "../files/drag";
+import { useIsAway } from "../machines";
 import { send, showError } from "../state";
 import { CommandBar } from "./CommandBar";
 import { CommandField, type FieldHandle } from "./CommandField";
@@ -62,6 +63,8 @@ export function TerminalView({ tab, visible, current, place, settings, theme }: 
 
   useEffect(() => session?.restyle(settings, theme), [session, settings, theme]);
   useEffect(() => session?.show(visible, current), [session, visible, current]);
+  const isAway = useIsAway(projectId);
+  useEffect(() => session?.part(isAway), [session, isAway]);
 
   const drop = (event: DragEvent) => {
     event.preventDefault();

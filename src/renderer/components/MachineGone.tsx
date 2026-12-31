@@ -4,7 +4,24 @@ import { send } from "../state";
 import { ServerStage } from "./ServerDialogs";
 
 /** Stages in which the app does something by itself, so there is nothing to click. */
-const BUSY = new Set(["connecting", "installing"]);
+const BUSY = new Set(["connecting", "installing", "busy"]);
+
+/** Above the tabs of a project whose server is being connected again: they are as they were, and only to be read. */
+export function MachineParted({ machineId }: { machineId: string }) {
+  const { name, stage } = usePlace(machineId);
+  return (
+    <section className="machine-parted" aria-label={t().servers.connection}>
+      <p className="machine-parted__text" role="status">
+        {t().servers.parted(name)}
+      </p>
+      {!BUSY.has(stage) && (
+        <button type="button" className="button" onClick={() => send("connectMachine", machineId)}>
+          {t().servers.connectNow}
+        </button>
+      )}
+    </section>
+  );
+}
 
 /** In place of the tabs of a project whose server is not connected: why, and what can be done. */
 export function MachineGone({ machineId }: { machineId: string }) {

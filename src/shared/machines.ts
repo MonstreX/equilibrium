@@ -29,6 +29,8 @@ export type MachineStage =
   | "connecting"
   | "installing"
   | "online"
+  /** The core of another version of the app still works there. It is not ended without a word of the user. */
+  | "busy"
   /** The connection is gone; the app tries again by itself. */
   | "waiting"
   /** Another window has taken over the core there. */

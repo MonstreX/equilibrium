@@ -15,7 +15,7 @@ describe.skipIf(whyNoStand())("a server that is not always there", async () => {
   let project: Project;
   let tab: Tab;
 
-  it("shows its project without a connection, and the same terminal when it is back", async () => {
+  it("keeps its tabs on the screen without a connection, and the same terminal when it is back", async () => {
     project = await server.addProject(path);
     tab = await server.terminal(project);
     await stage.type("(sleep 5; echo later-$((1+1))) &");
@@ -23,17 +23,17 @@ describe.skipIf(whyNoStand())("a server that is not always there", async () => {
     const core = server.corePid();
     const command = page.locator(".terminal-view--current:not([hidden]) .command-field__text");
     await command.fill("half a command");
-    stand.line.isDown = true;
-    stand.line.cut();
-    await gone.waitFor();
-    await gone.getByText("No connection, trying again…").waitFor();
+    await server.cut();
+    await server.parted.getByText("Agents and programs there go on working.").waitFor();
     expect(await server.card("work").getAttribute("class")).toContain("project--gone");
+    // What was there can be read, and nothing can be done in it.
+    expect(await command.inputValue()).toBe("half a command");
+    expect(await gone.count()).toBe(0);
     await stage.shot("server-gone");
     // The tab is on the server, so a call for it must not come to this computer.
     await expect(stage.call("termWrite", tab.id, "x")).rejects.toThrow("is not connected");
     await new Promise((resolve) => setTimeout(resolve, 5000));
-    stand.line.isDown = false;
-    await gone.waitFor({ state: "detached", timeout: 30_000 });
+    await server.comeBack();
     expect(server.corePid()).toBe(core);
     await page.locator(".terminal-view--current:not([hidden])").waitFor();
     // What was typed and what was printed meanwhile is there, too.
@@ -60,9 +60,8 @@ describe.skipIf(whyNoStand())("a server that is not always there", async () => {
     stand.line.isDown = true;
     stand.line.cut();
     stand.line.thaw();
-    await gone.waitFor();
-    stand.line.isDown = false;
-    await gone.waitFor({ state: "detached", timeout: 30_000 });
+    await server.parted.waitFor();
+    await server.comeBack();
     expect(await field.inputValue()).toBe("typed into the silence");
     await until("the same text there", async () => (await draft()) === "typed into the silence");
     await field.press("Control+S");

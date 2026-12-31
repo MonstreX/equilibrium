@@ -1,7 +1,8 @@
 import { basename, dirname, join, resolve } from "node:path";
 import { Duplex } from "node:stream";
-import { knownLanguage, setLanguage } from "@shared/texts";
-import { Background } from "./background";
+import { knownLanguage, setLanguage, t } from "@shared/texts";
+import { Background, TakenError } from "./background";
+import { afterLogin } from "./env/after-login";
 import { loginVariables, withEncoding } from "./env/login-variables";
 import { removeLeftovers, removeUnused } from "./env/unused";
 import { staysServed } from "./link/client";
@@ -39,7 +40,8 @@ async function start(dataDir: string, language: string | undefined): Promise<voi
   };
   const app = resolve(import.meta.dirname, "../..");
   const script = join(import.meta.dirname, "core.js");
-  const place = { dataDir, script, scripts: join(app, "resources", "shell"), restMs: REST_MS };
+  const [variables, { ends, before }] = await Promise.all([loginVariables(), afterLogin()]);
+  const place = { dataDir, script, scripts: join(app, "resources", "shell"), restMs: REST_MS, before };
   const core = new Background(place, {
     receive: (event, payload) => wire.send({ event, payload }),
     lost: async () => {
@@ -50,6 +52,11 @@ async function start(dataDir: string, language: string | undefined): Promise<voi
       new Promise((resolve) => {
         decide = resolve;
         wire.send({ hangs });
+      }),
+    busy: () =>
+      new Promise((resolve) => {
+        decide = () => resolve();
+        wire.send({ busy: true });
       }),
   });
 
@@ -70,11 +77,13 @@ async function start(dataDir: string, language: string | undefined): Promise<voi
     void core.pass(to, method, args).then((reply) => wire.send({ id, reply }));
   });
 
-  Object.assign(process.env, withEncoding({ ...process.env, ...(await loginVariables()) }));
+  Object.assign(process.env, withEncoding({ ...process.env, ...variables }));
   try {
-    wire.send({ ready: await core.start() });
+    const ready = await core.start();
+    wire.send({ ready });
+    if (ends && !ready.kept) wire.send({ event: "problem", payload: { message: t().machines.endsWithLogin } });
   } catch (error) {
-    wire.send({ failed: (error as Error).message });
+    wire.send(error instanceof TakenError ? { over: "taken" } : { failed: (error as Error).message });
     leave();
     return;
   }

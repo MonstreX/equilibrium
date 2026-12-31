@@ -14,6 +14,7 @@ import {
 import { TabUsage } from "../components/UsageView";
 import { draggedFiles } from "../files/drag";
 import { sendsMessage } from "../keys";
+import { useIsAway } from "../machines";
 import { isPicture, readPicture } from "../pictures";
 import { bridge, send, settingsNow, showError } from "../state";
 import { askAside } from "./aside";
@@ -23,7 +24,7 @@ import { type Choice, Choices, Pictures, SendButtons } from "./ComposerParts";
 import { OpenPanel, usePanel } from "./OpenPanel";
 import { exchangeShelf, Shelf, ShelfButton } from "./Shelf";
 import { useSent } from "./sent";
-import { type Draft, draftOf, returnToDraft, saveDrafts, setDraft, showConversations, useDraft } from "./store";
+import { type Draft, draftOf, saveDrafts, sendToAgent, setDraft, showConversations, useDraft } from "./store";
 import {
   complete,
   infoPage,
@@ -130,10 +131,7 @@ function sendMessage(tab: ChatTab, message: Draft): void {
     showConversations(tab, wanted);
     return;
   }
-  bridge.invoke("chatSend", tab.id, message).catch((error) => {
-    returnToDraft(tab.id, message);
-    showError(error);
-  });
+  sendToAgent(tab.id, message).catch(showError);
 }
 
 /** Without a question the command stays in the field, and the panel tells how to go on. */
@@ -230,6 +228,8 @@ export function Composer({ info, tab, searching }: Props) {
   // The list may have become shorter.
   const marked = Math.min(wanted, choices.length - 1);
   const working = status === "working" || status === "attention";
+  // The user may go on writing, but there is nobody to send it to.
+  const isParted = useIsAway(tab.projectId);
 
   const choose = (choice: Choice) => {
     if (!token || !field.current) return;
@@ -238,7 +238,7 @@ export function Composer({ info, tab, searching }: Props) {
   };
   const isEmpty = !text.trim() && images.length === 0;
   const submit = () => {
-    if (isEmpty) return;
+    if (isEmpty || isParted) return;
     setToken(null);
     const asked = infoPage(text);
     panel.setPage(asked);
@@ -313,7 +313,7 @@ export function Composer({ info, tab, searching }: Props) {
           {...{ tabId, working }}
           provider={tab.provider}
           isLeaving={tab.switchTo !== undefined}
-          empty={isEmpty}
+          empty={isEmpty || isParted}
           onSend={submit}
         />
       </div>

@@ -404,6 +404,10 @@ export interface Api {
   connectMachine(id: string): void;
   /** What runs on the server goes on. */
   disconnectMachine(id: string): void;
+  /** Ends everything that runs there, and then the connection. */
+  stopMachine(id: string): void;
+  /** The core of another version there is not waited for any more. */
+  replaceCore(id: string): void;
   /** `null`: no answer, so the connection is given up. */
   answerMachine(questionId: string, answer: string | null): void;
   pickKeyFile(): string | null;

@@ -430,6 +430,8 @@ export const schemas = {
   machineHosts: z.tuple([]),
   connectMachine: z.tuple([id]),
   disconnectMachine: z.tuple([id]),
+  stopMachine: z.tuple([id]),
+  replaceCore: z.tuple([id]),
   answerMachine: z.tuple([id, z.string().max(10_000).nullable()]),
   pickKeyFile: z.tuple([]),
 } satisfies { [K in keyof Api]?: z.ZodType<Parameters<Api[K]>> };

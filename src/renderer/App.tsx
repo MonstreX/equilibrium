@@ -11,7 +11,7 @@ import { EmptyProject } from "./components/EmptyProject";
 import { FindFile } from "./components/FindFile";
 import { LoginNext } from "./components/LoginNext";
 import { LoginWindow } from "./components/LoginWindow";
-import { MachineGone } from "./components/MachineGone";
+import { MachineGone, MachineParted } from "./components/MachineGone";
 import { MachineQuestions } from "./components/MachineQuestions";
 import { SessionDialog } from "./components/SessionDialog";
 import { Sidebar } from "./components/Sidebar";
@@ -20,7 +20,7 @@ import { FileView } from "./files/FileView";
 import { PatchView } from "./files/PatchView";
 import { SidePanel } from "./files/SidePanel";
 import { useFreshStatus } from "./files/store";
-import { useGoneServer } from "./machines";
+import { useGoneServer, usePartedServer } from "./machines";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { startSorting } from "./sorting";
 import { changeSettings, settingsNow, useLanguage, useSettings, useView } from "./state";
@@ -62,7 +62,9 @@ function Workspace() {
   const activeProjectId = useView((view) => view.app?.activeProjectId ?? null);
   const hasTabs = useView((view) => view.app?.tabs.some((tab) => tab.projectId === activeProjectId));
   useDocumentStyle(theme, settings);
-  const goneServer = useGoneServer(useActiveProject());
+  const project = useActiveProject();
+  const goneServer = useGoneServer(project);
+  const partedServer = usePartedServer(project);
   useFreshStatus(goneServer ? null : activeProjectId);
   useEffect(connectZoom, []);
   useEffect(() => {
@@ -89,13 +91,14 @@ function Workspace() {
         <TabBar projectId={activeProjectId} />
         <SiteRequests />
         <LoginNext />
+        {partedServer && <MachineParted machineId={partedServer} />}
         <div className="workspace__content">
           <div className="section" data-section="terminal">
             <Terminals />
           </div>
           <ActivePage />
           {!activeProjectId && <p className="hint">{t().project.noneYet}</p>}
-          {goneServer && <MachineGone machineId={goneServer} />}
+          {goneServer && !partedServer && <MachineGone machineId={goneServer} />}
           {activeProjectId && !hasTabs && !goneServer && <WithoutTabs />}
         </div>
         <BottomLine />

@@ -286,6 +286,42 @@ describe("a call of the page", () => {
     expect(calls).toEqual(['a openTerminal ["p",{}]']);
   });
 
+  it("finds the tabs of a machine as they were while its connection is being restored", async () => {
+    projects.receive("a", "state", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    calls.length = 0;
+    projects.part("a");
+    expect(shown.parted).toEqual(["a"]);
+    expect(shown.away).toEqual([]);
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["o1", "t", "f"]);
+    // What the page only tells is not missed there, and to look at another tab nobody needs the server.
+    expect(await projects.call("termAck", ["t", 5])).toMatchObject({ ok: true });
+    expect(await projects.call("setActiveTab", ["p", "f"])).toMatchObject({ ok: true });
+    expect(await projects.call("getTabStates", [])).toMatchObject({ ok: true });
+    expect(calls.filter((call) => call.startsWith("a "))).toEqual([]);
+    expect(shown.activeTabs.p).toBe("f");
+    await projects.call("termWrite", ["t", "x"]);
+    expect(calls.at(-1)).toBe('a termWrite ["t","x"]');
+    // The server learns of it, and what it still says does not turn the page back.
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    expect(shown.parted).toEqual([]);
+    expect(shown.activeTabs.p).toBe("f");
+    expect(calls).toContain('a setActiveTab ["p","f"]');
+    await Promise.resolve();
+    projects.receive("a", "state", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    expect(shown.activeTabs.p).toBe("t");
+  });
+
+  it("finds no tabs of a machine any more once the app has given up", () => {
+    projects.part("a");
+    projects.gone("a");
+    expect(shown.parted).toEqual([]);
+    expect(shown.away).toEqual(["a"]);
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["o1"]);
+    // One that has never been there has nothing to keep.
+    projects.part("a");
+    expect(shown.away).toEqual(["a"]);
+  });
+
   it("shows the project in which something is opened", async () => {
     await projects.call("setActiveTab", ["p", "t"]);
     expect(calls).toEqual(['a setActiveTab ["p","t"]', 'own setActiveProject ["p"]']);

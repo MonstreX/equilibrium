@@ -6,7 +6,7 @@ import { isWindows } from "@shared/env";
 import { APP_NAME } from "@shared/name";
 import { setLanguage, t } from "@shared/texts";
 import type { AppState } from "@shared/types";
-import { app, type BrowserWindow, dialog, Notification, nativeTheme, shell } from "electron";
+import { app, type BrowserWindow, dialog, Notification, nativeTheme, powerMonitor, shell } from "electron";
 import { type Alert, alertOf, OneSound } from "./alerts";
 import { Background, type Place } from "./background";
 import type { Order } from "./browser/orders";
@@ -237,6 +237,7 @@ export class App {
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LAST_WORDS_MS);
       },
     });
+    powerMonitor.on("resume", () => this.machines.wake());
     // Windows itself may turn dark or light.
     nativeTheme.on("updated", () => this.state && colourTitleBar(this.window, this.state));
     this.notices.follow(this.window.webContents);

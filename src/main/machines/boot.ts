@@ -39,6 +39,8 @@ export function bootLine({ build, folder, data, language }: Boot): string {
   const script = [
     // Only for the installation: what the user makes there later is not private.
     "u=$(umask); umask 077",
+    // The app looks for a reason in what the programs say, so they say it in English.
+    "l=$LC_ALL; export LC_ALL=C",
     `d="$HOME/${folder}"; a="$d/app/${build}"; n="$d/node/${NODE.version}"`,
     'have() { [ -e "$1" ] && echo 1 || echo 0; }',
     'hn=$(have "$n/node"); ha=$(have "$a")',
@@ -51,7 +53,7 @@ export function bootLine({ build, folder, data, language }: Boot): string {
     'rm -rf "$t"; [ -d "$to" ] || exit 1; }',
     `[ $hn = 1 ] || put "$n" --strip-components=2 "node-${NODE.version}-linux-$(uname -m | sed "s/x86_64/x64/;s/aarch64/arm64/")/bin/node"`,
     '[ $ha = 1 ] || put "$a"',
-    "umask $u",
+    'umask $u; if [ -n "$l" ]; then LC_ALL=$l; else unset LC_ALL; fi',
     `exec "$n/node" "$a/out/main/relay.js" "$d/${data}" ${language}`,
   ];
   return `exec sh -c '${script.join("; ")}'`;

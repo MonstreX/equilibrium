@@ -49,6 +49,19 @@ export class ServerWindow {
   get gone() {
     return this.stage.page.locator(".machine-gone");
   }
+  /** The line above the tabs while the app connects again by itself. */
+  get parted() {
+    return this.stage.page.locator(".machine-parted");
+  }
+  async cut(): Promise<void> {
+    this.stand.line.isDown = true;
+    this.stand.line.cut();
+    await this.parted.waitFor();
+  }
+  async comeBack(): Promise<void> {
+    this.stand.line.isDown = false;
+    await this.parted.waitFor({ state: "detached", timeout: 40_000 });
+  }
   card(name: string) {
     return this.stage.page.locator(".project", { hasText: name });
   }

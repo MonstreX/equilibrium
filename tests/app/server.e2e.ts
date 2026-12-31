@@ -1,52 +1,20 @@
-import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { run } from "../../src/main/env/exec";
-import { connectSsh, findSsh, keyProblem } from "../../src/main/env/ssh";
-import { Machine, type MachineEvents, type Tools } from "../../src/main/machines/machine";
-import { NodeFiles } from "../../src/main/machines/node-files";
-import { Questions } from "../../src/main/machines/questions";
+import { Machine, type MachineEvents } from "../../src/main/machines/machine";
 import type { Tab, TabState } from "../../src/shared/types";
 import { until } from "./harness";
+import { CLEAN, corePid, FOLDER, REAL, realTools, there } from "./real-server";
 
-/**
- * A real server without the window: `ADE_TEST_MACHINE` is its name in the file of `ADE_SSH_CONFIG`. Everything lies in a
- * folder of its own below the home folder there, and is deleted at the end. The tests with the window have a stand.
- */
-const name = process.env.ADE_TEST_MACHINE ?? "";
-const FOLDER = ".equilibrium-test";
-const ROOT = resolve(import.meta.dirname, "../..");
-const ssh = findSsh() ?? "ssh";
-
-/** Also what a run that was cut off has left. The brackets keep the pattern from finding the line itself. */
-const CLEAN = `pkill -KILL -f '[.]equilibrium-test/' ; rm -rf ${FOLDER}`;
-
-/** Runs a line on the server beside the app. */
-async function there(line: string): Promise<string> {
-  const args = ["-F", process.env.ADE_SSH_CONFIG ?? "", "-o", "BatchMode=yes", name, line];
-  const { code, stdout, stderr } = await run(ssh, args, { timeout: 30_000 });
-  if (code !== 0) throw new Error(stderr);
-  return stdout.trim();
-}
-
-describe.skipIf(!name)("a real server", () => {
+/** Without the window. The tests with it have a stand. */
+describe.skipIf(!REAL)("a real server", () => {
   const stages: string[] = [];
   const ready = vi.fn<MachineEvents["ready"]>();
   const receive = vi.fn<MachineEvents["receive"]>();
-  const questions = new Questions(join(ROOT, "resources", "ssh", "ask.cjs"), () => undefined);
-  // Beside the project: it is large, and the same for every run.
-  const nodes = new NodeFiles(join(ROOT, "test-results", "machines"), fetch);
-  const tools: Tools = {
-    questions,
-    keyProblem,
-    connect: (way, line, ask) => connectSsh(ssh, way, line, ask),
-    files: { app: join(ROOT, "out", "machine.tar.gz"), node: (cpu) => nodes.get(cpu) },
-    boot: () => ({ build: "test-build", folder: FOLDER, data: "data", language: "en" }),
-  };
+  const { tools, questions } = realTools();
   const events = {
     ...{ ready, receive, hangs: async () => "end" as const },
     changed: (stage: string) => void stages.push(stage),
   };
-  const newMachine = () => new Machine({ id: "m", name: "m", address: name, login: "auto" }, tools, events);
+  const newMachine = () => new Machine({ id: "m", name: "m", address: REAL, login: "auto" }, tools, events);
   let machine = newMachine();
   let tab: Tab;
 
@@ -56,7 +24,6 @@ describe.skipIf(!name)("a real server", () => {
     return reply.value as T;
   };
   const online = () => until("the server is there", async () => machine.stage === "online", 60_000);
-  const corePid = () => there(`grep -o '"pid":[0-9]*' ${FOLDER}/data/core.json`);
   const printed = () =>
     receive.mock.calls
       .filter(([event]) => event === "termData")

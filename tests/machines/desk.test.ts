@@ -94,6 +94,26 @@ describe("the servers of the settings", () => {
     expect(shown.away).toEqual([]);
   });
 
+  it("keep their tabs through a cut, and lose them when the app gives up", async () => {
+    show();
+    (await connection(1)).ready(true, there);
+    await stage("online");
+    connections[0]?.end(255);
+    await stage("waiting");
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["t"]);
+    expect(shown.parted).toEqual(["m"]);
+    const second = await connection(2);
+    expect(shown.parted).toEqual(["m"]);
+    second.ready(true, there);
+    await stage("online");
+    expect(shown.parted).toEqual([]);
+    second.say({ over: "taken" });
+    second.end(0);
+    await stage("taken");
+    expect(shown.tabs).toEqual([]);
+    expect(shown.away).toEqual(["m"]);
+  });
+
   it("are left when they go from the list or are reached in another way, but not for another name", async () => {
     show();
     const first = await connection(1);
@@ -126,6 +146,35 @@ describe("the servers of the settings", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(states).toEqual([{ id: "m", stage: "online" }]);
     expect(shown.tabs.map(({ id }) => id)).toEqual(["t"]);
+  });
+});
+
+describe("a server that is in the list twice", () => {
+  it("stays with its first name, which gets its core back", async () => {
+    show();
+    const first = await connection(1);
+    first.ready(true, there);
+    await stage("online");
+    // The own core knows it by now.
+    change({ machines: [box, { ...box, id: "again", name: "Again", address: "other" }] });
+    show();
+    await desk.handlers().connectMachine("again");
+    const second = await connection(2);
+    second.ready(true, there);
+    first.say({ over: "taken" });
+    first.end(0);
+    const third = await connection(3);
+    third.ready(true, there);
+    await stage("online");
+    expect(states[1]).toMatchObject({ id: "again", stage: "failed" });
+    expect(states[1]?.problem).toContain("the same server as “Box”");
+    expect(shown.tabs.map(({ id }) => id)).toEqual(["t"]);
+    // Once is enough: whoever takes it now is another window.
+    third.say({ over: "taken" });
+    third.end(0);
+    await stage("taken");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(connections).toHaveLength(3);
   });
 });
 

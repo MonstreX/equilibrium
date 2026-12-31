@@ -31,6 +31,8 @@ export type MachineMethod =
   | "machineHosts"
   | "connectMachine"
   | "disconnectMachine"
+  | "stopMachine"
+  | "replaceCore"
   | "answerMachine"
   | "pickKeyFile";
 /** The pages of the built-in browser are drawn by that process. */

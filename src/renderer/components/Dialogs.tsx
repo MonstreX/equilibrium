@@ -94,6 +94,11 @@ export function Dialogs() {
             <button type="button" className="button" onClick={() => question.answer(false)}>
               {t().words.cancel}
             </button>
+            {question.more && (
+              <button type="button" className="button" onClick={() => question.answer("more")}>
+                {question.more}
+              </button>
+            )}
             <button
               type="button"
               className="button button--main"

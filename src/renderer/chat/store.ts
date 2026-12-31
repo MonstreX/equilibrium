@@ -3,6 +3,7 @@ import { restingTabs } from "@shared/inactive";
 import { t } from "@shared/texts";
 import type { AppState, ChatImage, ChatInfo, ChatItem, ChatTab } from "@shared/types";
 import { create } from "zustand";
+import { isOnServer } from "../machines";
 import { bridge, useView } from "../state";
 import { Unsent } from "../unsent";
 import { onlyOpen } from "./forget";
@@ -42,7 +43,11 @@ interface ChatsView {
 
 /** The text is saved this long after a change, also if the user goes on typing. */
 const SAVE_MS = 300;
-const typed = new Unsent("chat", SAVE_MS, (tabId) => bridge.invoke("chatDraft", tabId, draftOf(tabId).text));
+const typed = new Unsent("chat", SAVE_MS, {
+  send: (tabId) => bridge.invoke("chatDraft", tabId, draftOf(tabId).text),
+  text: (tabId) => draftOf(tabId).text,
+  putBack: (tabId, text) => setDraft(tabId, { text }),
+});
 
 export const useChats = create<ChatsView>(() => ({
   chats: {},
@@ -84,6 +89,44 @@ export function setDraft(tabId: string, patch: Partial<Draft>): void {
   useChats.setState(({ drafts }) => ({ drafts: { ...drafts, [tabId]: draft } }));
   if (patch.text === "") typed.now(tabId);
   else if (patch.text !== undefined) typed.soon(tabId);
+}
+
+/** A message that may have arrived although the call for it has failed. */
+interface Doubt {
+  text: string;
+  /** How many pictures have come back with it. */
+  images: number;
+  /** How often the chat had it before. */
+  before: number;
+}
+const doubts = new Map<string, Doubt>();
+
+const timesIn = (items: ChatItem[], text: string): number =>
+  items.filter((item) => item.type === "user" && item.text.trim() === text.trim()).length;
+
+/** Gives a message to the agent. If that fails it comes back into the field. */
+export async function sendToAgent(tabId: string, message: Draft): Promise<void> {
+  const before = timesIn(useChats.getState().chats[tabId]?.items ?? [], message.text);
+  doubts.delete(tabId);
+  try {
+    await bridge.invoke("chatSend", tabId, message);
+  } catch (error) {
+    returnToDraft(tabId, message);
+    // The connection may have been cut before the answer: the chat tells whether the message has arrived.
+    if (isOnServer(tabId)) doubts.set(tabId, { text: message.text, images: message.images.length, before });
+    throw error;
+  }
+}
+
+/** The chat has been read anew. A message that has arrived after all must not wait in the field to be sent again. */
+function settleDoubt(tabId: string, items: ChatItem[]): void {
+  const doubt = doubts.get(tabId);
+  doubts.delete(tabId);
+  if (!doubt || timesIn(items, doubt.text) <= doubt.before) return;
+  const { text, images } = draftOf(tabId);
+  // What has been typed and added since stands after it.
+  if (!text.startsWith(doubt.text)) return;
+  setDraft(tabId, { text: text.slice(doubt.text.length).trimStart(), images: images.slice(doubt.images) });
 }
 
 /** The window is about to go, or the conversation moves to a terminal. */
@@ -135,8 +178,20 @@ export function loadChat(tabId: string): void {
   setFailed("");
   bridge
     .invoke("chatOpen", tabId)
-    .then((chat) => useChats.setState(({ chats }) => ({ chats: { ...chats, [tabId]: chat } })))
+    .then((chat) => {
+      useChats.setState(({ chats }) => ({ chats: { ...chats, [tabId]: withEarlier(chats[tabId], chat) } }));
+      settleDoubt(tabId, chat.items);
+    })
     .catch((error: Error) => setFailed(error.message || t().chat.unknownReason));
+}
+
+/** The app tells only the end of a conversation. Older messages the user has asked for stay in front of it. */
+function withEarlier(known: OpenChat | undefined, chat: OpenChat): OpenChat {
+  const [first] = chat.items;
+  const place = known && first ? known.items.findIndex(({ id }) => id === first.id) : -1;
+  if (!known || place < 1) return chat;
+  const { hasEarlier } = known.info;
+  return { info: { ...chat.info, hasEarlier }, items: [...known.items.slice(0, place), ...chat.items] };
 }
 
 /**

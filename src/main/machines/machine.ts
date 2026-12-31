@@ -15,12 +15,16 @@ import { BEAT_MS, type FromMachine, fromMachine, LONGEST, type Ready, SILENCE_MS
 const TIMES = {
   /** Before each new attempt; the last one holds for all that follow. */
   again: [1000, 2000, 5000, 10_000, 30_000],
-  /** A connection that has held for so long was a good one, and the next failure is the first again. */
+  /** A connection that has held for so long was a good one: after a cut the app does not wait long for the next one. */
+  good: 5000,
+  /** A core that has gone on for so long does not end again and again. */
   held: 60_000,
   /** For the first words of a machine when nobody has to type a password. */
   first: 60_000,
   beat: BEAT_MS,
   silence: SILENCE_MS,
+  /** For any word after this computer has slept. */
+  awake: 4000,
 };
 /** The core has ended so often soon after its start that another start would not help. */
 const MOST_ENDS = 5;
@@ -31,10 +35,12 @@ const LEAVE_MS = 2000;
 const SSH_FAILED = 255;
 /** The words of `ssh` itself. The files of a login shell may say "Permission denied" about anything. */
 const REFUSED = /Permission denied \(|Host key verification failed|Too many authentication failures/;
-const BUSY = new Set<MachineStage>(["connecting", "installing", "online"]);
+const BUSY = new Set<MachineStage>(["connecting", "installing", "online", "busy"]);
 
 export interface MachineEvents {
   changed(stage: MachineStage, problem?: string): void;
+  /** Why the app does not want to work with this core, if so. */
+  refuses?(state: AppState): string | undefined;
   /** The core there is ready. `kept`: it has gone on since the last connection. */
   ready(state: AppState, kept: boolean): unknown;
   receive(event: string, payload: unknown): unknown;
@@ -125,6 +131,30 @@ export class Machine {
     }
     session.final = { stage: "off" };
     this.leave(session);
+  }
+
+  /** The user does not want to wait for the work in a core of another version any more. */
+  replace(): void {
+    if (this.stage !== "busy") return;
+    this.session?.wire?.send({ decision: "end" });
+    this.turn("connecting");
+  }
+
+  /** This computer has slept. Nobody has told the connection of it, and the next attempt may be far away. */
+  wake(): void {
+    if (this.stage === "waiting") {
+      clearTimeout(this.timer);
+      this.failures = 1;
+      this.begin(false);
+      return;
+    }
+    const { session } = this;
+    if (!session?.calls) return;
+    const asked = Date.now();
+    void session.calls.send("page", "getTabStates", []);
+    setTimeout(() => {
+      if (this.session === session && (session.wire?.heard ?? 0) < asked) session.connection.kill();
+    }, this.times.awake);
   }
 
   async call(method: string, args: unknown[]): Promise<Reply> {
@@ -256,7 +286,10 @@ export class Machine {
 
   private take(session: Session, message: FromMachine): void {
     if ("reply" in message) session.calls?.answered(message.id, message.reply as Reply);
-    if ("event" in message) this.events.receive(message.event, message.payload);
+    // What a core tells before that belongs to one that is about to be replaced.
+    const isHeard = session.calls !== undefined || ("event" in message && message.event === "problem");
+    if ("event" in message && isHeard) this.events.receive(message.event, message.payload);
+    if ("busy" in message) this.turn("busy");
     if ("ready" in message) this.join(session, message.ready as Ready);
     if ("hangs" in message) this.ask(session, message.hangs);
     if ("failed" in message) session.final = { stage: "failed", problem: message.failed };
@@ -268,6 +301,13 @@ export class Machine {
   }
 
   private join(session: Session, { state, kept }: Ready): void {
+    const problem = this.events.refuses?.(state);
+    if (problem) {
+      this.mayRun = false;
+      session.final = { stage: "failed", problem };
+      this.leave(session);
+      return;
+    }
     if (session.wire) session.calls = new Calls(session.wire);
     session.onlineSince = Date.now();
     session.errors = "";
@@ -314,10 +354,9 @@ export class Machine {
     if (this.session !== session) return;
     this.session = undefined;
     const { onlineSince, errors } = session;
-    if (onlineSince !== undefined && Date.now() - onlineSince > this.times.held) {
-      this.failures = 0;
-      this.ends = 0;
-    }
+    const time = onlineSince === undefined ? 0 : Date.now() - onlineSince;
+    if (time > this.times.good) this.failures = 0;
+    if (time > this.times.held) this.ends = 0;
     if (session.isLost) this.ends++;
     const final = session.final ?? this.reasonToStop(session, code);
     if (final) {

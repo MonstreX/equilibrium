@@ -21,7 +21,9 @@ export interface Question {
   text: string;
   /** Label of the button that agrees. */
   action: string;
-  answer(agreed: boolean): void;
+  /** Label of a second button that agrees to more. */
+  more?: string;
+  answer(agreed: boolean | "more"): void;
 }
 
 export interface PastConversations {
@@ -151,7 +153,11 @@ export function sortTabs(projectId: string, ids: string[]): void {
   sendShown(({ tabs }) => ({ tabs: tabsInOrder(tabs, projectId, ids) }), "reorderTabs", projectId, ids);
 }
 
-export function ask(question: Omit<Question, "answer">): Promise<boolean> {
+export const ask = async (question: Omit<Question, "answer" | "more">): Promise<boolean> =>
+  (await askWhich(question)) !== false;
+
+/** The same with two ways to agree. */
+export function askWhich(question: Omit<Question, "answer">): Promise<boolean | "more"> {
   return new Promise((resolve) => {
     // A second question replaces the first one, which then counts as refused.
     useView.getState().question?.answer(false);

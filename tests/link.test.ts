@@ -4,13 +4,14 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Background, type BackgroundEvents } from "../src/main/background";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { Background, type BackgroundEvents, TakenError } from "../src/main/background";
 import type { Reply } from "../src/main/ipc/dispatch";
 import { Link } from "../src/main/link/client";
 import { Idle } from "../src/main/link/idle";
 import { buildOf, pipeOf, readKey, writeKey } from "../src/main/link/place";
 import { type Control, Server } from "../src/main/link/server";
+import { STATE_FORMAT } from "../src/main/state-format";
 import type { AppState } from "../src/shared/types";
 
 let dir: string;
@@ -173,10 +174,15 @@ describe("the pipe between the app and its core", () => {
 });
 
 describe("Background", () => {
-  const events = { receive, lost: vi.fn(), hangs: vi.fn<BackgroundEvents["hangs"]>() };
+  const events: BackgroundEvents & { hangs: Mock<BackgroundEvents["hangs"]> } = {
+    receive,
+    lost: vi.fn(),
+    hangs: vi.fn<BackgroundEvents["hangs"]>(),
+  };
   const strangers: ChildProcess[] = [];
   afterEach(() => {
     for (const child of strangers.splice(0)) child.kill();
+    events.busy = undefined;
   });
 
   /** `code` stands in for the built core. */
@@ -185,7 +191,7 @@ describe("Background", () => {
     writeFileSync(script, code);
     const scripts = join(dir, "scripts");
     mkdirSync(scripts, { recursive: true });
-    return new Background({ dataDir: dir, script, scripts }, events, { answer: 500, end: 100 });
+    return new Background({ dataDir: dir, script, scripts }, events, { answer: 500, end: 100, look: 20 });
   }
   /** Another process that takes connections at the pipe and never answers. One that is `stuck` does nothing at all. */
   async function silentCore(argument: string, stuck = false): Promise<ChildProcess> {
@@ -203,6 +209,68 @@ describe("Background", () => {
     server.publish({ page, control, joined, left });
     await expect(background("process.exit(3)").start()).rejects.toThrow(/did not start: code 3.*core\.log/);
     expect(control.quit).toHaveBeenCalledTimes(1);
+  });
+
+  describe("with work in a core of another build", () => {
+    let decide: () => void = () => undefined;
+    const busy = vi.fn(() => new Promise<void>((resolve) => (decide = resolve)));
+    const tabsAre = (...states: string[]) =>
+      page.mockResolvedValue({ ok: true, value: Object.fromEntries(states.map((one, index) => [index, one])) });
+    beforeEach(() => {
+      events.busy = busy;
+      server.publish({ page, control, joined, left });
+    });
+    afterEach(() => page.mockImplementation(async (_method, args) => ({ ok: true, value: args })));
+
+    it("waits until it has finished", async () => {
+      tabsAre("idle", "working");
+      const started = expect(background("process.exit(3)").start()).rejects.toThrow("code 3");
+      await vi.waitFor(() => expect(page.mock.calls.length).toBeGreaterThan(3));
+      expect(page).toHaveBeenCalledWith("getTabStates", []);
+      expect(control.quit).not.toHaveBeenCalled();
+      tabsAre("idle", "exited");
+      await started;
+      expect(busy).toHaveBeenCalledTimes(1);
+      expect(control.quit).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends it by the word of the user, and asks nobody if there is none", async () => {
+      tabsAre("attention");
+      const started = expect(background("process.exit(3)").start()).rejects.toThrow("code 3");
+      await vi.waitFor(() => expect(busy).toHaveBeenCalledTimes(1));
+      expect(control.quit).not.toHaveBeenCalled();
+      decide();
+      await started;
+      expect(control.quit).toHaveBeenCalledTimes(1);
+      server = new Server(dir, "build 1");
+      await server.listen();
+      server.publish({ page, control, joined, left });
+      tabsAre("idle");
+      await expect(background("process.exit(3)").start()).rejects.toThrow("code 3");
+      expect(busy).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves it to another app that has taken it meanwhile", async () => {
+      tabsAre("working");
+      const started = expect(background("process.exit(3)").start()).rejects.toThrow(TakenError);
+      await vi.waitFor(() => expect(busy).toHaveBeenCalledTimes(1));
+      await open();
+      await started;
+      expect(control.quit).not.toHaveBeenCalled();
+      expect(await readKey(dir)).not.toBeNull();
+    });
+  });
+
+  it("neither ends nor follows a core of a newer version, whose state it would spoil", async () => {
+    server.publish({ page, control, joined, left });
+    const file = join(dir, "state.json");
+    writeFileSync(file, JSON.stringify({ format: STATE_FORMAT + 1 }));
+    await expect(background("process.exit(3)").start()).rejects.toThrow("newer version");
+    expect(control.quit).not.toHaveBeenCalled();
+    await server.close();
+    await expect(background("process.exit(3)").start()).rejects.toThrow("newer version");
+    writeFileSync(file, JSON.stringify({ format: STATE_FORMAT }));
+    await expect(background("process.exit(3)").start()).rejects.toThrow("code 3");
   });
 
   it("waits for a core that is coming to its end, and does not take it for one that has gone on", async () => {

@@ -1,6 +1,7 @@
 import { t } from "@shared/texts";
 import type { ChatInfo, ChatTab, Project } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useIsAway } from "../machines";
 import { bridge, send } from "../state";
 import { ChatSearch, useSearchKey } from "./ChatSearch";
 import { SwitchNext } from "./Chooser";
@@ -27,7 +28,11 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
   }, [tab.id]);
   const list = useRef<HTMLDivElement>(null);
   const [search, closeSearch] = useSearchKey();
-  useEffect(() => loadChat(tab.id), [tab.id]);
+  // After a cut everything is read anew: the core on the server goes on without the window.
+  const isAway = useIsAway(project.id);
+  useEffect(() => {
+    if (!isAway) loadChat(tab.id);
+  }, [tab.id, isAway]);
   if (!chat && failed) {
     return (
       <div className="chat__failed" role="alert">

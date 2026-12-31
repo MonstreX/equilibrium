@@ -3,7 +3,7 @@ import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { type FormEvent, useRef, useState } from "react";
 import { connectServer, dropServer, envOfServer, isResting, keepServer, usePlace } from "../machines";
-import { showError } from "../state";
+import { send, showError } from "../state";
 import { Modal } from "./Dialogs";
 import { type Draft, EMPTY_DRAFT, ServerFields, serverFrom } from "./ServerForm";
 
@@ -11,9 +11,17 @@ import { type Draft, EMPTY_DRAFT, ServerFields, serverFrom } from "./ServerForm"
 export function ServerStage({ id }: { id: string }) {
   const { stage, problem } = usePlace(id);
   return (
-    <div role="status">
+    <div role="status" className="server-stage">
       <p>{t().servers.stages[stage]}</p>
       {problem && <p className="remark remark--error server-problem">{problem}</p>}
+      {stage === "busy" && (
+        <>
+          <p className="remark">{t().servers.busy}</p>
+          <button type="button" className="button" onClick={() => send("replaceCore", id)}>
+            {t().servers.endNow}
+          </button>
+        </>
+      )}
     </div>
   );
 }

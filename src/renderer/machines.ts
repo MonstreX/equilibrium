@@ -4,7 +4,7 @@ import type { Machine, MachineQuestion, MachineStage, MachineState } from "@shar
 import { t } from "@shared/texts";
 import type { AppState, EnvId, Project } from "@shared/types";
 import { create } from "zustand";
-import { ask, bridge, changeSettings, settingsNow, showError, useSettings, useView } from "./state";
+import { askWhich, bridge, changeSettings, settingsNow, showError, useSettings, useView } from "./state";
 
 /** The connections to the servers. The process with the window has them, and a page that is loaded anew asks for them. */
 export const useMachines = create<{ states: MachineState[]; questions: MachineQuestion[] }>(() => ({
@@ -56,16 +56,37 @@ export function useGoneServer(project: Pick<Project, "env"> | undefined): string
   return isThere ? undefined : server;
 }
 
-/** The tabs of the project have gone with the connection and come back with it. */
-export function isAway(projectId: string): boolean {
-  const { projects = [], away = [] } = useView.getState().app ?? {};
-  const project = projects.find(({ id }) => id === projectId);
-  return project !== undefined && away.includes(serverOf(project.env) ?? "");
+/** The tab belongs to a project on a server. */
+export function isOnServer(tabId: string): boolean {
+  const { projects = [], tabs = [] } = useView.getState().app ?? {};
+  const projectId = tabs.find(({ id }) => id === tabId)?.projectId;
+  return projects.some(({ id, env }) => id === projectId && serverOf(env) !== null);
 }
 
+type Reach = Pick<AppState, "projects" | "away" | "parted">;
+
+/** Its server is not connected. Its tabs have gone with the connection, or they are only there to be looked at. */
+export function isAway(projectId: string): boolean {
+  const { app } = useView.getState();
+  return app !== null && !isInReach(app, projectId);
+}
+
+function isInReach({ projects, away = [], parted = [] }: Reach, projectId: string): boolean {
+  const server = serverOf(projects.find(({ id }) => id === projectId)?.env ?? "linux");
+  return server === null || !(away.includes(server) || parted.includes(server));
+}
+
+/** The same for a component, which is drawn anew when that changes. */
+export const useIsAway = (projectId: string): boolean =>
+  useView(({ app }) => app !== null && !isInReach(app, projectId));
+
+/** The server of the project, if its connection is being restored and its tabs stay as they were. */
+export const usePartedServer = (project: Pick<Project, "env"> | undefined): string | undefined =>
+  useView(({ app }) => app?.parted?.find((id) => project && serverOf(project.env) === id));
+
 /** The projects in which something can begin now. */
-export const inReach = ({ projects, away = [] }: Pick<AppState, "projects" | "away">): Project[] =>
-  projects.filter(({ inactive, env }) => !inactive && !away.includes(serverOf(env) ?? ""));
+export const inReach = (reach: Reach): Project[] =>
+  reach.projects.filter(({ id, inactive }) => !inactive && isInReach(reach, id));
 
 const stateOf = (machineId: string): MachineState =>
   useMachines.getState().states.find(({ id }) => id === machineId) ?? { id: machineId, stage: "off" };
@@ -107,7 +128,11 @@ export function dropServer(id: string): void {
 export async function removeServer({ id, name }: Machine): Promise<void> {
   const projects = useView.getState().app?.projects ?? [];
   const count = projects.filter(({ env }) => serverOf(env) === id).length;
-  const { removeTitle, removeText } = t().servers;
+  const { removeTitle, removeText, endThere } = t().servers;
   const question = { title: removeTitle(name), text: removeText(count), action: t().words.remove };
-  if (count === 0 || (await ask(question))) dropServer(id);
+  // Without a connection nobody can end anything there.
+  const more = isOnline(useMachines.getState().states, id) ? endThere : undefined;
+  const answer = count === 0 || (await askWhich({ ...question, more }));
+  if (answer === "more") await bridge.invoke("stopMachine", id);
+  if (answer) dropServer(id);
 }

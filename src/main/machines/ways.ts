@@ -257,8 +257,15 @@ export const worksThere = (method: CoreMethod): method is ThereMethod => ON_SERV
 /** They need a program or a file of this computer, so they will never work there. */
 export const NEVER_ON_SERVER: ReadonlySet<CoreMethod> = new Set<CoreMethod>(["openInEditor", "translatePaths"]);
 
-/** They end something. Without a connection nobody waits for it any more. */
-export const ENDING: ReadonlySet<CoreMethod> = new Set<CoreMethod>(["stopListing", "lookAway", "stopHandOver"]);
+/** Without a connection nobody misses them: they end something, or the page says the same anew with the next one. */
+export const QUIET: ReadonlySet<CoreMethod> = new Set<CoreMethod>([
+  "stopListing",
+  "lookAway",
+  "stopHandOver",
+  "termAck",
+  "termResize",
+  "setActivePane",
+]);
 
 /** A core shows the project of these. It is the one of this computer that knows which project is in front. */
 export const SHOWING: ReadonlySet<CoreMethod> = new Set<CoreMethod>([

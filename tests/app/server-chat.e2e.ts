@@ -15,7 +15,7 @@ const HELPER = "own:7f0d3c0a-52a5-4b0e-9d7c-3f1f6f0f6a01";
 describe.skipIf(whyNoStand())("agents on a server", async () => {
   if (whyNoStand()) return;
   const server = await ServerWindow.start("server-chat");
-  const { stand, stage, gone } = server;
+  const { stand, stage } = server;
   const { page } = stage;
   const path = `${stand.home}/work`;
   const source = (name: string) => pathInLinux(join(import.meta.dirname, name));
@@ -72,15 +72,8 @@ chmod +x bin/*`);
     await until(`the answer to "${text}"`, async () => (await log()).includes(answer), 20_000);
     await rests();
   }
-  const cut = async () => {
-    stand.line.isDown = true;
-    stand.line.cut();
-    await gone.waitFor();
-  };
-  const comeBack = async () => {
-    stand.line.isDown = false;
-    await gone.waitFor({ state: "detached", timeout: 30_000 });
-  };
+  const cut = () => server.cut();
+  const comeBack = () => server.comeBack();
   /** Gives the message field files as a paste does. */
   const paste = () =>
     page.evaluate(() => {

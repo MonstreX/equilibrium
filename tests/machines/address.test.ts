@@ -128,6 +128,7 @@ describe("why it does not work", () => {
 
   it("is known for the setup, too", () => {
     expect(whyNoSetup("tar: write error: No space left on device", 2)).toContain("no room");
+    expect(whyNoSetup("tar: node: Wrote only 1536 of 10240 bytes", 2)).toContain("no room");
     expect(whyNoSetup("mkdir: cannot create directory 'x': Permission denied", 1)).toContain("no right to write");
     expect(whyNoSetup("sh: node: Permission denied", 126)).toContain("noexec");
   });

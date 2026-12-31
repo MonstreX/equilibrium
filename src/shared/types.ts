@@ -202,6 +202,8 @@ export interface DiffTab extends TabBase {
 export type Tab = TerminalTab | ChatTab | BrowserTab | FileTab | DiffTab;
 
 export interface AppState {
+  /** See `STATE_FORMAT`. */
+  format?: number;
   /** The app is at work. Still set at the next start if it has ended by a failure. */
   open: boolean;
   /** In the order of the sidebar, see `arranged`. */
@@ -230,6 +232,8 @@ export interface AppState {
   agentChoices: Partial<Record<ProviderId, AgentChoices>>;
   /** Only for the page: servers with projects that are not connected, so their tabs are missing here but not closed. */
   away?: string[];
+  /** The same for servers whose connection is being restored. Their tabs are here as they were; nothing in them can be done. */
+  parted?: string[];
 }
 
 export interface ShellInfo {

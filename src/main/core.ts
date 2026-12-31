@@ -153,8 +153,11 @@ async function stopAll({ accounts, agents, terminals, chats }: Parts): Promise<v
   await Promise.all([terminals.stopAll(), chats.closeAll()]);
 }
 
-/** `restMs`: how long a core without an app stays after its last work; the relay on a server and tests give it. */
-async function start(dataDir: string, scripts: string, restMs?: number): Promise<void> {
+/**
+ * `restMs`: how long a core without an app stays after its last work; the relay on a server and tests give it.
+ * `restIsUsual`: the app is not there because the user has closed it, as on a server, and not by a failure.
+ */
+async function start(dataDir: string, scripts: string, restMs?: number, restIsUsual = false): Promise<void> {
   const server = new Server(dataDir, await buildOf(import.meta.filename, scripts));
   // Before the state is read: only one core may work with it.
   await server.listen();
@@ -197,8 +200,8 @@ async function start(dataDir: string, scripts: string, restMs?: number): Promise
       (one) => one === "working" || one === "background",
     );
   const rest = () => {
-    // The state still says that the app has failed, so the next start restores everything and tells the user.
-    end ??= finish(() => store.flush());
+    // Otherwise the state still says that the app has failed, so the next start restores everything and tells the user.
+    end ??= finish(() => (restIsUsual ? store.flushAtQuit() : store.flush()));
     end.catch((error: Error) => console.error(error.message));
   };
   const idle = new Idle(works, rest, restMs);
@@ -239,8 +242,8 @@ function watchFailures(tell: (message: string) => void): void {
   });
 }
 
-const [, , dataDir, scripts, restMs] = process.argv;
-start(dataDir, scripts, restMs ? Number(restMs) : undefined).catch((error) => {
+const [, , dataDir, scripts, restMs, rest] = process.argv;
+start(dataDir, scripts, restMs ? Number(restMs) : undefined, rest === "usual").catch((error) => {
   console.error(error);
   process.exit(1);
 });

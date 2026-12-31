@@ -3,9 +3,12 @@ import { z } from "zod";
 
 /** What the window and the relay on a machine (`relay.ts`) say to each other beside the calls and events of the core. */
 
-/** The other side says something at least this often. A broken connection tells nobody that it is broken. */
-export const BEAT_MS = 10_000;
-export const SILENCE_MS = 35_000;
+/**
+ * The other side says something at least this often. A broken connection tells nobody that it is broken: each side
+ * notices it by the silence, 35 seconds after the last word at the latest.
+ */
+export const BEAT_MS = 5000;
+export const SILENCE_MS = 30_000;
 
 const reply = z.union([
   z.object({ ok: z.literal(true), value: z.unknown().optional() }),
@@ -19,6 +22,8 @@ export const fromMachine = z.union([
   z.object({ beat: z.literal(true) }),
   /** The core there hangs, and only the user can decide about the work in it. */
   z.object({ hangs: z.enum(["silent", "ending"]) }),
+  /** Something works in the core of another version, which is replaced when it has finished or by the word of the user. */
+  z.object({ busy: z.literal(true) }),
   z.object({ ready: z.object({ kept: z.boolean(), state: z.unknown() }) }),
   z.object({ failed: z.string().max(10_000) }),
   /** `taken`: the core works with another window now; `lost`: it has ended. */

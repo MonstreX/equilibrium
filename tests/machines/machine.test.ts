@@ -23,7 +23,7 @@ const allow = vi.fn(async (_id: string, refused: () => void) => {
   refuse = refused;
   return { vars: {}, stop, hasTold: () => hasTold };
 });
-const times = { again: [1], held: 60_000, first: 60_000, beat: 5000, silence: 60_000 };
+const times = { again: [1], good: 60_000, held: 60_000, first: 60_000, beat: 5000, silence: 60_000, awake: 60_000 };
 let machine: Machine;
 
 function create(changed: Partial<typeof times> = {}, address = "server", keyFile?: string): void {
@@ -221,6 +221,38 @@ describe("a connection that breaks", () => {
     expect(ssh.kill).toHaveBeenCalled();
   });
 
+  it("is tried again soon after every connection that was a good one", async () => {
+    create({ again: [1, 60_000], good: 100 });
+    for (let count = 1; count < 4; count++) {
+      const ssh = count === 1 ? await goOnline() : await connection(count);
+      if (count > 1) ssh.ready(true);
+      await reach("online");
+      await new Promise((done) => setTimeout(done, 150));
+      ssh.end(255);
+    }
+    // This one ends at once, and the app takes its time.
+    (await connection(4)).end(255);
+    await reach("waiting");
+    await new Promise((done) => setTimeout(done, 50));
+    expect(connections).toHaveLength(4);
+  });
+
+  it("is looked at when this computer has slept, and tried again at once if it was waited for", async () => {
+    create({ again: [60_000], awake: 100 });
+    const ssh = await goOnline();
+    machine.wake();
+    await vi.waitUntil(() => ssh.heard.includes("getTabStates"));
+    ssh.say({ beat: true });
+    await new Promise((done) => setTimeout(done, 200));
+    expect(machine.stage).toBe("online");
+    machine.wake();
+    await reach("waiting");
+    expect(ssh.kill).toHaveBeenCalled();
+    machine.wake();
+    (await connection(2)).ready(true);
+    await reach("online");
+  });
+
   it("does not wait for ever for the first words of a machine", async () => {
     create({ first: 30 });
     (await goOnline()).end(255);
@@ -263,6 +295,24 @@ describe("the core on a machine", () => {
     const lost = machine.call("getState", []);
     ssh.end(255);
     expect(await lost).toEqual({ ok: false, error: "Box is not connected." });
+  });
+
+  it("of another version is replaced by the word of the user, and nothing it tells is believed", async () => {
+    machine.connect();
+    const ssh = await connection(1);
+    ssh.login();
+    ssh.say({ event: "state", payload: "old" });
+    ssh.say({ event: "problem", payload: "told" });
+    ssh.say({ busy: true });
+    await reach("busy");
+    expect(receive.mock.calls).toEqual([["problem", "told"]]);
+    machine.replace();
+    await vi.waitUntil(() => ssh.heard.includes('{"decision":"end"}'));
+    expect(machine.stage).toBe("connecting");
+    ssh.say({ ready: { kept: false, state: {} } });
+    await reach("online");
+    ssh.say({ event: "state", payload: "new" });
+    await vi.waitUntil(() => receive.mock.lastCall?.[1] === "new");
   });
 
   it("asks the user one question at a time", async () => {

@@ -99,6 +99,11 @@ export class Prompt {
     if (text) bridge.invoke("termSubmit", this.tabId, text, false).catch(showError);
   }
 
+  /** The output from before is about to come once more. */
+  replays(): void {
+    this.replaying = true;
+  }
+
   /** The output from before is on the screen, and only its last prompt counts. */
   replayed(): void {
     this.replaying = false;

@@ -38,9 +38,18 @@ programs: a call that went the wrong way fails instead of doing its work on the 
 
 **A server is trusted less than the own core.** What it sends is checked for form, size and owner. It reaches neither clipboard, files, programs nor settings of this computer.
 
-**Without a window** the core on a server goes on while an agent or a command works, and for a day after that; here it is half an hour. A setting stops everything with the app instead.
+**During a cut** the window keeps what it has shown, says that the connection is being restored and takes no input for it. After the return every terminal and chat is read anew, because the core forgets a window
+that has gone. A message whose call was cut off comes back into the field only if the chat does not have it. What is typed meanwhile is kept on this computer. A line that carries nothing any more tells nobody of
+it: both sides say a word every 5 seconds and give the connection up after 30 seconds of silence. After this computer has slept the app asks at once.
 
-**Work is never ended without a question.** If a core of another build works on the server, the user decides whether to wait or to end it.
+**Without a window** the core on a server goes on while an agent or a command works, and for a day after that; here it is half an hour. That end is an ordinary one. A setting stops everything with the app instead.
+Where the system ends all programs with the login (`KillUserProcesses` of systemd) the core is started apart from it (`systemd-run --user --scope`); that needs `loginctl enable-linger`, and the user is told so.
+
+**Work is never ended without a question.** If something works in a core of another build, the new one waits until it has finished, or until the user wants to end it. Whether something works is told by `getTabStates`,
+so this call has to stay as it is in every version. `STATE_FORMAT` stands in the state and goes up when an older version would lose something in it: that one refuses to work with the state and leaves it as it is.
+
+**A server has one window at a time.** The last one gets it, and the one before says so and does not take it back by itself. If the same server is in the list under two names, it is recognized by its projects,
+and only the first name keeps it.
 
 **The browser** of such a project looks from the server: its pages go through the same `ssh` (`-D`, a SOCKS proxy on 127.0.0.1), so `localhost:3000` is the port of the server.
 

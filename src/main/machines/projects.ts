@@ -11,7 +11,7 @@ import { ANSWERS, namedHere } from "./answers";
 import { joined, machineOfAccount, machineOfProject, machineOfTab } from "./joined";
 import { argsThere, envHere, projectHere, shellInfoHere } from "./names";
 import { isToldEvent, readProject, readShells, readTold, type Told, toldEvents, toldProblem, toldStates } from "./told";
-import { type CoreMethod, ENDING, NEVER_ON_SERVER, SHOWING, type ThereMethod, WAYS, worksThere } from "./ways";
+import { type CoreMethod, NEVER_ON_SERVER, QUIET, SHOWING, type ThereMethod, WAYS, worksThere } from "./ways";
 
 /** The settings that every core needs. Those of this computer mean nothing on another one. */
 function sharedSettings(settings: Settings): Partial<Settings> {
@@ -43,6 +43,10 @@ const isCore = (method: string): method is CoreMethod => Object.hasOwn(WAYS, met
 /** The projects of the servers beside those of this computer: one state for the page, and every call to its core. */
 export class MachineProjects {
   private readonly told = new Map<string, Told>();
+  /** Servers of `told` whose connection is being restored. */
+  private readonly parted = new Set<string>();
+  /** The tab the user has turned to in a project meanwhile. */
+  private readonly turned = new Map<string, string>();
   private readonly sent = new Map<string, string>();
   private readonly shells = new Map<string, ShellInfo[]>();
   /** Of tabs and accounts, also of those that have gone with the connection: a late call for one is none for this computer. */
@@ -63,9 +67,9 @@ export class MachineProjects {
     const settings = JSON.stringify(sharedSettings(own.settings));
     if (settings !== this.settings) {
       this.settings = settings;
-      for (const machineId of this.told.keys()) this.share(machineId);
+      for (const machineId of this.connected()) this.share(machineId);
     }
-    const state = joined(own, this.told);
+    const state = joined(own, this.told, this.parted);
     this.state = state;
     if (this.told.size > 0) {
       for (const { id } of state.tabs) {
@@ -84,10 +88,26 @@ export class MachineProjects {
     return this.state !== undefined && machineOfProject(this.state, projectId) !== undefined;
   }
 
+  /** Another server that has a project of this state: the same core, reached by two names. */
+  sameAs(machineId: string, state: unknown): string | undefined {
+    const ids = new Set(readTold(state)?.projects.map(({ id }) => id));
+    const others = this.state?.projects.filter(({ id }) => ids.has(id)).map(({ env }) => serverOf(env)) ?? [];
+    return others.find((one) => one !== null && one !== machineId) ?? undefined;
+  }
+
+  private connected(): string[] {
+    return [...this.told.keys()].filter((machineId) => !this.parted.has(machineId));
+  }
+
   /** The core on the server is there. */
   ready(machineId: string, state: unknown): void {
     this.sent.delete(machineId);
+    this.parted.delete(machineId);
     this.take(machineId, state);
+    for (const [projectId, tabId] of this.turned) {
+      if (!this.told.get(machineId)?.projects.some(({ id }) => id === projectId)) continue;
+      void this.ways.there(machineId, "setActiveTab", [projectId, tabId]).then(() => this.turned.delete(projectId));
+    }
     this.share(machineId);
     void this.findShells(machineId);
     void this.ways.there(machineId, "getTabStates", []).then((reply) => {
@@ -101,6 +121,24 @@ export class MachineProjects {
     });
   }
 
+  /** The connection is cut and is being restored. What the user sees stays, as it was last. */
+  part(machineId: string): void {
+    if (!this.told.has(machineId) || this.parted.has(machineId)) return;
+    this.parted.add(machineId);
+    this.noteUnheard(machineId);
+    this.ways.changed();
+  }
+
+  private noteUnheard(machineId: string): string[] {
+    const tabs = [...this.tabStates.keys()].filter((tabId) => this.owners.get(tabId) === machineId);
+    for (const tabId of tabs) {
+      const tab = this.state?.tabs.find(({ id }) => id === tabId);
+      // Without an agent it was only a command.
+      if (this.tabStates.get(tabId) === "working" && tab && agentOf(tab)) this.unheard.add(tabId);
+    }
+    return tabs;
+  }
+
   gone(machineId: string): void {
     if (this.forget(machineId)) this.ways.changed();
   }
@@ -108,13 +146,8 @@ export class MachineProjects {
   /** The same without a word to the page, for somebody who is about to tell it the state anyway. */
   forget(machineId: string): boolean {
     this.shells.delete(machineId);
-    for (const [tabId, state] of this.tabStates) {
-      if (this.owners.get(tabId) !== machineId) continue;
-      this.tabStates.delete(tabId);
-      const tab = this.state?.tabs.find(({ id }) => id === tabId);
-      // Without an agent it was only a command.
-      if (state === "working" && tab && agentOf(tab)) this.unheard.add(tabId);
-    }
+    this.parted.delete(machineId);
+    for (const tabId of this.noteUnheard(machineId)) this.tabStates.delete(tabId);
     return this.told.delete(machineId);
   }
 
@@ -170,7 +203,14 @@ export class MachineProjects {
   }
 
   private async callThere(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
-    if (ENDING.has(method) && !this.told.has(machineId)) return { ok: true, value: undefined };
+    if (!this.connected().includes(machineId)) {
+      if (QUIET.has(method)) return { ok: true, value: undefined };
+      if (method === "setActiveTab" && this.turnTo(machineId, args)) return this.show(args[0]);
+    }
+    return this.askThere(machineId, method, args);
+  }
+
+  private async askThere(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
     if (NEVER_ON_SERVER.has(method)) {
       return failed(method === "translatePaths" ? t().machines.noFiles : t().machines.notHere);
     }
@@ -230,6 +270,23 @@ export class MachineProjects {
     return from !== machineOfProject(state, (to as HandOverTo).projectId);
   }
 
+  /** To look at another tab the user needs no connection. The server hears of it later. */
+  private turnTo(machineId: string, [projectId, tabId]: unknown[]): boolean {
+    const told = this.told.get(machineId);
+    if (!told?.tabs.some((tab) => tab.id === tabId && tab.projectId === projectId)) return false;
+    this.turned.set(String(projectId), String(tabId));
+    this.told.set(machineId, this.withTurned(told));
+    this.ways.changed();
+    return true;
+  }
+
+  private withTurned(told: Told): Told {
+    const turned = [...this.turned].filter(([projectId, tabId]) =>
+      told.tabs.some((tab) => tab.id === tabId && tab.projectId === projectId),
+    );
+    return { ...told, activeTabs: { ...told.activeTabs, ...Object.fromEntries(turned) } };
+  }
+
   private ownerOfGone({ tabs }: AppState, tabId: unknown): string | undefined {
     return tabs.some(({ id }) => id === tabId) ? undefined : this.owners.get(String(tabId));
   }
@@ -253,12 +310,15 @@ export class MachineProjects {
   private async refreshLimits([ids, ...rest]: Parameters<Api["refreshLimits"]>): Promise<Reply> {
     const owners = new Set(ids.map((id) => this.owners.get(id)));
     const replies = await Promise.all(
-      [...owners].map((machineId) => {
-        const args = [ids.filter((id) => this.owners.get(id) === machineId), ...rest];
-        return machineId === undefined
-          ? this.ways.own("refreshLimits", args)
-          : this.ways.there(machineId, "refreshLimits", args);
-      }),
+      // What was read last stays for as long as a connection is being restored.
+      [...owners]
+        .filter((machineId) => machineId === undefined || !this.parted.has(machineId))
+        .map((machineId) => {
+          const args = [ids.filter((id) => this.owners.get(id) === machineId), ...rest];
+          return machineId === undefined
+            ? this.ways.own("refreshLimits", args)
+            : this.ways.there(machineId, "refreshLimits", args);
+        }),
     );
     return replies.find(({ ok }) => !ok) ?? { ok: true, value: undefined };
   }
@@ -266,7 +326,7 @@ export class MachineProjects {
   /** This computer and the servers that are connected. */
   private askAll(method: CoreMethod, args: unknown[]): Promise<[Reply, ...Reply[]]> {
     const own = this.ways.own(method, args);
-    return Promise.all([own, ...[...this.told.keys()].map((id) => this.ways.there(id, method, args))]);
+    return Promise.all([own, ...this.connected().map((id) => this.ways.there(id, method, args))]);
   }
 
   private async everywhere(method: CoreMethod, args: unknown[]): Promise<Reply> {
@@ -289,7 +349,7 @@ export class MachineProjects {
     const machines = this.state?.settings.machines ?? [];
     const there = await Promise.all(
       machines.map(async ({ id }) => {
-        const reply = this.told.has(id) && (await this.ways.there(id, "discoverAccounts", []));
+        const reply = this.connected().includes(id) && (await this.ways.there(id, "discoverAccounts", []));
         const read = search.safeParse(reply && (reply as { value?: unknown }).value);
         return { env: envHere(id), found: read.data?.found };
       }),
@@ -303,7 +363,7 @@ export class MachineProjects {
 
   /** The page gets what is known already: a slow server must not hold up the menu. */
   private allShells(own: ShellInfo[]): ShellInfo[] {
-    for (const machineId of this.told.keys()) void this.findShells(machineId);
+    for (const machineId of this.connected()) void this.findShells(machineId);
     return [...own, ...[...this.shells.values()].flat()];
   }
 
@@ -373,14 +433,15 @@ export class MachineProjects {
     return this.ways.own("setActiveProject", [projectId]);
   }
 
-  private async show(projectId: unknown): Promise<void> {
-    if (this.state?.activeProjectId !== projectId) await this.ways.own("setActiveProject", [projectId]);
+  private async show(projectId: unknown): Promise<Reply> {
+    const isShown = this.state?.activeProjectId === projectId;
+    return isShown ? { ok: true, value: undefined } : this.ways.own("setActiveProject", [projectId]);
   }
 
   private take(machineId: string, state: unknown): void {
     const told = readTold(state);
     if (!told) return;
-    this.told.set(machineId, told);
+    this.told.set(machineId, this.withTurned(told));
     // The answer of the own core brings them to the page, too.
     this.tellOwn(machineId, told);
     this.ways.changed();

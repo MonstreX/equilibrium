@@ -21,7 +21,7 @@ same change when the structure it shows changes.
 | `src/shared` | Types, the API contract, themes, pure functions | nothing | Node, Electron, React, other modules |
 | `src/main/env` | Where files and programs are: the computer itself or a system of WSL; paths, starting processes. What Windows and Linux do in different ways stands behind the contract in `env/host-contract.ts` (ADR-0010), done for Windows in `env/windows*.ts` and for Linux in `env/linux*.ts`, and `tests/env/host.test.ts` checks it | shared | Electron, other modules |
 | `src/main/patiently.ts` | Repeats an action on a file that another program holds for a moment | nothing | other modules |
-| `src/main/store.ts` | The app's own state on disk | shared, `patiently.ts` | features, ipc |
+| `src/main/store.ts`, `state-format.ts` | The app's own state on disk, and which versions of the app may work with it | shared, `patiently.ts` | features, ipc |
 | `src/main/terminal` | Shells in pseudo-terminals, their state | env, store, shared | ipc, other features |
 | `src/main/accounts` | Profiles, limits, shared conversations, whatever the agent | env, store, shared | ipc, other features, `agents` |
 | `src/main/chat` | Conversations with agents behind one provider interface, chats of several agents as chains of their conversations (ADR-0014), the index of what was said | env, store, shared, browser tools | ipc, `agents` |

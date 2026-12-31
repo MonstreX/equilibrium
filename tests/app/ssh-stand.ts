@@ -217,7 +217,8 @@ export class SshStand {
   /** Without the key only what `ssh` finds by itself is offered to the server, and that is nothing here. */
   writeConfig(key: string | null = this.key): void {
     const lines = [
-      `Host ${SshStand.NAME}`,
+      // The second one is another name for the same server.
+      `Host ${SshStand.NAME} ${SshStand.NAME}-again`,
       "  HostName 127.0.0.1",
       `  Port ${this.line.port}`,
       `  User ${this.user}`,

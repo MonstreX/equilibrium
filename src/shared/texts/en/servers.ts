@@ -20,6 +20,10 @@ export const servers = {
       coreSilent: `The ${APP_NAME} background process on ${name} is not responding.`,
       coreStays: `The ${APP_NAME} background process on ${name} does not end.`,
     }),
+    same: (name: string) =>
+      `This is the same server as “${name}”. Work with that one, or change its address instead of adding it twice.`,
+    endsWithLogin:
+      "This server ends everything you have started as soon as the connection ends, also the agents. To let them go on, run this command there once and connect again: loginctl enable-linger",
     notStopped: (names: string) => `Could not reach these servers, the agents there may still be working: ${names}`,
     notInstalled: (reason: string) => `${APP_NAME} could not be set up on the server. ${reason}`.trim(),
     noLinux: (said: string) =>
@@ -87,7 +91,14 @@ export const servers = {
     removeTitle: (name: string) => `Remove the server “${name}”?`,
     removeText: (count: number) =>
       `Its projects leave the list: ${count}. On the server nothing is deleted, and running work goes on. Add the server again to get them back.`,
+    endThere: "End everything there and remove",
+    busy: "Agents or programs are at work in it. This version takes its place as soon as they have finished. If you end them now, tabs and conversations stay.",
+    endNow: "End them now",
     gone: "The server of the project is not connected.",
+    connection: "Connection to the server",
+    parted: (name: string) =>
+      `The connection to ${name} is broken and is being restored. Agents and programs there go on working.`,
+    connectNow: "Try now",
     goesOn: "Go on until they have finished",
     stops: "End with the app",
     none: "No servers yet.",
@@ -96,6 +107,7 @@ export const servers = {
       connecting: "Connecting…",
       installing: "Setting up the server…",
       online: "Connected",
+      busy: `Another version of ${APP_NAME} still works there`,
       waiting: "No connection, trying again…",
       taken: "Another window works with this server",
       failed: "Could not connect",

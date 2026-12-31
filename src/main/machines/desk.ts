@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import type { Events } from "@shared/api";
 import { isWindows, serverOf } from "@shared/env";
-import type { Machine as About, MachineQuestion, MachineState } from "@shared/machines";
+import type { Machine as About, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
 import { currentLanguage, t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { host } from "../env/host";
@@ -48,6 +48,9 @@ async function sumOf(file: string): Promise<string> {
   return hash.digest("hex").slice(0, 24);
 }
 
+/** After a cut the app comes back through these by itself. */
+const RESTORING = new Set<MachineStage>(["waiting", "connecting", "installing"]);
+
 const isSameWay = (a: About, b: About): boolean =>
   a.address === b.address && a.login === b.login && a.keyFile === b.keyFile;
 
@@ -56,6 +59,8 @@ export class MachinesDesk {
   private readonly machines = new Map<string, Machine>();
   /** Servers that are reached in another way since then, but not joined yet. A core may still run there. */
   private readonly changed = new Set<string>();
+  /** Servers whose core another one of the list has just taken, because both are the same. */
+  private readonly robbed = new Set<string>();
   private readonly questions: Questions;
   private readonly nodes: NodeFiles;
   private asked: MachineQuestion[] = [];
@@ -149,8 +154,35 @@ export class MachinesDesk {
         (this.machines.get(id) ?? this.add(about, tools)).connect();
       },
       disconnectMachine: (id) => this.machines.get(id)?.disconnect(),
+      stopMachine: async (id) => {
+        const machine = this.machines.get(id);
+        await machine?.quit(STOP_MS);
+        machine?.disconnect();
+      },
+      replaceCore: (id) => this.machines.get(id)?.replace(),
       answerMachine: (questionId, answer) => this.questions.answer(questionId, answer),
     };
+  }
+
+  /** This computer has slept, and its connections may be gone without a word. */
+  wake(): void {
+    for (const machine of this.machines.values()) machine.wake();
+  }
+
+  /** Two names for one server would take its core from each other, so the first one keeps it. */
+  private refuses(id: string, state: AppState): string | undefined {
+    const other = this.projects.sameAs(id, state);
+    if (other === undefined) return undefined;
+    this.robbed.add(other);
+    this.giveBack(other);
+    return t().machines.same(this.nameOf(other));
+  }
+
+  /** The first one hears a moment later that its core was taken. */
+  private giveBack(id: string): void {
+    const machine = this.machines.get(id);
+    if (machine?.stage === "online") return;
+    if (this.robbed.delete(id) && machine?.stage === "taken") setImmediate(() => machine.connect());
   }
 
   /**
@@ -198,9 +230,12 @@ export class MachinesDesk {
     const machine: Machine = new Machine(about, tools, {
       changed: (stage) => {
         if (!isCurrent()) return;
-        if (stage !== "online") this.projects.gone(id);
+        if (RESTORING.has(stage)) this.projects.part(id);
+        else if (stage !== "online") this.projects.gone(id);
         this.events.states(this.states());
+        this.giveBack(id);
       },
+      refuses: (state) => (isCurrent() ? this.refuses(id, state) : undefined),
       ready: (state) => isCurrent() && this.projects.ready(id, state),
       receive: (event, payload) => isCurrent() && this.projects.receive(id, event, payload),
       hangs: (problem) => this.events.hangs(problem, machine.about.name),

@@ -2,14 +2,20 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { FileContent, SaveResult } from "../../src/shared/api";
 import type { AppState, FileTab } from "../../src/shared/types";
 
-const { invoke } = vi.hoisted(() => {
+const { invoke, kept } = vi.hoisted(() => {
   const invoke = vi.fn();
+  const kept = new Map<string, string>();
   vi.stubGlobal("window", {
     ade: { invoke },
     matchMedia: () => ({ matches: true }),
+    localStorage: {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, text: string) => kept.set(key, text),
+      removeItem: (key: string) => kept.delete(key),
+    },
     ...{ setTimeout: () => 1, clearTimeout: () => undefined },
   });
-  return { invoke };
+  return { invoke, kept };
 });
 
 import {
@@ -100,6 +106,16 @@ it("stays while the server of the file is out of reach, and is sent when it is b
   forgetClosed(state([], { away: ["a"] }));
   forgetClosed(state([], { projects: [] }));
   expect(edit()).toBeUndefined();
+});
+
+it("comes back from an earlier window that could not send it", () => {
+  kept.set("unsent:file:left", JSON.stringify({ text: "typed", version: "1" }));
+  forgetClosed({ projects: [{ id: "p", env: "ssh:a" }], tabs: [{ ...tab, id: "left" }] } as unknown as AppState);
+  expect(useEdits.getState()).toMatchObject({
+    edits: { left: { text: "typed", version: "1" } },
+    open: { left: true },
+  });
+  expect(invoke).not.toHaveBeenCalledWith("readDraft", "left");
 });
 
 it("stays also if nothing was told between the start of the page and the cut", () => {

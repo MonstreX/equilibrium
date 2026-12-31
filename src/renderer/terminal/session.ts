@@ -14,6 +14,7 @@ import { Terminal } from "@xterm/xterm";
 import { openWeb } from "../browser/links";
 import { onLinux } from "../host";
 import { type TerminalAction, terminalAction } from "../keys";
+import { isAway } from "../machines";
 import { isPicture, readPicture } from "../pictures";
 import { ask, bridge, copyText, send, settingsNow, showError, useView } from "../state";
 import { fontStack, terminalTheme } from "../theme";
@@ -84,13 +85,17 @@ export class TerminalSession {
   private givesPaste = false;
   /** Enter in the input field waits for a paste. */
   private entered = false;
+  /** The server is out of reach, so keys have nowhere to go. */
+  private isClosed = false;
+  /** What stood in the input field when the output was read anew. */
+  private kept = "";
   private readonly prompt: Prompt;
   private readonly blocks: Blocks;
   private readonly placing: Placing;
 
   constructor(
     private readonly tabId: string,
-    projectId: string,
+    private readonly projectId: string,
     private readonly shell: string,
     private readonly host: HTMLElement,
     look: { settings: Settings; theme: Theme },
@@ -193,9 +198,23 @@ export class TerminalSession {
   /** The element of the input field; its height moves the output. */
   readonly setField = (field: HTMLElement | null): void => this.placing.setField(field);
 
+  /**
+   * The connection to the server is cut, or it is back. Its core has forgotten this window then and tells the whole
+   * output once more.
+   */
+  part(isAway: boolean): void {
+    if (isAway === this.isClosed) return;
+    this.isClosed = isAway;
+    if (isAway) return;
+    this.shown = null;
+    // What is typed from now on waits for the new output.
+    this.turns.add(() => this.attach(true));
+  }
+
   /** The field has come; it takes the keys from the terminal, but not from the name of a tab. Returns its text. */
   fieldShown(): string {
-    const text = this.prompt.shown();
+    const text = this.kept + this.prompt.shown();
+    this.kept = "";
     if (!this.prompt.isOpen) return "";
     const { activeElement } = document;
     const free = !activeElement || activeElement === document.body || activeElement === this.terminal.textarea;
@@ -205,6 +224,7 @@ export class TerminalSession {
 
   /** Enter in the input field. A paste that is still on its way into the field comes first. */
   submit(text: () => string): void {
+    if (this.isClosed) return;
     if (!this.turns.isBusy) {
       this.prompt.submit(text());
       return;
@@ -219,6 +239,7 @@ export class TerminalSession {
   }
 
   press(key: "cancel" | "clear" | "leave"): void {
+    if (this.isClosed) return;
     send("termPress", this.tabId, key);
   }
 
@@ -232,6 +253,7 @@ export class TerminalSession {
 
   /** `text`: what the browser has told of the clipboard together with the key. */
   pasteClipboard(text?: string): void {
+    if (this.isClosed) return;
     this.turns.add(async () => {
       await this.paste(text);
       // The field has taken the focus with the text.
@@ -276,24 +298,39 @@ export class TerminalSession {
     this.givesPaste = false;
   }
 
-  private async attach(): Promise<void> {
+  private async attach(isAgain = false): Promise<void> {
     const { cols, rows } = this.terminal;
     try {
       const reply = await bridge.invoke("termAttach", this.tabId, { cols, rows });
+      if (isAgain) this.beginAnew();
       this.replaying = reply.replay;
-      this.terminal.write(reply.data, () => {
-        this.replaying = false;
-        this.prompt.replayed();
-      });
+      const isWritten = new Promise<void>((done) =>
+        this.terminal.write(reply.data, () => {
+          this.replaying = false;
+          this.prompt.replayed();
+          done();
+        }),
+      );
       this.shown = reply.end;
       for (const { data, start } of this.early) this.write(data, start);
       this.early = [];
       this.listener.running(reply.running);
       // The size may have changed while the shell was starting.
       send("termResize", this.tabId, this.terminal.cols, this.terminal.rows);
+      await isWritten;
     } catch (error) {
-      showError(error);
+      // It is attached when the connection is back.
+      if (!isAway(this.projectId)) showError(error);
     }
+  }
+
+  private beginAnew(): void {
+    if (this.prompt.isOpen) this.kept = this.listener.text();
+    this.terminal.reset();
+    this.unreported = 0;
+    this.noShell();
+    this.prompt.replays();
+    this.placing.reset();
   }
 
   private write(data: string, start: number): void {
@@ -352,7 +389,8 @@ export class TerminalSession {
 
   private connectInput(): void {
     this.terminal.onData((data) => {
-      if (this.replaying) return;
+      // While old output is written, the terminal also answers questions of programs that have long ended.
+      if (this.isClosed || (this.replaying && (!this.turns.isBusy || data.includes("\u001b")))) return;
       if (isReport(data)) send("termWrite", this.tabId, data);
       else if (this.turns.isBusy && !this.givesPaste) this.turns.add(() => this.typed(data));
       else this.typed(data);

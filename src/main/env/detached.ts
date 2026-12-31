@@ -27,11 +27,20 @@ function openLog(file: string): number | null {
   }
 }
 
-/** Starts a script of the app as a program of its own that goes on when the app has ended, also by a failure. */
-export function spawnDetached(script: string, args: string[], logFile: string): ChildProcess {
+/**
+ * Starts a script of the app as a program of its own that goes on when the app has ended, also by a failure. `before`: a
+ * program that becomes this one, see `afterLogin`.
+ */
+export function spawnDetached(
+  script: string,
+  args: string[],
+  logFile: string,
+  before: readonly string[] = [],
+): ChildProcess {
   const log = openLog(logFile);
+  const [program = process.execPath, ...rest] = [...before, process.execPath, script, ...args];
   try {
-    const child = spawn(process.execPath, [script, ...args], {
+    const child = spawn(program, rest, {
       cwd: homedir(),
       detached: true,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },

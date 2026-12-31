@@ -9,8 +9,10 @@ import { knownLanguage, setLanguage, t } from "@shared/texts";
 import { translateNames } from "@shared/texts/names";
 import type { AppState, Settings } from "@shared/types";
 import { patiently } from "./patiently";
+import { STATE_FORMAT } from "./state-format";
 
 const EMPTY: AppState = {
+  format: STATE_FORMAT,
   open: false,
   projects: [],
   groups: [],
@@ -76,6 +78,7 @@ function parseState(text: string): AppState | "broken" {
     return {
       ...structuredClone(EMPTY),
       ...saved,
+      format: STATE_FORMAT,
       // The login has ended with the app.
       tabs: saved.tabs.filter(({ projectId }) => projectId !== NO_PROJECT),
       settings: { ...DEFAULT_SETTINGS, ...settings, language, arrangement },

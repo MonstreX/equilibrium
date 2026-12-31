@@ -28,7 +28,8 @@ const OF_SSH: Rule[] = [
 ];
 
 const OF_SETUP: Rule[] = [
-  [/No space left on device|Disk quota exceeded/i, ({ noRoom }) => noRoom],
+  // `tar` says the second one when it could write a part of a file.
+  [/No space left on device|Wrote only \d+ of \d+ bytes|Disk quota exceeded/i, ({ noRoom }) => noRoom],
   [/Read-only file system|(?:mkdir|mktemp|tar|cannot create).*Permission denied/i, ({ noRight }) => noRight],
 ];
 

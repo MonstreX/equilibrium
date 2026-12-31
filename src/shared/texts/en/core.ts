@@ -46,7 +46,7 @@ export const core = {
     failed: `${APP_NAME} crashed and has been started again. Terminals and agents kept working all the time.`,
     windowAgain: "The window crashed and has been opened again. Terminals and agents kept working.",
     lastRunFailed:
-      "The last run ended with a crash. Projects and tabs are restored; agent sessions continue when you open their tabs.",
+      "The last run ended with a crash or together with the computer. Projects and tabs are restored; agent sessions continue when you open their tabs.",
     coreSilent: `The ${APP_NAME} background process is not responding.`,
     coreStays: `The ${APP_NAME} background process does not end.`,
     coreHangs:
@@ -73,6 +73,7 @@ export const core = {
       `The previous ${APP_NAME} background process ended with an error, the latest changes may not have been saved. ${reason}`,
     notEnded: (pid: number | undefined, reason: string) =>
       `Could not end the ${APP_NAME} background process, the number of the process is ${pid}. ${reason}`,
+    newer: `A newer version of ${APP_NAME} has worked here, and this one could spoil its data. Update the app on this computer.`,
     another: `Another ${APP_NAME} background process already works with this folder.`,
     notStarted: (reason: string, log: string) =>
       `The ${APP_NAME} background process did not start: ${reason}. Details: ${log}`,

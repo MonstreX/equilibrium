@@ -62,10 +62,10 @@ function addTabs(state: Shared, machineId: string, told: Told, taken: Set<string
 
 /**
  * The state for the page: that of the own core, which has every project in its list, with the tabs and accounts of the
- * servers that are connected, and the names of the others that have projects. What a server says of a project, a tab or an account that
+ * servers that are known, and the names of the others that have projects. `parted`: known only as they were. What a server says of a project, a tab or an account that
  * is not its own is left out.
  */
-export function joined(own: AppState, machines: ReadonlyMap<string, Told>): AppState {
+export function joined(own: AppState, machines: ReadonlyMap<string, Told>, parted: ReadonlySet<string>): AppState {
   const away = new Set(own.projects.flatMap(({ env }) => serverOf(env) ?? []).filter((id) => !machines.has(id)));
   if (machines.size === 0 && away.size === 0) return own;
   const state: Shared = {
@@ -84,7 +84,7 @@ export function joined(own: AppState, machines: ReadonlyMap<string, Told>): AppS
     addTabs(state, machineId, told, taken, projects);
     addAccounts(state, machineId, told, taken);
   }
-  return { ...own, ...state, away: [...away] };
+  return { ...own, ...state, away: [...away], parted: [...parted] };
 }
 
 /** The server of a project, if it is on one. */
