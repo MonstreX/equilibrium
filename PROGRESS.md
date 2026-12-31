@@ -9,9 +9,9 @@ Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers.
 (ADR-0015). The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
 Of projects on a server there are the connection (R1, R2, R10), terminals, files and git. Chats, accounts, conversations and the browser are not offered there yet, and an agent started by hand in a
-terminal works like any other program. The login by password is only tested with a stand-in for `ssh`. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
+terminal works like any other program. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
-(`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`).
+(`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

@@ -7,7 +7,7 @@ import { type Stage, startStage, until } from "./harness";
 import { onServer, SshStand } from "./ssh-stand";
 
 /** Node.js for the server, loaded once for all runs. Without it the app loads it as for a user. */
-const NODES = join(import.meta.dirname, "../../test-results/machines");
+export const NODES = join(import.meta.dirname, "../../test-results/machines");
 /** With the installation, on a busy computer. */
 export const CONNECT_MS = 60_000;
 
