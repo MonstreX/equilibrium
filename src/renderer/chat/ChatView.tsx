@@ -1,4 +1,3 @@
-import { isServer } from "@shared/env";
 import { t } from "@shared/texts";
 import type { ChatInfo, ChatTab, Project } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -29,8 +28,6 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
   const list = useRef<HTMLDivElement>(null);
   const [search, closeSearch] = useSearchKey();
   useEffect(() => loadChat(tab.id), [tab.id]);
-  // The conversations of a server cannot be looked for yet (ADR-0015).
-  const hasPast = !isServer(project.env);
   if (!chat && failed) {
     return (
       <div className="chat__failed" role="alert">
@@ -41,11 +38,9 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
           <button type="button" className="button" onClick={() => loadChat(tab.id)}>
             {t().chat.tryAgain}
           </button>
-          {hasPast && (
-            <button type="button" className="button" onClick={() => showConversations(tab)}>
-              {t().chat.chooseOther}
-            </button>
-          )}
+          <button type="button" className="button" onClick={() => showConversations(tab)}>
+            {t().chat.chooseOther}
+          </button>
         </div>
       </div>
     );
@@ -70,11 +65,9 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
           empty={
             <>
               <p>{t().chat.empty(project.path)}</p>
-              {hasPast && (
-                <button type="button" className="button" onClick={() => showConversations(tab)}>
-                  {t().chat.continuePast}
-                </button>
-              )}
+              <button type="button" className="button" onClick={() => showConversations(tab)}>
+                {t().chat.continuePast}
+              </button>
             </>
           }
         />

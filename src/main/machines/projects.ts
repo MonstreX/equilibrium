@@ -1,16 +1,17 @@
 import { agentOf, NO_PROJECT } from "@shared/accounts";
-import type { Api, Events } from "@shared/api";
+import type { Api, Events, HandOverTo, PastConversation } from "@shared/api";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
 import { serverOf } from "@shared/env";
 import { t } from "@shared/texts";
-import type { Account, AppState, EnvId, Project, Settings, ShellInfo, TabState } from "@shared/types";
+import type { AppState, EnvId, Project, Settings, ShellInfo, TabState } from "@shared/types";
+import { z } from "zod";
 import type { Reply } from "../ipc/dispatch";
 import { search } from "./agents";
-import { ANSWERS } from "./answers";
+import { ANSWERS, namedHere } from "./answers";
 import { joined, machineOfAccount, machineOfProject, machineOfTab } from "./joined";
-import { accountHere, argsThere, envHere, projectHere, shellInfoHere, terminalHere } from "./names";
+import { argsThere, envHere, projectHere, shellInfoHere } from "./names";
 import { isToldEvent, readProject, readShells, readTold, type Told, toldEvents, toldProblem, toldStates } from "./told";
-import { type CoreMethod, NEVER_ON_SERVER, SHOWING, type ThereMethod, WAYS, worksThere } from "./ways";
+import { type CoreMethod, ENDING, NEVER_ON_SERVER, SHOWING, type ThereMethod, WAYS, worksThere } from "./ways";
 
 /** The settings that every core needs. Those of this computer mean nothing on another one. */
 function sharedSettings(settings: Settings): Partial<Settings> {
@@ -50,6 +51,8 @@ export class MachineProjects {
   private readonly tabStates = new Map<string, TabState>();
   /** Tabs with an agent that was at work when the connection was cut: the user has not heard how that has ended. */
   private readonly unheard = new Set<string>();
+  /** What goes on there with a conversation, by the name the page has for it: a look, or the writing of a file. */
+  private readonly begun = new Map<string, string>();
   private state: AppState | undefined;
   private settings = "";
 
@@ -140,10 +143,34 @@ export class MachineProjects {
   async call(method: string, args: unknown[]): Promise<Reply> {
     // The own core says that there is no such call.
     if (!isCore(method)) return this.ways.own(method, args);
-    if (method === "refreshLimits") return this.refreshLimits(args as Parameters<Api["refreshLimits"]>);
-    if (method === "discoverAccounts") return this.discoverAccounts();
+    const ofAll = this.callAll(method, args);
+    if (ofAll) return ofAll;
+    if (method === "handOver" && this.isBetweenComputers(args)) return failed(t().machines.notBetween);
     const machineId = this.ownerOf(method, args);
-    if (machineId === undefined) return this.callOwn(method, args);
+    this.remember(method, args, machineId);
+    return machineId === undefined ? this.callOwn(method, args) : this.callThere(machineId, method, args);
+  }
+
+  /** A call in which every computer has its part. */
+  private callAll(method: CoreMethod, args: unknown[]): Promise<Reply> | undefined {
+    switch (method) {
+      case "refreshLimits":
+        return this.refreshLimits(args as Parameters<Api["refreshLimits"]>);
+      case "discoverAccounts":
+        return this.discoverAccounts();
+      case "textsSize":
+        return this.textsSize();
+      case "clearTexts":
+        return this.everywhere(method, args);
+      case "stopListing":
+        return args[0] === undefined ? this.everywhere(method, args) : undefined;
+      default:
+        return undefined;
+    }
+  }
+
+  private async callThere(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
+    if (ENDING.has(method) && !this.told.has(machineId)) return { ok: true, value: undefined };
     if (NEVER_ON_SERVER.has(method)) {
       return failed(method === "translatePaths" ? t().machines.noFiles : t().machines.notHere);
     }
@@ -174,15 +201,33 @@ export class MachineProjects {
       case "where":
       case "session":
         return byName(first as Named);
+      case "envAfter":
+        return typeof second === "string" ? (serverOf(second as EnvId) ?? undefined) : undefined;
       case "look":
-        return byName(second as Named);
+        return method === "lookInto" ? byName(second as Named) : this.begun.get(String(first));
       case "account":
         return this.owners.get(String(first));
       case "handOver":
-        return byName(first as Named) ?? byName(second as Named);
+        return method === "handOver" ? byName(first as Named) : this.begun.get(String(first));
       default:
         return undefined;
     }
+  }
+
+  /** The calls that go on with it have only its name. */
+  private remember(method: CoreMethod, [first]: unknown[], machineId: string | undefined): void {
+    if (method !== "lookInto" && method !== "lookAway" && method !== "handOver") return;
+    const name = method === "handOver" ? (first as PastConversation).sessionId : String(first);
+    if (machineId === undefined || method === "lookAway") this.begun.delete(name);
+    else this.begun.set(name, machineId);
+  }
+
+  /** The file with what was said is written beside the project, and an agent on another computer could not read it. */
+  private isBetweenComputers([past, to]: unknown[]): boolean {
+    const { state } = this;
+    if (!state) return false;
+    const from = serverOf((past as PastConversation).env) ?? undefined;
+    return from !== machineOfProject(state, (to as HandOverTo).projectId);
   }
 
   private ownerOfGone({ tabs }: AppState, tabId: unknown): string | undefined {
@@ -216,6 +261,25 @@ export class MachineProjects {
       }),
     );
     return replies.find(({ ok }) => !ok) ?? { ok: true, value: undefined };
+  }
+
+  /** This computer and the servers that are connected. */
+  private askAll(method: CoreMethod, args: unknown[]): Promise<[Reply, ...Reply[]]> {
+    const own = this.ways.own(method, args);
+    return Promise.all([own, ...[...this.told.keys()].map((id) => this.ways.there(id, method, args))]);
+  }
+
+  private async everywhere(method: CoreMethod, args: unknown[]): Promise<Reply> {
+    const [own, ...replies] = await this.askAll(method, args);
+    return replies.find(({ ok }) => !ok) ?? own;
+  }
+
+  private async textsSize(): Promise<Reply> {
+    const [own, ...replies] = await this.askAll("textsSize", []);
+    if (!own.ok) return own;
+    // One that does not answer says so elsewhere.
+    const sizes = replies.map((reply) => z.number().safeParse(reply.ok && reply.value).data ?? 0);
+    return { ok: true, value: sizes.reduce((sum, size) => sum + size, own.value as number) };
   }
 
   private async discoverAccounts(): Promise<Reply> {
@@ -275,7 +339,7 @@ export class MachineProjects {
     return { ok: true, value: projectHere(machineId, project) };
   }
 
-  /** Checked, and a terminal or an account has the names of this computer for the page. */
+  /** Checked, and with the names of this computer for the page. */
   private replyHere(
     machineId: string,
     method: keyof typeof ANSWERS,
@@ -284,10 +348,9 @@ export class MachineProjects {
   ): Reply {
     const read = ANSWERS[method].safeParse(reply.value);
     if (!read.success || !this.isItsOwn(machineId, args, read.data)) return failed(t().machines.notUnderstood);
-    const value = read.data;
-    if (method === "addAccount") return { ok: true, value: accountHere(machineId, value as Account) };
-    const isTerminal = typeof value === "object" && value !== null && "kind" in value && value.kind === "terminal";
-    return { ok: true, value: isTerminal ? terminalHere(machineId, value) : value };
+    const owns = (projectId: string) =>
+      this.state !== undefined && machineOfProject(this.state, projectId) === machineId;
+    return { ok: true, value: namedHere(method, read.data, { machineId, owns }) };
   }
 
   /** The page does what the user wants in the tab it is told of, so a server may name none but its own. */

@@ -4,7 +4,6 @@ import { t } from "@shared/texts";
 import type { Account, Project, ProviderId, Tab } from "@shared/types";
 import { openUnder, startAccount, switchAccount, switchChat } from "./accounts";
 import { draftOf, isUnused, returnToDraft, saveDrafts } from "./chat/store";
-import { isOnServer } from "./machines";
 import { bridge, useView } from "./state";
 
 export type PastChat = Omit<OpenChat, "insteadOf"> & { provider: ProviderId };
@@ -38,7 +37,6 @@ export async function openOwn(projectId: string, provider: ProviderId): Promise<
   const isTalk = (tab: Tab) => agentOf(tab) === provider && (tab.kind !== "chat" || tab.sessionId !== undefined);
   const [tab, ...more] = app?.tabs.filter((one) => one.projectId === projectId && isTalk(one)) ?? [];
   if (tab && more.length === 0) await showOpenTab(tab);
-  else if (isOnServer(projectId)) throw new Error(t().machines.notThere);
   else useView.setState({ session: { page: "continue", projectId, provider } });
 }
 

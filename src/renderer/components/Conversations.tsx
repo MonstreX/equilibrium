@@ -1,5 +1,4 @@
 import type { SavedSession } from "@shared/api";
-import { ownProjects } from "@shared/machines";
 import type { SessionView } from "@shared/session-choice";
 import { LONGEST_QUERY } from "@shared/sessions";
 import { t } from "@shared/texts";
@@ -41,7 +40,7 @@ function Filters({ app, wanted, onChange }: FiltersProps) {
         onChange={(event) => onChange({ ...wanted, projectId: event.target.value || undefined })}
       >
         <option value="">{t().past.allProjects}</option>
-        {ownProjects(app.projects).map(({ id, name }) => (
+        {app.projects.map(({ id, name }) => (
           <option key={id} value={id}>
             {name}
           </option>
@@ -274,7 +273,7 @@ function Viewed({ app, shown, looked, onLook, actionFor, onGoOn }: ViewedProps) 
         onLook(undefined);
         onGoOn(one);
       }}
-      onHandOver={canHandOver(app) ? handOver : undefined}
+      onHandOver={canHandOver(app, one.env) ? handOver : undefined}
       onClose={() => onLook(undefined)}
       onDone={closeSession}
     />

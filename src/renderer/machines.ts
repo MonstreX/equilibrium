@@ -1,3 +1,4 @@
+import type { SystemInfo } from "@shared/api";
 import { serverOf } from "@shared/env";
 import type { Machine, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
 import { t } from "@shared/texts";
@@ -31,23 +32,28 @@ export function usePlace(machineId: string): { name: string; stage: MachineStage
   return { name, stage, problem };
 }
 
+const isOnline = (states: MachineState[], server: string): boolean =>
+  states.some(({ id, stage }) => id === server && stage === "online");
+
 /** Those whose folders can be looked at now. */
 export function useOnlineServers(): Machine[] {
   const { machines } = useSettings();
   const states = useMachines((view) => view.states);
-  return machines.filter(({ id }) => states.some((one) => one.id === id && one.stage === "online"));
+  return machines.filter(({ id }) => isOnline(states, id));
+}
+
+/** All servers, as systems in which conversations may be kept. */
+export function useServerSystems(): SystemInfo[] {
+  const { machines } = useSettings();
+  const states = useMachines((view) => view.states);
+  return machines.map(({ id }) => ({ env: envOfServer(id), isRunning: isOnline(states, id) }));
 }
 
 /** The server of the project, if it is on one that is not connected: then nothing in it can be reached. */
 export function useGoneServer(project: Pick<Project, "env"> | undefined): string | undefined {
   const server = (project && serverOf(project.env)) ?? undefined;
-  const isOnline = useMachines(({ states }) => states.some(({ id, stage }) => id === server && stage === "online"));
-  return isOnline ? undefined : server;
-}
-
-export function isOnServer(projectId: string): boolean {
-  const { projects = [] } = useView.getState().app ?? {};
-  return projects.some(({ id, env }) => id === projectId && serverOf(env) !== null);
+  const isThere = useMachines(({ states }) => server !== undefined && isOnline(states, server));
+  return isThere ? undefined : server;
 }
 
 /** The tabs of the project have gone with the connection and come back with it. */
@@ -61,8 +67,11 @@ export function isAway(projectId: string): boolean {
 export const inReach = ({ projects, away = [] }: Pick<AppState, "projects" | "away">): Project[] =>
   projects.filter(({ inactive, env }) => !inactive && !away.includes(serverOf(env) ?? ""));
 
-const stageOf = (machineId: string): MachineStage =>
-  useMachines.getState().states.find(({ id }) => id === machineId)?.stage ?? "off";
+const stateOf = (machineId: string): MachineState =>
+  useMachines.getState().states.find(({ id }) => id === machineId) ?? { id: machineId, stage: "off" };
+
+/** Why it could not be connected, if anybody knows. */
+export const problemOf = (machineId: string): string | undefined => stateOf(machineId).problem;
 
 /** Connects and waits until it is known whether it has worked. */
 export async function connectServer(id: string): Promise<boolean> {
@@ -70,7 +79,7 @@ export async function connectServer(id: string): Promise<boolean> {
   return new Promise((resolve) => {
     let stop: () => void = () => undefined;
     const look = () => {
-      const stage = stageOf(id);
+      const { stage } = stateOf(id);
       const isKnown = stage === "online" || isResting(stage);
       if (!isKnown) return false;
       stop();

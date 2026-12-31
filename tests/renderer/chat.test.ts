@@ -55,8 +55,6 @@ describe("/resume", () => {
     expect(names([{ name: "clear" }, { name: "resume" }])).toEqual([...["resume", "status", "usage", "btw"], "clear"]);
     // This agent answers nothing beside the conversation.
     expect(withOwn([], "opencode").map(({ name }) => name)).toEqual(["resume", "status", "usage"]);
-    // The conversations of a server cannot be looked for yet.
-    expect(withOwn([], "opencode", false).map(({ name }) => name)).toEqual(["status", "usage"]);
   });
 });
 

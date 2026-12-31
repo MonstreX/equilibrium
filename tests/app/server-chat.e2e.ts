@@ -182,8 +182,7 @@ echo 'PATH="$PATH:${stand.home}/late"' > .bashrc; echo '. "$HOME/.bashrc"' >> .p
     await page.waitForTimeout(5000);
     const list = await stage.chooser();
     await list.getByRole("group", { name: "Helper" }).locator(".chooser__worker > .menu__item").first().click();
-    // The conversations of a server cannot be looked for yet.
-    expect(await list.getByRole("button", { name: /^Open a conversation of/ }).count()).toBe(0);
+    expect(await list.getByRole("button", { name: /^Open a conversation of/ }).count()).toBe(1);
     await list.getByRole("button", { name: "Switch", exact: true }).click();
     await list.waitFor({ state: "detached" });
     await until("the other agent", async () => (await active()).provider === HELPER);

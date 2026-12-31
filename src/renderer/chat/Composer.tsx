@@ -14,7 +14,6 @@ import {
 import { TabUsage } from "../components/UsageView";
 import { draggedFiles } from "../files/drag";
 import { sendsMessage } from "../keys";
-import { isOnServer } from "../machines";
 import { isPicture, readPicture } from "../pictures";
 import { bridge, send, settingsNow, showError } from "../state";
 import { askAside } from "./aside";
@@ -74,13 +73,11 @@ function useChoices(token: Token | null, { projectId, provider }: ChatTab, comma
     const choices = found.files.map((path) => ({ value: mention(path), name: path }));
     return { choices, old: found.query !== token.query };
   }
-  const choices = pickCommands(withOwn(commands, provider, !isOnServer(projectId)), token.query).map(
-    ({ name, description }) => ({
-      value: `/${name}`,
-      name: `/${name}`,
-      description,
-    }),
-  );
+  const choices = pickCommands(withOwn(commands, provider), token.query).map(({ name, description }) => ({
+    value: `/${name}`,
+    name: `/${name}`,
+    description,
+  }));
   return { choices, old: false };
 }
 

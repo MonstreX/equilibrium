@@ -1,3 +1,4 @@
+import { isServer } from "@shared/env";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { envName } from "../accounts";
@@ -21,6 +22,7 @@ function System({ found, listing, env }: Props & { env: EnvId }) {
   const at = dataTime(found, env);
   const problems = parts.flatMap(({ problem }) => problem ?? []).join("\n");
   const isShown = state !== "skipped";
+  const isFar = isServer(env);
   return (
     <span className="system">
       <label className="form__check">
@@ -29,11 +31,15 @@ function System({ found, listing, env }: Props & { env: EnvId }) {
       </label>
       {isShown && (count > 0 || state === "done") && <span className="system__count">{count}</span>}
       <span className={`system__state system__state--${state}`} title={problems || undefined}>
-        {words.states[state]}
+        {isFar && state === "stopped" ? words.notConnected : words.states[state]}
         {isShown && at !== undefined && ` · ${words.asOf(resetTime(at, now))}`}
       </span>
       {state === "stopped" && (
-        <IconButton icon="play" label={words.startSystem(envName(env))} onClick={() => listing?.start(env)} />
+        <IconButton
+          icon="play"
+          label={(isFar ? words.connectServer : words.startSystem)(envName(env))}
+          onClick={() => listing?.start(env)}
+        />
       )}
     </span>
   );
@@ -49,13 +55,19 @@ function TextNote({ found }: Pick<Props, "found">) {
   return <span className="system__state">{(state === "paused" ? paused : reading)(Math.max(0, percent))}</span>;
 }
 
-/** The systems with their states, but not for one project, and the control over the search. */
+/** For one project only what is missing there: its server. */
+const isMissing = (found: Found, env: EnvId) => isServer(env) && systemState(found, env) === "stopped";
+
+/** The systems with their states, and the control over the search. */
 export function ConversationSystems({ found, listing, isProject }: Props & { isProject: boolean }) {
   const words = t().past;
   const state = searchState(found);
+  const systems = found.systems.filter(({ env }) => !isProject || isMissing(found, env));
   return (
     <fieldset className="systems" aria-label={words.systems}>
-      {!isProject && found.systems.map(({ env }) => <System key={env} {...{ found, listing, env }} />)}
+      {systems.map(({ env }) => (
+        <System key={env} {...{ found, listing, env }} />
+      ))}
       <TextNote found={found} />
       <span className="systems__buttons">
         {state === "reading" ? (

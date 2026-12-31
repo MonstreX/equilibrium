@@ -1,7 +1,9 @@
 import type { SessionRef, TextMatch, TextProgress } from "@shared/api";
+import { isServer } from "@shared/env";
 import { patternOf } from "@shared/sessions";
 import type { EnvId, Project, ProviderId } from "@shared/types";
 import { useEffect, useState } from "react";
+import { envOfServer, useOnlineServers } from "./machines";
 import { bridge, settingsNow, showError, useSettings } from "./state";
 
 /** How much of what was said can be searched already. */
@@ -135,21 +137,40 @@ const WAIT_MS = 150;
 
 const keyOf = ({ env, provider, sessionId, place }: SessionRef) => `${env} ${provider} ${sessionId} ${place}`;
 
+/** What this computer or one of the servers has found last. */
+interface Matches {
+  query: string;
+  of: Map<string, TextMatch>;
+}
+/** The server a conversation is on; those of this computer have one index. */
+const indexOf = (env: EnvId | undefined): string => (env && isServer(env) ? env : "");
+
 /** Finds the conversations in which the words were said, again after every `turn` of the reading. */
 export function useTextMatches(query: string, turn: number): (session: SessionRef) => TextMatch | undefined {
   const { searchTexts } = useSettings();
-  const [found, setFound] = useState({ query: "", matches: new Map<string, TextMatch>() });
+  const [found, setFound] = useState<Record<string, Matches>>({});
+  const servers = useOnlineServers().map(({ id }) => envOfServer(id));
   const isAsked = searchTexts && query.split(/\s+/).some((word) => [...word].length >= SHORTEST);
   // One value for both: the effect begins again with every turn, though it does not use its number.
-  const asked = isAsked ? JSON.stringify({ query, turn }) : "";
+  const asked = isAsked ? JSON.stringify({ query, turn, servers }) : "";
   useEffect(() => {
     if (!asked) return;
-    const { query } = JSON.parse(asked) as { query: string };
+    const { query, servers } = JSON.parse(asked) as { query: string; servers: EnvId[] };
     let isCurrent = true;
     const timer = window.setTimeout(() => {
-      bridge.invoke("findTexts", query).then((matches) => {
-        if (isCurrent) setFound({ query, matches: new Map(matches.map((one) => [keyOf(one), one])) });
-      }, showError);
+      const take = (server: EnvId | undefined, matches: TextMatch[]) => {
+        if (!isCurrent) return;
+        const of = new Map(matches.map((one) => [keyOf(one), one]));
+        setFound((before) => ({ ...before, [indexOf(server)]: { query, of } }));
+      };
+      bridge.invoke("findTexts", query).then((matches) => take(undefined, matches), showError);
+      // Nobody waits for the slowest. One that fails has lost its connection, and its line in the list says so.
+      for (const server of servers) {
+        bridge.invoke("findTexts", query, server).then(
+          (matches) => take(server, matches),
+          () => undefined,
+        );
+      }
     }, WAIT_MS);
     return () => {
       isCurrent = false;
@@ -157,8 +178,11 @@ export function useTextMatches(query: string, turn: number): (session: SessionRe
     };
   }, [asked]);
   // Until the answer is there, that to the word before its last letter stays, or the list would flicker.
-  const isNear = query.startsWith(found.query) || found.query.startsWith(query);
-  return (session) => (isAsked && isNear ? found.matches.get(keyOf(session)) : undefined);
+  return (session) => {
+    const matches = found[indexOf(session.env)];
+    const isNear = matches && (query.startsWith(matches.query) || matches.query.startsWith(query));
+    return isAsked && isNear ? matches.of.get(keyOf(session)) : undefined;
+  };
 }
 
 /** The text in pieces: those that are one of the words, whatever their case, and those between them. */

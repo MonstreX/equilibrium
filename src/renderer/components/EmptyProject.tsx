@@ -62,7 +62,7 @@ const CommandsLabel = () => (
 /** A project without tabs offers what the menu "+" has, and its last conversations. */
 export function EmptyProject({ app, project }: Props) {
   const { id, commands, env } = project;
-  // The browser and past conversations do not work on a server yet (ADR-0015).
+  // The browser does not work on a server yet (ADR-0015).
   const isAway = isServer(env);
   const { session, terminal, openFile } = t().newTab;
   const entries: { icon: IconName; text: string; onClick(): void }[] = [
@@ -94,7 +94,7 @@ export function EmptyProject({ app, project }: Props) {
           </Menu>
         )}
       </div>
-      {!isAway && <LastSessions app={app} project={project} />}
+      <LastSessions app={app} project={project} />
     </div>
   );
 }

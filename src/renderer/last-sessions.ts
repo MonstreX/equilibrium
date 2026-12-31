@@ -1,4 +1,5 @@
 import type { SavedSession } from "@shared/api";
+import { isServer } from "@shared/env";
 import type { AppState, Project, ProviderId } from "@shared/types";
 import { useEffect, useState } from "react";
 import { folded } from "./chains";
@@ -23,10 +24,11 @@ export function useLastSessions(app: AppState, { id, env }: Project): SavedSessi
       const all = [...lists.values()].flat();
       setFound(all.sort((a, b) => b.updatedAt - a.updatedAt));
     };
-    // These are only an offer, so a failure needs no message: the window "Session" tells what is wrong.
-    const failed = (error: Error) => isClosing() || console.error(error.message);
-    const kept = bridge.invoke("keptSessions").then((all) => {
-      for (const { provider, sessions } of all.filter((one) => one.env === env)) {
+    // These are only an offer, so a failure needs no message: the window "Session" tells what is wrong. A connection to a
+    // server may be cut at any time.
+    const failed = (error: Error) => isClosing() || isServer(env) || console.error(error.message);
+    const kept = bridge.invoke("keptSessions", env).then((all) => {
+      for (const { provider, sessions } of all) {
         if (!providers.includes(provider) || lists.has(provider)) continue;
         const own = sessions.filter(({ projectId }) => projectId === id);
         lists.set(provider, own);

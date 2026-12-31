@@ -39,6 +39,14 @@ describe("the names of a server", () => {
       { name: "ssh:a", commands },
     ]);
     expect(argsThere("a", "termWrite", ["t", "ssh:a"])).toEqual(["t", "ssh:a"]);
+    // The words the user looks for, and the name of a conversation.
+    expect(argsThere("a", "findTexts", ["ssh:a", SERVER])).toEqual(["ssh:a", "linux"]);
+    const ref = { env: SERVER, provider: "claude", sessionId: "ssh:a" };
+    expect(argsThere("a", "renameSession", [ref, "ssh:a"])).toEqual([{ ...ref, env: "linux" }, "ssh:a"]);
+    expect(argsThere("a", "deleteSession", [ref, [ref]])).toEqual([
+      { ...ref, env: "linux" },
+      [{ ...ref, env: "linux" }],
+    ]);
   });
 });
 

@@ -267,12 +267,12 @@ export interface Api {
   chatAsideStop(tabId: string): void;
   chatToTerminal(tabId: string): Tab;
   terminalToChat(tabId: string): Tab;
-  /** Windows and the systems of WSL, without those the user has hidden. */
+  /** Windows and the systems of WSL, without those the user has hidden. The page knows the servers. */
   listSystems(): SystemInfo[];
   /** Whether the conversations of this system are looked for the next time. */
   skipSystem(env: EnvId, isSkipped: boolean): void;
-  /** What has been found before. No system is started for it. */
-  keptSessions(): KeptSessions[];
+  /** What has been found before, in one system or in all of this computer. No system is started for it. */
+  keptSessions(env?: EnvId): KeptSessions[];
   /**
    * Saved conversations of a project, or all of an environment. A system that is not running is started only with
    * `mayStart`.
@@ -285,8 +285,11 @@ export interface Api {
    * asked again until nothing is left; `stopListing` ends it early. `isAnew` also tries files that could not be read before.
    */
   readTexts(where: { projectId: string } | { env: EnvId }, provider: ProviderId, isAnew?: boolean): TextProgress;
-  /** The conversations in which one message has all of these words, or parts of words; up to `LONGEST_QUERY` letters. */
-  findTexts(query: string): TextMatch[];
+  /**
+   * The conversations in which one message has all of these words, or parts of words; up to `LONGEST_QUERY` letters. Those
+   * of a server, or without it of this computer.
+   */
+  findTexts(query: string, server?: EnvId): TextMatch[];
   /** Bytes the index takes on the disk. */
   textsSize(): number;
   clearTexts(): void;

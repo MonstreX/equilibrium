@@ -21,7 +21,16 @@ function tabsOf(machineId: string, told: Told, projects: ReadonlySet<string>, ta
 }
 
 /** What the servers bring into the state of this computer. */
-type Shared = Pick<AppState, "tabs" | "activeTabs" | "newPlaces" | "accounts" | "limits" | "agentChoices">;
+type Shared = Pick<
+  AppState,
+  "tabs" | "activeTabs" | "newPlaces" | "accounts" | "limits" | "agentChoices" | "pastUses" | "chains"
+>;
+
+/** A server has nothing to say of a conversation this computer knows. */
+function withMore<T extends { sessionId: string }>(known: T[], more: T[]): T[] {
+  const ids = new Set(known.map(({ sessionId }) => sessionId));
+  return [...known, ...more.filter(({ sessionId }) => !ids.has(sessionId))];
+}
 
 function addAccounts(state: Shared, machineId: string, told: Told, taken: Set<string>): void {
   for (const account of told.accounts) {
@@ -34,6 +43,8 @@ function addAccounts(state: Shared, machineId: string, told: Told, taken: Set<st
   }
   // Of an agent that has never run here.
   state.agentChoices = { ...told.agentChoices, ...state.agentChoices };
+  state.pastUses = withMore(state.pastUses, told.pastUses);
+  state.chains = withMore(state.chains, told.chains);
 }
 
 function addTabs(state: Shared, machineId: string, told: Told, taken: Set<string>, projects: ReadonlySet<string>) {
@@ -64,6 +75,8 @@ export function joined(own: AppState, machines: ReadonlyMap<string, Told>): AppS
     accounts: [...own.accounts],
     limits: { ...own.limits },
     agentChoices: own.agentChoices,
+    pastUses: own.pastUses,
+    chains: own.chains,
   };
   const taken = new Set([...own.tabs, ...own.accounts].map(({ id }) => id));
   for (const [machineId, told] of machines) {

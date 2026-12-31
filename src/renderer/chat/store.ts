@@ -3,8 +3,7 @@ import { restingTabs } from "@shared/inactive";
 import { t } from "@shared/texts";
 import type { AppState, ChatImage, ChatInfo, ChatItem, ChatTab } from "@shared/types";
 import { create } from "zustand";
-import { isOnServer } from "../machines";
-import { bridge, showError, useView } from "../state";
+import { bridge, useView } from "../state";
 import { Unsent } from "../unsent";
 import { onlyOpen } from "./forget";
 
@@ -118,10 +117,6 @@ export function showEarlier(tabId: string, older: { items: ChatItem[]; hasEarlie
 
 /** Shows the past conversations of the agent of this chat. */
 export function showConversations({ id, projectId, provider, accountId }: ChatTab, query = ""): void {
-  if (isOnServer(projectId)) {
-    showError(new Error(t().machines.notThere));
-    return;
-  }
   useView.setState({
     session: { page: "continue", projectId, provider, query, from: id, ...(accountId ? { accountId } : {}) },
   });

@@ -1,7 +1,6 @@
 import { t } from "@shared/texts";
 import type { AppState } from "@shared/types";
 import { useEffect, useRef } from "react";
-import { isOnServer } from "../machines";
 import { closeSession, type SessionPage, type SessionWindow, useView } from "../state";
 import { Conversations } from "./Conversations";
 import { Modal } from "./Dialogs";
@@ -37,8 +36,6 @@ function titleOf({ handOver, tabId }: SessionWindow): string {
 function Session({ app, session }: { app: AppState; session: SessionWindow }) {
   const { page, handOver, tabId, ...wanted } = session;
   const tab = app.tabs.find(({ id }) => id === tabId);
-  // The conversations of a server cannot be looked for yet (ADR-0015), and those of this computer are others.
-  const hasPast = wanted.projectId === undefined || !isOnServer(wanted.projectId);
   const content = useRef<HTMLDivElement>(null);
   const isList = handOver === undefined;
   // Every page begins with its first field, also when the user comes back; that of handing over does it itself.
@@ -56,9 +53,7 @@ function Session({ app, session }: { app: AppState; session: SessionWindow }) {
         <div data-page={page}>
           {tabId && (isAgentTab(tab) ? <TabSession {...{ app, tab }} onClose={closeSession} /> : t().session.tabGone)}
           {!tabId && page === "new" && <NewSession app={app} projectId={session.projectId} onClose={closeSession} />}
-          {!tabId &&
-            page === "continue" &&
-            (hasPast ? <Conversations app={app} {...wanted} /> : <p className="remark">{t().machines.notThere}</p>)}
+          {!tabId && page === "continue" && <Conversations app={app} {...wanted} />}
         </div>
       </div>
       {handOver && (

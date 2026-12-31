@@ -32,6 +32,8 @@ export class ServerWindow {
     const stage = await startStage(name, (home) => {
       if (existsSync(NODES)) cpSync(NODES, join(dirname(home), "machines"), { recursive: true });
     });
+    // Its stand-in on the server only says a word and ends, which is a failure for everybody who looks for conversations.
+    await stage.call("updateSettings", { agentsOff: ["opencode"] });
     return new ServerWindow(stand, stage);
   }
 

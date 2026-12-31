@@ -10,15 +10,17 @@ export type Way =
   | "tab"
   /** By the environment in the first argument. */
   | "env"
+  /** By the environment in the second argument. */
+  | "envAfter"
   /** By `env` in the first argument; the group of the project is only known here. */
   | "input"
   /** By `projectId` or `env` in the first argument. */
   | "where"
   /** By `env` of the conversation in the first argument. */
   | "session"
-  /** By `env` in the second argument of `lookInto`; the others go on with the same look. */
+  /** By `env` in the second argument of `lookInto`; the others name the same look. */
   | "look"
-  /** By the project the conversation goes to. */
+  /** By `env` of the conversation in the first argument of `handOver`; `stopHandOver` names the same conversation. */
   | "handOver"
   /** By the list the account of the first argument is in. */
   | "account"
@@ -99,13 +101,13 @@ export const WAYS: Record<CoreMethod, Way> = {
   chatToTerminal: "tab",
   terminalToChat: "tab",
 
-  listSystems: "all",
+  listSystems: "own",
   skipSystem: "own",
-  keptSessions: "all",
+  keptSessions: "env",
   listSessions: "where",
   stopListing: "env",
   readTexts: "where",
-  findTexts: "all",
+  findTexts: "envAfter",
   textsSize: "all",
   clearTexts: "all",
   goneFolders: "env",
@@ -205,6 +207,21 @@ const THERE = [
   "chatAsideStop",
   "chatToTerminal",
   "terminalToChat",
+  "keptSessions",
+  "listSessions",
+  "stopListing",
+  "readTexts",
+  "findTexts",
+  "goneFolders",
+  "renameSession",
+  "archiveSession",
+  "checkSession",
+  "deleteSession",
+  "lookInto",
+  "lookEarlier",
+  "lookAway",
+  "handOver",
+  "stopHandOver",
   "addAccount",
   "updateAccount",
   "removeAccount",
@@ -239,6 +256,9 @@ export const worksThere = (method: CoreMethod): method is ThereMethod => ON_SERV
 
 /** They need a program or a file of this computer, so they will never work there. */
 export const NEVER_ON_SERVER: ReadonlySet<CoreMethod> = new Set<CoreMethod>(["openInEditor", "translatePaths"]);
+
+/** They end something. Without a connection nobody waits for it any more. */
+export const ENDING: ReadonlySet<CoreMethod> = new Set<CoreMethod>(["stopListing", "lookAway", "stopHandOver"]);
 
 /** A core shows the project of these. It is the one of this computer that knows which project is in front. */
 export const SHOWING: ReadonlySet<CoreMethod> = new Set<CoreMethod>([

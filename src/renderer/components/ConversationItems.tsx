@@ -1,8 +1,8 @@
 import { aboutAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
-import { ownProjects } from "@shared/machines";
+import { projectsBeside } from "@shared/machines";
 import { t } from "@shared/texts";
-import type { AppState, Project } from "@shared/types";
+import type { AppState, EnvId, Project } from "@shared/types";
 import { type FormEvent, useState } from "react";
 import type { OlderPart } from "../chains";
 import type { Worker } from "../choices";
@@ -24,8 +24,9 @@ export interface ItemsProps {
   onChange(patch: Partial<SavedSession> | null, left?: string[]): void;
 }
 
-/** There is a project that could take the work; those on servers cannot yet. */
-export const canHandOver = ({ projects }: AppState): boolean => ownProjects(projects).some(({ inactive }) => !inactive);
+/** There is a project that could take the work of a conversation in this environment. */
+export const canHandOver = ({ projects }: AppState, env: EnvId): boolean =>
+  projectsBeside(projects, env).some(({ inactive }) => !inactive);
 
 /** Shows the page on which it is handed over, in the window that has the list. */
 export function askHandOver(one: SavedSession, project: Project | undefined, to?: Worker): void {
@@ -46,7 +47,7 @@ export function ConversationItems(props: ItemsProps) {
         <MenuItem icon="search" onSelect={onLook}>
           {t().past.look}
         </MenuItem>
-        {canHandOver(app) && (
+        {canHandOver(app, one.env) && (
           <MenuItem icon="forward" onSelect={() => askHandOver(one, project)}>
             {t().past.handOver}
           </MenuItem>

@@ -1,9 +1,11 @@
 import { agentsOn } from "@shared/agents";
 import type { KeptSessions, SavedSession, SystemInfo } from "@shared/api";
+import { isServer, serverOf } from "@shared/env";
 import { changed, type SessionChange } from "@shared/sessions";
 import type { AppState, EnvId, Project, ProviderId } from "@shared/types";
 import { useEffect, useRef, useState } from "react";
 import { worksIn } from "./accounts";
+import { connectServer, problemOf, useServerSystems } from "./machines";
 import type { Wanted } from "./sessions";
 import { bridge, send, showError } from "./state";
 import { TextReader, type TextState } from "./texts";
@@ -39,6 +41,7 @@ interface Asked {
   project?: Pick<Project, "id" | "env">;
   providers: ProviderId[];
   skipped: EnvId[];
+  servers: SystemInfo[];
 }
 
 const nameOf = ({ env, provider }: Pick<Part, "env" | "provider">) => `${env} ${provider}`;
@@ -72,12 +75,29 @@ export class Listing {
   }
 
   async open(): Promise<void> {
-    const { project } = this.wanted;
+    const { project, servers } = this.wanted;
     const kept = bridge.invoke("keptSessions").then((lists) => this.showKept(lists), showError);
-    this.takeSystems([{ env: project?.env ?? bridge.host, isRunning: true }]);
+    const own = { env: project?.env ?? bridge.host, isRunning: true };
+    this.takeSystems(isServer(own.env) ? [] : [own]);
+    this.takeServers(servers);
     if (project) this.show({ isLooking: false });
     else await this.findSystems();
     await kept;
+  }
+
+  /** What is known of the connections now. One that has just been connected is looked into without a question. */
+  takeServers(servers: SystemInfo[]): void {
+    const { project } = this.wanted;
+    const { systems } = this.found;
+    const wanted = project ? servers.filter(({ env }) => env === project.env) : servers;
+    const changed = wanted.filter((one) => one.isRunning !== isRunning(this.found, one.env));
+    for (const { env } of changed) {
+      // What was asked before the cut has no answer any more.
+      for (const provider of this.wanted.providers) this.asked.delete(nameOf({ env, provider }));
+      this.changeParts((part) => (part.env === env ? { state: "waiting", problem: undefined } : null));
+    }
+    this.takeSystems([...systems.filter(({ env }) => !isServer(env)), ...wanted]);
+    for (const one of changed) if (one.isRunning) this.askKept(one.env);
   }
 
   /** Nothing goes on without the window. */
@@ -125,9 +145,31 @@ export class Listing {
     }
   }
 
-  /** Starts a system of WSL by looking into it. It runs when that has an answer. */
+  /** Starts a system of WSL by looking into it: it runs when that has an answer. A server is connected first. */
   start(env: EnvId): void {
+    const server = serverOf(env);
+    if (server !== null) return void this.connect(env, server);
     for (const part of this.found.parts) if (part.env === env) void this.read(part, true);
+  }
+
+  private async connect(env: EnvId, server: string): Promise<void> {
+    this.changeParts((part) => (part.env === env ? { state: "reading" } : null));
+    // `takeServers` has more to do then, and does it.
+    if (await connectServer(server).catch(showError)) return;
+    this.changeParts((part) => (part.env === env ? { state: "waiting" } : null));
+    const problem = problemOf(server);
+    if (problem && !this.isOver) showError(new Error(problem));
+  }
+
+  /** A server that does not answer to this fails with its list, too, and that is told. */
+  private askKept(env: EnvId): void {
+    bridge.invoke("keptSessions", env).then(
+      (lists) => {
+        this.kept = [...this.kept.filter((one) => one.env !== env), ...lists];
+        this.changeParts((part) => (part.env === env && part.state !== "done" ? this.withKept(part) : null));
+      },
+      () => undefined,
+    );
   }
 
   /** Shows a change of a conversation and its copies at once; `null` takes only this one away. */
@@ -153,7 +195,8 @@ export class Listing {
 
   private async findSystems(): Promise<void> {
     try {
-      this.takeSystems(await bridge.invoke("listSystems"));
+      const own = await bridge.invoke("listSystems");
+      this.takeSystems([...own, ...this.found.systems.filter(({ env }) => isServer(env))]);
     } catch (error) {
       showError(error as Error);
     } finally {
@@ -175,7 +218,7 @@ export class Listing {
   }
 
   private showKept(lists: KeptSessions[]): void {
-    this.kept = lists;
+    this.kept = [...lists, ...this.kept];
     this.show({ parts: this.found.parts.map((part) => (part.state === "done" ? part : this.withKept(part))) });
     if (!this.found.isLooking) return;
     // WSL may take seconds to name its systems.
@@ -231,7 +274,7 @@ export class Listing {
     } catch (error) {
       change(() => ({ state: "failed", problem: (error as Error).message }));
       // Without the line of systems nothing else would tell it.
-      if (project && !this.isOver) showError(error as Error);
+      if (project && !this.isOver && this.asked.get(name) === question) showError(error as Error);
     }
   }
 }
@@ -260,9 +303,13 @@ export function useListing(app: AppState, wanted: Wanted): { found: Found; listi
   });
   // The window itself changes them from here on.
   const skipped = useRef(app.skippedSystems);
+  const systems = useServerSystems();
+  const known = JSON.stringify(systems);
+  const servers = useRef(systems);
+  servers.current = systems;
   useEffect(() => {
-    const about: Omit<Asked, "skipped"> = JSON.parse(asked);
-    const own = new Listing({ ...about, skipped: skipped.current }, (now) => {
+    const about: Omit<Asked, "skipped" | "servers"> = JSON.parse(asked);
+    const own = new Listing({ ...about, skipped: skipped.current, servers: servers.current }, (now) => {
       if (!about.project) skipped.current = now.skipped;
       setFound(now);
     });
@@ -270,6 +317,7 @@ export function useListing(app: AppState, wanted: Wanted): { found: Found; listi
     void own.open();
     return () => own.close();
   }, [asked]);
+  useEffect(() => listing.current?.takeServers(JSON.parse(known)), [known]);
   return { found, listing: listing.current };
 }
 

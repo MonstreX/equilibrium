@@ -1,8 +1,10 @@
 import type { Api } from "@shared/api";
-import type { FileEntry, GitCommit, GitFileChange } from "@shared/types";
+import type { FileEntry, GitCommit, GitFileChange, TerminalTab } from "@shared/types";
 import { z } from "zod";
 import { account, agentAnswers } from "./agents";
 import { moment } from "./forms";
+import { accountHere, envHere, terminalHere } from "./names";
+import { pastAnswers, sessionsHere, type Teller } from "./past";
 import { tab } from "./told";
 import type { ThereMethod } from "./ways";
 
@@ -114,6 +116,22 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   chatToTerminal: tab,
   terminalToChat: tab,
 
+  keptSessions: pastAnswers.kept,
+  listSessions: pastAnswers.found,
+  stopListing: nothing,
+  readTexts: pastAnswers.progress,
+  findTexts: pastAnswers.matches,
+  goneFolders: texts,
+  renameSession: nothing,
+  archiveSession: nothing,
+  checkSession: nothing,
+  deleteSession: pastAnswers.left,
+  lookInto: pastAnswers.look,
+  lookEarlier: pastAnswers.look,
+  lookAway: nothing,
+  handOver: tab,
+  stopHandOver: nothing,
+
   addAccount: account,
   updateAccount: nothing,
   removeAccount: nothing,
@@ -145,3 +163,24 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   gitLog: z.array(commit),
   gitDiff: z.object({ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() }),
 };
+
+/** How the names of this computer come into an answer that has some. */
+const HERE: { [K in Checked]?: (value: Answer<K>, teller: Teller) => Answer<K> } = {
+  addAccount: (value, { machineId }) => accountHere(machineId, value),
+  keptSessions: (lists, teller) =>
+    lists.map((one) => ({
+      ...one,
+      env: envHere(teller.machineId),
+      sessions: sessionsHere(teller, one.sessions),
+    })),
+  listSessions: (found, teller) => ({ ...found, sessions: sessionsHere(teller, found.sessions) }),
+  findTexts: (matches, { machineId }) => matches.map((one) => ({ ...one, env: envHere(machineId) })),
+};
+
+/** What has been checked, for the page. */
+export function namedHere<K extends Checked>(method: K, value: Answer<K>, teller: Teller): Answer<K> {
+  const name = HERE[method];
+  if (name) return name(value, teller);
+  const isTerminal = typeof value === "object" && value !== null && "kind" in value && value.kind === "terminal";
+  return isTerminal ? (terminalHere(teller.machineId, value as TerminalTab) as Answer<K>) : value;
+}

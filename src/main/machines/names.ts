@@ -67,7 +67,9 @@ function namedThere(machineId: string, one: Named): Named {
 }
 
 const byEnv = (machineId: string, [env, ...rest]: unknown[]) => [envThere(machineId, env as EnvId), ...rest];
-const byInput = (machineId: string, [input]: unknown[]) => [namedThere(machineId, input as Named)];
+const byInput = (machineId: string, [input, ...rest]: unknown[]) => [namedThere(machineId, input as Named), ...rest];
+/** The first argument is something else. */
+const bySecond = (machineId: string, [first, ...rest]: unknown[]) => [first, ...byInput(machineId, rest)];
 
 /** How the arguments of a call name them; every other call has none in it. */
 const NAMING: Record<string, (machineId: string, args: unknown[]) => unknown[]> = {
@@ -78,8 +80,24 @@ const NAMING: Record<string, (machineId: string, args: unknown[]) => unknown[]> 
   openLogin: byEnv,
   checkAgent: byEnv,
   agentVersion: byEnv,
-  updateProject: (machineId, [id, patch]) => [id, namedThere(machineId, patch as Named)],
-  openTerminal: (machineId, [id, options]) => [id, namedThere(machineId, options as Named)],
+  updateProject: bySecond,
+  openTerminal: bySecond,
+
+  keptSessions: byEnv,
+  listSessions: byInput,
+  stopListing: byEnv,
+  readTexts: byInput,
+  findTexts: (machineId, [query, env]) => [query, envThere(machineId, env as EnvId)],
+  goneFolders: byEnv,
+  renameSession: byInput,
+  archiveSession: byInput,
+  checkSession: byInput,
+  deleteSession: (machineId, [session, older = []]) => [
+    namedThere(machineId, session as Named),
+    (older as Named[]).map((one) => namedThere(machineId, one)),
+  ],
+  lookInto: bySecond,
+  handOver: byInput,
 };
 
 export const argsThere = (machineId: string, method: string, args: unknown[]): unknown[] =>

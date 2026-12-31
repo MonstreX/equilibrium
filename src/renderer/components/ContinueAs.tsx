@@ -37,7 +37,7 @@ function WorkerSelect({ app, one, project, way, isInPlace, onChange }: Props) {
   // The chosen one stays also when its check has said that it cannot work.
   const isOffered = (worker: Worker) =>
     worker.provider !== one.provider && (canWork(checkOf(worker)) || isChosen(worker));
-  const others = isInPlace || !canHandOver(app) ? [] : workers.filter(isOffered);
+  const others = isInPlace || !canHandOver(app, one.env) ? [] : workers.filter(isOffered);
   const optionsOf = (some: Worker[]) =>
     some.map((worker) => {
       const { text, isWarning } = tellCheck(checkOf(worker), app.limits[worker.account?.id ?? ""], now);

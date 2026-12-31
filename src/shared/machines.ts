@@ -1,4 +1,4 @@
-import { isServer } from "./env";
+import { isServer, serverOf } from "./env";
 import type { EnvId } from "./types";
 
 /** How `ssh` proves who the user is. `auto`: with everything it has, and then it asks. */
@@ -19,6 +19,10 @@ export interface Machine {
 /** Those of this computer. Of the others its core knows only the looks. */
 export const ownProjects = <T extends { env: EnvId }>(projects: T[]): T[] =>
   projects.filter(({ env }) => !isServer(env));
+
+/** Those on the same computer as this environment: the work of a conversation can only go to one of them. */
+export const projectsBeside = <T extends { env: EnvId }>(projects: T[], env: EnvId): T[] =>
+  projects.filter((one) => serverOf(one.env) === serverOf(env));
 
 export type MachineStage =
   | "off"

@@ -12,6 +12,7 @@ export const servers = {
     notThere: "This is not possible on a server yet.",
     notHere: "The programs of this computer do not reach the files of a server.",
     noFiles: "What runs on a server does not reach the files of this computer. Copy the file to the server first.",
+    notBetween: "A conversation can be handed over only to a project on the same computer.",
     wrongComputer: "This belongs to a server and cannot be done on this computer.",
     askAgain: "The connection has ended. The password is needed again: connect once more.",
     coreFails: `The ${APP_NAME} background process on the server keeps ending.`,

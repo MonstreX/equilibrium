@@ -103,8 +103,8 @@ export function sessionHandlers({ store, chats, listed, texts, searches }: TextP
         const others = state.skippedSystems.filter((one) => one !== env);
         state.skippedSystems = isSkipped ? [...others, env] : others;
       }),
-    keptSessions: () => {
-      const lists = listed.all().filter(({ env }) => !isHidden(env));
+    keptSessions: (wanted?: EnvId) => {
+      const lists = listed.all().filter(({ env }) => (wanted ?? env) === env && !isHidden(env));
       return Promise.all(
         lists.map(async ({ env, provider, at, sessions }) => {
           const projectOf = await projectFinder(ownProjects(store.state.projects), env, true);

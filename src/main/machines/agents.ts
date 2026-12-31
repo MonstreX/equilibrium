@@ -39,7 +39,7 @@ const options = { model: text.optional(), effort: text.optional(), permissionMod
 const worker = z.object({ provider, accountId: id.optional() }) satisfies z.ZodType<SessionWorker>;
 export const choice = worker.extend({ view: z.enum(["chat", "terminal"]) }) satisfies z.ZodType<SessionChoice>;
 
-const part = z.object({
+export const part = z.object({
   ...worker.shape,
   ...options,
   sessionId: sessionId.optional(),

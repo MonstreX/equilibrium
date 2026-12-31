@@ -53,10 +53,10 @@ export function sideQuestion(message: string, provider: ProviderId): string | nu
   return name && aboutAgent(provider).sideCommands.includes(name) ? question : null;
 }
 
-/** The commands of the agent together with those the app takes itself. `hasPast`: past conversations can be looked for. */
-export function withOwn(commands: ChatInfo["commands"], provider: ProviderId, hasPast = true): ChatInfo["commands"] {
+/** The commands of the agent together with those the app takes itself. */
+export function withOwn(commands: ChatInfo["commands"], provider: ProviderId): ChatInfo["commands"] {
   const own = [
-    ...(hasPast ? [{ name: "resume", description: t().chat.resume }] : []),
+    { name: "resume", description: t().chat.resume },
     { name: "status", description: t().info.aboutStatus },
     { name: "usage", description: t().info.aboutUsage },
     ...(aboutAgent(provider).sideCommands.includes("btw") ? [{ name: "btw", description: t().aside.about }] : []),

@@ -1,7 +1,7 @@
 import { accountFor, accountsOf, isOpenIn } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { PastConversation } from "@shared/api";
-import { ownProjects } from "@shared/machines";
+import { projectsBeside } from "@shared/machines";
 import type { SessionChoice } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, Project, ProviderId } from "@shared/types";
@@ -57,12 +57,15 @@ interface Props {
   onBack(): void;
 }
 
+/** No chat opens in an inactive project, and the file cannot go to another computer. */
+const takersOf = (app: AppState, { env }: PastConversation): Project[] =>
+  projectsBeside(app.projects, env).filter(({ inactive }) => !inactive);
+
 /** Hands a conversation over to another agent: what it has to know is written into a file of the project. */
 export function HandOver(props: Props) {
   const { app, past } = props;
   const source = app.projects.find(({ id }) => id === past.projectId);
-  // No chat opens in an inactive project.
-  const active = ownProjects(app.projects).filter(({ inactive }) => !inactive);
+  const active = takersOf(app, past);
   const usual = [source?.id, app.activeProjectId].flatMap((id) => active.find((one) => one.id === id) ?? [])[0];
   const first = usual ?? active[0];
   return first ? <HandOverForm {...props} {...{ source, first }} /> : null;
@@ -140,13 +143,11 @@ function HandOverForm({ app, source, first, past, to: wanted, onBack }: FormProp
         <label className="form__row">
           {t().handOver.project}
           <select className="field" value={target.id} onChange={(event) => setProjectId(event.target.value)}>
-            {ownProjects(app.projects)
-              .filter(({ inactive }) => !inactive)
-              .map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
+            {takersOf(app, past).map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
           </select>
         </label>
         <div className="form__line">

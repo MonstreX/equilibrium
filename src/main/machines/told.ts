@@ -1,6 +1,6 @@
 import { NO_PROJECT } from "@shared/accounts";
 import { FIRST_AGENT } from "@shared/agents";
-import type { Recent } from "@shared/session-choice";
+import type { Chain, PastUse, Recent } from "@shared/session-choice";
 import type {
   Account,
   AppState,
@@ -16,6 +16,7 @@ import type {
 import { z } from "zod";
 import { account, agentChoices, agentParts, chatEvents, chatParts, choice, limits } from "./agents";
 import { color, good, id, listOf, path, provider, text } from "./forms";
+import { chains, pastUses } from "./past";
 
 /** What a server may tell of its projects, in its own names of environments. */
 
@@ -101,6 +102,8 @@ const state = z.object({
   accounts: z.array(z.unknown()).max(1000).catch([]),
   limits: z.record(z.string(), z.unknown()).catch({}),
   agentChoices: z.record(z.string(), z.unknown()).catch({}),
+  pastUses: pastUses.catch([]),
+  chains: chains.catch([]),
 });
 
 /** The projects of a server and what is open in them. */
@@ -112,6 +115,8 @@ export interface Told {
   /** By the account. */
   limits: Record<string, Limits>;
   agentChoices: AppState["agentChoices"];
+  pastUses: PastUse[];
+  chains: Chain[];
   /** Where the last project was created. */
   newPlace?: string;
 }
@@ -139,6 +144,8 @@ export function readTold(said: unknown): Told | null {
     accounts: good(account, accounts),
     limits: goodIn(id, limits, parsed.data.limits) as Record<string, Limits>,
     agentChoices: goodIn(provider, agentChoices, parsed.data.agentChoices),
+    pastUses: parsed.data.pastUses,
+    chains: parsed.data.chains,
     ...(newPlace.success ? { newPlace: newPlace.data } : {}),
   };
 }

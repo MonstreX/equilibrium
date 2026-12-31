@@ -44,8 +44,10 @@ it("has one action for a chat that takes it over, and for another agent", () => 
   ]);
 });
 
-it("can hand work over only to an active project of this computer", () => {
+it("can hand work over only to an active project on the same computer", () => {
   const state = (...projects: { env: string; inactive?: boolean }[]) => ({ projects }) as unknown as AppState;
-  expect(canHandOver(state({ env: "win" }, { env: "ssh:a" }))).toBe(true);
-  expect(canHandOver(state({ env: "win", inactive: true }, { env: "ssh:a" }))).toBe(false);
+  expect(canHandOver(state({ env: "win" }), "wsl:Ubuntu")).toBe(true);
+  expect(canHandOver(state({ env: "win", inactive: true }, { env: "ssh:a" }), "win")).toBe(false);
+  expect(canHandOver(state({ env: "win" }, { env: "ssh:a" }), "ssh:a")).toBe(true);
+  expect(canHandOver(state({ env: "win" }, { env: "ssh:a" }), "ssh:b")).toBe(false);
 });

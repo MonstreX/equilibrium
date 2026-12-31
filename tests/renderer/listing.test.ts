@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedSession, SystemInfo } from "../../src/shared/api";
 import type { AppState, EnvId, Project, ProviderId } from "../../src/shared/types";
 
@@ -8,6 +8,8 @@ const core = vi.hoisted(() => ({
   /** WSL may take its time to name its systems. */
   waits: Promise.resolve(),
   kept: [] as object[],
+  /** On a server. */
+  keptThere: [] as object[],
   texts: async (): Promise<object> => ({ left: 0, total: 0 }),
   calls: [] as unknown[][],
   searches: [] as { name: string; answer(value: unknown): void; fail(error: Error): void }[],
@@ -20,7 +22,7 @@ vi.stubGlobal("window", {
     invoke: async (method: string, ...args: unknown[]) => {
       core.calls.push([method, ...args]);
       if (method === "listSystems") return core.waits.then(() => core.systems);
-      if (method === "keptSessions") return core.kept;
+      if (method === "keptSessions") return args[0] ? core.keptThere : core.kept;
       if (method === "readTexts") return core.texts();
       if (method !== "listSessions") return undefined;
       const [where, provider] = args as [{ env?: string; projectId?: string }, string];
@@ -57,7 +59,7 @@ async function answer(name: string, sessions: SavedSession[] | Error, isWhole = 
   await new Promise((done) => setTimeout(done));
 }
 async function open(more: Partial<ConstructorParameters<typeof Listing>[0]> = {}): Promise<void> {
-  listing = new Listing({ providers: ["claude"], skipped: [], ...more }, (now) => {
+  listing = new Listing({ providers: ["claude"], skipped: [], servers: [], ...more }, (now) => {
     found = now;
   });
   await listing.open();
@@ -70,6 +72,7 @@ beforeEach(() => {
     { env: OLD, isRunning: false },
   ] satisfies SystemInfo[];
   core.kept = [];
+  core.keptThere = [];
   core.texts = async () => ({ left: 0, total: 0 });
   core.waits = Promise.resolve();
   core.calls.length = 0;
@@ -133,7 +136,7 @@ it("does not take the late answer of a stopped search for that of the new one", 
 });
 
 it("finds no more systems during a pause than it reads after it", async () => {
-  listing = new Listing({ providers: ["claude"], skipped: [] }, (now) => {
+  listing = new Listing({ providers: ["claude"], skipped: [], servers: [] }, (now) => {
     found = now;
   });
   const opening = listing.open();
@@ -300,6 +303,51 @@ it("reads only the system of a project, and of the snapshot only its conversatio
   expect(names()).toEqual(["p claude"]);
   expect(titles()).toEqual(["own"]);
   expect(core.calls.some(([method]) => method === "listSystems")).toBe(false);
+});
+
+describe("a server", () => {
+  const SERVER: EnvId = "ssh:a";
+  const server = (isRunning: boolean): SystemInfo[] => [{ env: SERVER, isRunning }];
+
+  it("is looked into like a system that runs, and what it has kept is shown until then", async () => {
+    core.keptThere = [{ env: SERVER, provider: "claude", at: 3, sessions: [session("far", SERVER)] }];
+    await open({ servers: server(true) });
+    expect(found.systems.map(({ env }) => env)).toEqual(["win", LINUX, OLD, SERVER]);
+    expect(names()).toEqual(["win claude", `${SERVER} claude`, `${LINUX} claude`]);
+    expect([titles(), dataTime(found, SERVER)]).toEqual([["far"], 3]);
+    await answer(`${SERVER} claude`, [session("new", SERVER)]);
+    expect([state(SERVER), titles()]).toEqual(["done", ["new"]]);
+  });
+
+  it("is not asked while it is not connected, and read anew when it is back", async () => {
+    await open({ servers: server(false) });
+    expect([state(SERVER), names()]).toEqual(["stopped", ["win claude", `${LINUX} claude`]]);
+    listing.takeServers(server(true));
+    expect([state(SERVER), names().at(-1)]).toEqual(["reading", `${SERVER} claude`]);
+    // The connection is cut, and the search ends with a failure that is no news.
+    listing.takeServers(server(false));
+    await answer(`${SERVER} claude`, new Error("The connection has ended."));
+    expect([state(SERVER), found.parts.some(({ problem }) => problem)]).toEqual(["stopped", false]);
+    listing.takeServers(server(true));
+    await answer(`${SERVER} claude`, [session("far", SERVER)]);
+    expect([state(SERVER), titles()]).toEqual(["done", ["far"]]);
+  });
+
+  it("is connected by its arrow", async () => {
+    await open({ servers: server(false) });
+    listing.start(SERVER);
+    expect(state(SERVER)).toBe("reading");
+    expect(core.calls.at(-1)).toEqual(["connectMachine", "a"]);
+    await vi.waitUntil(() => state(SERVER) === "stopped");
+  });
+
+  it("stands for itself in the list of one of its projects", async () => {
+    await open({ project: { id: "p", env: SERVER }, servers: [...server(false), { env: "ssh:b", isRunning: true }] });
+    expect(found.systems).toEqual(server(false));
+    expect([state(SERVER), names()]).toEqual(["stopped", []]);
+    listing.takeServers(server(true));
+    expect(names()).toEqual(["p claude"]);
+  });
 });
 
 it("stops with the window and says nothing afterwards", async () => {
