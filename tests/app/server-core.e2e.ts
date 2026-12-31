@@ -35,6 +35,9 @@ describe.skipIf(whyNoStand())("the core on a server", async () => {
     project = await server.addProject(path);
     tab = await server.terminal(project);
     const core = server.corePid();
+    // A crash may take what has changed in the last moment, see the timer in `store.ts`.
+    const saved = () => onServer(`cat ${server.data()}/state.json 2>/dev/null || true`);
+    await until("the saved tab", async () => saved().includes(tab.id));
     onServer(`kill -9 ${core}`);
     await newCore(core);
     await parted.waitFor({ state: "detached", timeout: 40_000 });

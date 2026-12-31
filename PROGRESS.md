@@ -15,7 +15,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1810 unit tests, none failed; 572 tests of the built app on Windows, one failed by a race in the test, which is corrected; 461 on Debian, none failed.
+Last whole runs: 1811 unit tests, none failed; 573 tests of the built app on Windows, none failed; 462 on Debian, five of `server-core.e2e.ts` failed by a race in the test, which is corrected: after that all 62 with a server passed there.
 
 ## Known defects
 
