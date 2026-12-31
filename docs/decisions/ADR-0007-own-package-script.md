@@ -21,7 +21,7 @@ On Linux (since 2026-12-29) the same script installs into `~/.local/share/Equili
 Since 2026-12-29 others build it too: a new installation goes to `%LOCALAPPDATA%\Programs\Equilibrium`, and one that is
 already in `D:\Programs` is updated there. `npm ci` fetches Electron, which no longer does it by itself.
 
-For others `npm run release` packs the finished folder (`scripts/release.ts`): a zip on Windows, on Linux a `.deb` that puts the app into
+For others `npm run release` packs the finished folder (`scripts/release.ts`): a zip and since ADR-0017 an installer on Windows, on Linux a `.deb` that puts the app into
 `/opt/Equilibrium` and into the menu, and a `.tar.gz`. The tools for it are a part of the systems. The app updates itself from these
 packages, see ADR-0013.
 

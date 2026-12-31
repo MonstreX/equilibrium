@@ -1,13 +1,16 @@
 // Builds the app and packs it for others: npm run release
-// On Windows a zip, on Linux a package for Debian and Ubuntu and an archive for the others. They are in the folder `dist`,
+// On Windows an installer and a zip, on Linux a package for Debian and Ubuntu and an archive for the others. They are in the folder `dist`,
 // with the file `whats-new.json` that belongs to the release, too: by it the app finds its update (ADR-0013).
 //   npm run release -- --only-notes         only that file, once the packages of both systems are in `dist`
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setup as en } from "../src/shared/texts/en/setup.ts";
+import { setup as ru } from "../src/shared/texts/ru/setup.ts";
 import { controlOf } from "./deb.ts";
 import { desktopFile, idOf } from "./desktop-file.ts";
 import { about, NAME, ROOT } from "./platform.ts";
+import { makeSetup } from "./setup.ts";
 import { unpackedSize } from "./unpacked.ts";
 import { filesOf, NOTES, writeNotes } from "./whats-new.ts";
 
@@ -21,6 +24,17 @@ function zip(): string {
   rmSync(join(DIST, file), { force: true });
   // The tar of Windows writes zip files, others of the same name do not.
   run(join(process.env.WINDIR ?? "C:\\Windows", "System32", "tar.exe"), "-a", "-c", "-f", file, NAME);
+  return file;
+}
+
+/** For the first installation only: the app updates itself from the zip, so `whats-new.json` does not name it. */
+async function setup(): Promise<string> {
+  const file = `${NAME}-${about.version}-windows-x64-setup.exe`;
+  rmSync(join(DIST, file), { force: true });
+  const { version, author, homepage } = about;
+  const [build, out] = [join(DIST, NAME), join(DIST, file)];
+  const facts = { name: NAME, program: `${NAME}.exe`, version, publisher: author.replace(/ <.*/, ""), page: homepage };
+  await makeSetup({ ...facts, build, out, texts: { English: en.setup, Russian: ru.setup } });
   return file;
 }
 
@@ -48,13 +62,13 @@ function deb(): string {
   return file;
 }
 
-function pack(): void {
+async function pack(): Promise<void> {
   execFileSync(process.execPath, [join(import.meta.dirname, "package.ts"), "--only-build"], { cwd: ROOT, stdio: "inherit" });
-  const files = process.platform === "win32" ? [zip()] : [deb(), tarGz()];
+  const files = process.platform === "win32" ? [await setup(), zip()] : [deb(), tarGz()];
   for (const file of files) console.log(`${join(DIST, file)}, ${Math.round(statSync(join(DIST, file)).size / 1048576)} MB`);
 }
 
-if (!process.argv.includes("--only-notes")) pack();
+if (!process.argv.includes("--only-notes")) await pack();
 const missing = await writeNotes(join(ROOT, "resources", NOTES), DIST, { name: NAME, version: about.version }, unpackedSize);
 console.log(join(DIST, NOTES));
 for (const file of missing) console.log(`Not in it yet: ${file}. Put it into dist, then: npm run release -- --only-notes`);

@@ -6,7 +6,8 @@ Ten minutes from the first start to an agent that works in your project.
 
 ## Before you begin
 
-You need the app itself (how to install it is in the [README](../../../README.md#installing)) and at least one agent:
+You need the app itself. On Windows download the file that ends with `-setup.exe` from the page of the [releases](https://github.com/MonstreX/equilibrium/releases), start it and choose the language; for Linux see the
+[README](../../../README.md#installing). And you need at least one agent:
 
 - [Claude Code](https://code.claude.com/docs/en/setup)
 - [Codex](https://developers.openai.com/codex/cli)

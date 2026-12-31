@@ -7,6 +7,7 @@ const ONLY_WINDOWS = [
   "codex",
   "ending-shells",
   "files-wsl",
+  "setup-windows",
   "stop-gitbash",
   "stop-windows",
   "stop-wsl",

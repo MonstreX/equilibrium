@@ -195,6 +195,9 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
 - **U6.** Then "Restart now", with a question first if agents or commands work, or "Later": the version gets into its place when the app is closed, but
   not when the computer is switched off: then it is still ready at the next start. The build before is kept beside it. A failure is told at the next start. After the restart everything comes back as after any other.
 - **U7.** A package of Debian or Ubuntu is installed by the system, which asks for the password. A copy that cannot update itself leads to the page of the release.
+- **U8.** Windows has an installer, for the user alone and without the rights of the administrator. It speaks the language of Windows, English or Russian, and offers the choice at its start. The
+  app is then in the Start menu, on the desktop if wanted, and in the list of installed apps, which follows its updates. Installing over an older version keeps the projects and settings; an open app and
+  a folder with other files are never touched. Uninstalling asks whether the projects and settings go, too; without a tick they stay. The zip stays for those who want a folder only.
 
 ### Restoring
 

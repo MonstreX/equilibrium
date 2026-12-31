@@ -30,7 +30,7 @@ counts is what its user notices:
 2. One commit, "Describe version X.Y.Z for its release": the number in `package.json` and `package-lock.json`, number, date and sentences in
    `resources/whats-new.json`, the state in `PROGRESS.md`.
 3. All checks, then `npm run release` in Windows and on Linux.
-4. The tag `vX.Y.Z` on this commit, and a release on GitHub with the packages of both systems and `whats-new.json`. It is no draft and no early release, or the app does not find it.
+4. The tag `vX.Y.Z` on this commit, and a release on GitHub with the packages of both systems, the installer for Windows (ADR-0017) and `whats-new.json`. It is no draft and no early release, or the app does not find it.
 
 ## Alternatives
 - Numbers by date (2026.12): tell the age, but not whether an update only corrects or changes something.

@@ -6,7 +6,8 @@
 
 ## Что понадобится
 
-Сама программа (как её установить, написано в [README](../../../README.md#installing), по-английски) и хотя бы один агент:
+Сама программа. Для Windows скачайте со страницы [выпусков](https://github.com/MonstreX/equilibrium/releases) файл, который заканчивается на `-setup.exe`, запустите его и выберите язык. Про Linux написано в
+[README](../../../README.md#installing), по-английски. И нужен хотя бы один агент:
 
 - [Claude Code](https://code.claude.com/docs/en/setup)
 - [Codex](https://developers.openai.com/codex/cli)

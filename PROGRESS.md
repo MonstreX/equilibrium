@@ -13,6 +13,8 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 (`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`), and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
+After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017). `npm run release` makes it beside the zip.
+
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
 Last whole runs, of 0.3.0: 1820 unit tests, 579 tests of the built app on Windows and 468 on Debian, none failed.

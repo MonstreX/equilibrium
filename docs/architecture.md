@@ -39,7 +39,7 @@ same change when the structure it shows changes.
 | `src/main/app.ts`, `window.ts`, `first-show.ts`, `login.ts`, `background.ts`, `notices.ts`, `alerts.ts`, `slow.ts`, `language.ts`, `title-bar.ts`, `taskbar.ts`, `resources.ts`, `updating.ts`, `index.ts` | The process with the window: starts the core, passes calls on, shows notifications of the system | desktop, link, env, update, machines, `ipc/connect.ts`, `pages`, types of `browser/orders.ts`, shared | other features, store |
 | `src/preload` | The narrow bridge exposed to the window | shared, Electron | main, renderer |
 | `src/renderer` | The interface in React | shared, the bridge | Node, Electron, main |
-| `scripts` | Builds the package and installs it (ADR-0007), in Windows and on Linux by `platform-*.ts`; `machine.ts` packs the core for servers with every build; not a part of the app | Node, the system, `src/main/env/installation.ts` | the rest of src |
+| `scripts` | Builds the package and installs it (ADR-0007), in Windows and on Linux by `platform-*.ts`; `machine.ts` packs the core for servers with every build, `setup.ts` and `setup.nsi` make the installer for Windows (ADR-0017); not a part of the app | Node, the system, `src/main/env/installation.ts`, `src/shared/texts/*/setup.ts` | the rest of src |
 
 ## Dependency rules
 - `src/shared` imports nothing from Node, Electron, React or other modules (`shared-is-pure`)
@@ -57,10 +57,10 @@ Changes here need a review and tests of the failures:
 - `src/main/ipc`, `src/preload`: the security boundary between untrusted content and the system
 - `src/main/link`: any program of the computer can open the pipe of the core
 - `src/main/machines`, `src/main/relay.ts`, `src/main/env/ssh.ts`: a call that goes to the wrong computer changes or deletes files there, and a server is not trusted
-- `src/main/update`, `src/main/env/installation.ts`: replaces the folder of the installed app; a mistake can leave the user without it
+- `src/main/update`, `src/main/env/installation.ts`, `scripts/setup.nsi`: replaces the folder of the installed app; a mistake can leave the user without it, and the uninstaller deletes folders
 
 ## Conventions an agent cannot infer from the code
-- `src/main/env/installation.ts` is also run by the scripts of the package without a build, so it imports nothing but Node.
+- `src/main/env/installation.ts` is also run by the scripts of the package without a build, so it imports nothing but Node. For the same reason `src/shared/texts/*/setup.ts` imports only types.
 - A new version needs `version` in `package.json` and its description in `resources/whats-new.json`; a test compares them.
 - A path is always native to its environment (`E:\x` or `/home/x`) together with an `EnvId`. Convert with `env/paths.ts`.
   The app also runs on Linux itself: `tests/app/core.e2e.ts` runs the built core on both, `tests/app/host-window.e2e.ts`

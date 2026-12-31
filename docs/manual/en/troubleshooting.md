@@ -84,13 +84,18 @@ After a restart of the server this is normal. Projects, tabs and conversations a
 
 ### Windows warns about an unknown publisher
 
-The program is not signed. Download it only from the page of the [releases](https://github.com/MonstreX/equilibrium/releases).
+The installer and the program are not signed. Download them only from the page of the [releases](https://github.com/MonstreX/equilibrium/releases). In the blue window press "More info", then "Run anyway".
 
 ### After an update
 
 If the new version did not get into its place, the app says why at its next start; most often another program holds its folder, for example a terminal that is open in it. Close it and update once more.
 
 If the computer has lost its power in the middle of an update and the folder of the app is gone, rename `Equilibrium.previous` beside it to `Equilibrium`.
+
+### How to remove the app
+
+Settings of Windows → Apps → Installed apps → Equilibrium. Your projects and settings stay for the next installation, unless you tick **Also delete the list of projects, the settings and unsaved changes of files**.
+The folders of your projects, your agents and their conversations stay in any case. A copy that was unpacked from a zip is not in that list: delete its folder.
 
 ### After a crash
 

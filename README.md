@@ -39,11 +39,12 @@ Everything is on the page of the [releases](https://github.com/MonstreX/equilibr
 
 ### Windows
 
-1. Download `Equilibrium-…-windows-x64.zip` and unpack it into a folder of your own, for example
-   `%LOCALAPPDATA%\Programs\Equilibrium`.
-2. Start `Equilibrium.exe`. The program is not signed, so Windows may warn about an unknown publisher.
+Download `Equilibrium-…-windows-x64-setup.exe` and start it. It speaks English and Russian and needs no rights of an administrator. The app is in the Start menu then.
+The program is not signed, so Windows may warn about an unknown publisher: "More info", then "Run anyway".
 
-The app needs a folder that it may change, to update itself. To remove it, delete the folder.
+To remove it, open Settings → Apps → Installed apps in Windows. Your projects and settings stay unless you tick them there.
+
+Without an installation: download `Equilibrium-…-windows-x64.zip`, unpack it into a folder that the app may change, to update itself, and start `Equilibrium.exe`. To remove it, delete the folder.
 
 ### Debian and Ubuntu
 
@@ -86,7 +87,7 @@ on Linux in `~/.local/share/Equilibrium/app`. The same command updates it later,
 | `npm test` | Unit tests |
 | `npm run package -- --to <folder>` | Installs into another folder, without shortcuts |
 | `npm run package -- --only-build` | Only builds it, into `dist/Equilibrium` |
-| `npm run release` | Packs it for others: a zip on Windows, `.deb` and `.tar.gz` on Linux, and `whats-new.json` for the release |
+| `npm run release` | Packs it for others: an installer and a zip on Windows, `.deb` and `.tar.gz` on Linux, and `whats-new.json` for the release |
 
 ## Privacy
 

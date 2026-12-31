@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startAlone } from "../env/alone";
-import { exchange, InstallationError, type Obstacle, runningFrom } from "../env/installation";
+import { ABOUT, exchange, InstallationError, type Obstacle, runningFrom } from "../env/installation";
+import { listVersion } from "../env/listed";
 
 /** What the app tells the helper of the version after it: only new fields may come, none may change its meaning. */
 export interface Order {
@@ -90,6 +91,15 @@ function report(data: string, outcome: Outcome): void {
   }
 }
 
+/** The app works with a wrong number in the list of Windows, too. */
+function listNew(target: string): void {
+  try {
+    listVersion(target, String(JSON.parse(readFileSync(join(target, ABOUT), "utf8")).version));
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 /** Waits for the end of the app, exchanges its folder and starts it again, also the old one if that has failed. */
 export async function swap(order: Order, patience = PATIENCE): Promise<void> {
   const { target, name, data, args } = order;
@@ -97,4 +107,5 @@ export async function swap(order: Order, patience = PATIENCE): Promise<void> {
   report(data, outcome);
   if (args && (outcome === "done" || (await hasEnded(target, patience.again))))
     await startAlone(join(target, name), args);
+  if (outcome === "done") listNew(target);
 }

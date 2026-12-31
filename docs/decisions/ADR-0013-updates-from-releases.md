@@ -38,7 +38,8 @@ in a format of our own and puts them in place, and a setting for how often to lo
 
 ## Alternatives
 - `electron-updater`: needs the installers of electron-builder, which we do not have (ADR-0007), and shows Markdown.
-- An installer for Windows: nobody needs the rights of the administrator now, and an unsigned installer is stopped more often than a folder.
+- An installer for Windows: nobody needs the rights of the administrator now, and an unsigned installer is stopped more often than a folder. (Since ADR-0017 there is one for the first
+  installation. Updates go the same way as before.)
 - A helper in PowerShell and `sh`: nothing to copy, but the exchange with its way back would exist three times, and hidden scripts are what antivirus programs
   look for.
 - Changing single files while the app works: Windows keeps the program and its libraries locked.
