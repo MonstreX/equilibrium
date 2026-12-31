@@ -15,10 +15,10 @@ vi.mock("../../src/shared/agents", async (load) => {
 });
 
 const servers: Server[] = [];
-const listen = (server: Server, port = 0) =>
+const listen = (server: Server, port = 0, address = "127.0.0.1") =>
   new Promise<number>((resolve) => {
     servers.push(server);
-    server.listen(port, "127.0.0.1", () => resolve((server.address() as AddressInfo).port));
+    server.listen(port, address, () => resolve((server.address() as AddressInfo).port));
   });
 const bytes = (socket: Socket) => new Promise<Buffer>((resolve) => socket.once("data", resolve));
 
@@ -145,13 +145,45 @@ describe("the port of a login on a server", () => {
     await isClosed();
   });
 
-  it("says so if another program has it", async () => {
-    await listen(createServer(), known.port);
+  it.each(["127.0.0.1", "0.0.0.0", "::1"])("says so if another program has it at %s", async (address) => {
+    await listen(createServer(), known.port, address);
     await expect(start()).rejects.toThrow(`needs port ${known.port}`);
+    expect(ports.follow(login(true))).toEqual(login());
+  });
+
+  it("is opened once by two words of the user, and not at all if the login is given up meanwhile", async () => {
+    expect(await Promise.all([start(), start()])).toEqual([undefined, undefined]);
+    expect(await through("x")).toBe("hello x");
+    ports.end("t");
+    await isClosed();
+    const late = start();
+    ports.end("t");
+    await late;
+    await isClosed();
+  });
+
+  it("takes the connections with it that are still there", async () => {
+    await start();
+    const socket = connect(known.port, "127.0.0.1", () => socket.write("x"));
+    const closed = new Promise((resolve) => socket.once("close", resolve));
+    await bytes(socket);
+    ports.end("t");
+    socket.resume();
+    await closed;
+  });
+
+  it("shows the page a login through the browser only while the port is open", async () => {
+    // The app was started anew, and the login on the server has gone on.
+    expect(ports.follow(login(true))).toEqual(login());
+    await start();
+    expect(ports.follow(login(true))).toEqual(login(true));
+    ports.end("t");
+    expect(ports.follow(login(true))).toEqual(login());
   });
 
   it("says so if the server passes nothing on, also when that turns out later", async () => {
     await expect(ports.start("t", "m", "Box", { ...line, noPages: "forbidden" })).rejects.toThrow("Box passes no");
+    await expect(ports.start("t", "m", "Box", { ...line, noPages: "port" })).rejects.toThrow("No free port");
     await start();
     expect(ports.blocked("other")).toBe(false);
     expect(ports.blocked("m")).toBe(true);

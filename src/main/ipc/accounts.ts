@@ -32,6 +32,8 @@ import { openTerminalTab } from "./tabs";
 
 /** A merge that takes longer goes on at the next switch, see `shareFolder`. */
 const SETTLE_MS = 10_000;
+/** The command in a terminal has ended, or its shell with it. */
+const ENDS: TabState[] = ["idle", "exited", "error"];
 
 /** A tab that was opened for an agent has no use for accounts of the other one. */
 function mayUse(tab: Tab, provider: ProviderId): boolean {
@@ -94,6 +96,7 @@ export class AccountDesk {
     const worked = this.working.delete(tabId);
     if (state === "working") this.working.add(tabId);
     const tab = this.store.state.tabs.find(({ id }) => id === tabId);
+    if (worked && tab?.kind === "terminal" && ENDS.includes(state)) this.wayEnds(tab);
     if (!worked || state !== "idle" || !tab) return;
     const isLogin = this.logins.delete(tabId);
     if (isLogin && !this.terminals.hasFailed(tabId)) this.loggedIn.add(tabId);
@@ -101,6 +104,14 @@ export class AccountDesk {
     if (tab.kind !== "terminal") return;
     const account = tab.login || tab.agent ? accountOfTab(this.store.state, tab) : undefined;
     if (account) this.refresh([account.id], isLogin);
+  }
+
+  /** With the command of a login its way through the browser is over, too: the app closes the port for it then. */
+  private wayEnds({ id, next }: TerminalTab): void {
+    if (!next?.byBrowser || !this.logins.has(id)) return;
+    this.store.update(() => {
+      delete next.byBrowser;
+    });
   }
 
   /** An agent has answered under an account that is not on the list: the user may have logged in just now. */
@@ -217,11 +228,15 @@ export class AccountDesk {
     const tab = this.store.tab(tabId);
     if (tab.kind !== "terminal" || !tab.login || !tab.next) throw new Error(t().common.notTerminal);
     const { next } = tab;
+    // The end of the command that runs now is not the end of this login.
+    this.logins.delete(tabId);
+    this.loggedIn.delete(tabId);
     this.store.update(() => {
       tab.next = { ...next, byBrowser };
     });
-    this.beginLogin(tab);
+    this.terminals.runFirstCommand(tabId);
     await this.terminals.restart(tabId);
+    this.logins.add(tabId);
   }
 
   private async checkLogin(tabId: string): Promise<LoginResult> {

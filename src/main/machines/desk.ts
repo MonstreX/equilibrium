@@ -11,7 +11,7 @@ import { host } from "../env/host";
 import { configuredHosts, connectSsh, findSsh, freePort, keyProblem } from "../env/ssh";
 import type { MachineMethod, Reply, WindowHandlers } from "../ipc/dispatch";
 import { MachineBrowser } from "./browser";
-import { LoginPorts } from "./login-ports";
+import { LoginPorts, whyNotThrough } from "./login-ports";
 import { Machine, type Tools } from "./machine";
 import { NodeFiles } from "./node-files";
 import { MachineProjects } from "./projects";
@@ -117,8 +117,7 @@ export class MachinesDesk {
       this.begin(own).catch((error: Error) => this.events.receive("problem", { message: error.message }));
     }
     const state = this.projects.follow(own);
-    this.logins.follow(state.tabs);
-    return state;
+    return { ...state, tabs: this.logins.follow(state.tabs) };
   }
 
   /** A call of the page for any core. */
@@ -144,7 +143,9 @@ export class MachinesDesk {
       }
     }
     const reply = await this.projects.call("changeLogin", args);
-    if (!reply.ok) this.logins.end(tabId);
+    // What has failed changes nothing: neither a login that was to go through the browser, nor one that still does.
+    if (reply.ok !== (args[1] === true)) this.logins.end(tabId);
+    this.events.changed();
     return reply;
   }
 
@@ -306,8 +307,7 @@ export class MachinesDesk {
         if (stage !== "online") this.browser.lost(id);
         if (RESTORING.has(stage)) this.projects.part(id);
         else if (stage !== "online") this.projects.gone(id);
-        if (machine.noPages === "forbidden" && this.logins.blocked(id))
-          this.events.receive("problem", { message: t().machines.loginNotPassed(about.name) });
+        this.passesNothing(machine);
         this.events.states(this.states());
         this.giveBack(id);
       },
@@ -328,6 +328,13 @@ export class MachinesDesk {
     machine.mayRun = this.changed.delete(id);
     this.machines.set(id, machine);
     return machine;
+  }
+
+  /** A login that goes through the browser cannot go on in this way. */
+  private passesNothing({ about, noPages }: Machine): void {
+    if (noPages === undefined || !this.logins.blocked(about.id)) return;
+    this.events.receive("problem", { message: whyNotThrough(about.name, noPages) });
+    this.events.changed();
   }
 
   private async tools(): Promise<Tools> {

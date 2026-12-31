@@ -44,7 +44,13 @@ cat > bin/codex <<'END'
 // Nobody is logged in there.
 const args = process.argv.slice(2);
 if (args[0] !== "app-server") console.log("codex args=[" + args.join(" ") + "]");
-else
+if (args.includes("login") && !args.includes("--device-auth")) {
+  // As the real one it waits for the answer of the page, and ends with it.
+  const page = require("node:http").createServer((request, answer) => {
+    answer.end("from-the-server", () => request.url === "/end" && process.exit(1));
+  });
+  page.listen(1455, "127.0.0.1");
+} else if (args[0] === "app-server")
   require("node:readline").createInterface({ input: process.stdin }).on("line", (line) => {
     const { id } = JSON.parse(line);
     if (id !== undefined) console.log(JSON.stringify({ id, result: { account: null } }));
@@ -292,25 +298,33 @@ echo 'PATH="$PATH:${stand.home}/late"' > .bashrc; echo '. "$HOME/.bashrc"' >> .p
     "leads the browser to the login on the server, if the user wants that",
     async () => {
       const line = stage.page.locator(".login-next");
-      const answer = () => fetch("http://127.0.0.1:1455/answer").then((reply) => reply.text());
-      await expect(answer()).rejects.toThrow();
+      const answer = (path = "") =>
+        fetch(`http://127.0.0.1:1455/${path}`).then(
+          (reply) => reply.text(),
+          (error) => error.cause.code,
+        );
+      const codes = async () => (await stage.output(tab)).split("login --device-auth]").length;
+      expect(await answer()).toBe("ECONNREFUSED");
       const tab = (await active<TerminalTab>()) as TerminalTab;
-      await line.getByRole("button", { name: "Log in through the browser" }).click();
+      const before = await codes();
+      const choose = (name: string) => line.getByRole("button", { name }).click();
+      await choose("Log in through the browser");
       await line.getByText("The app passes the answer of the page on to the server.").waitFor();
       await until("the usual login", async () =>
         /codex args=\[(?!.*device-auth).*login\]/.test(await stage.output(tab)),
       );
-      // Stands for the agent, which waits for the answer of the page there.
-      onServer(
-        `mkdir -p ${stand.home}/page && echo from-the-server > ${stand.home}/page/answer
-setsid -f timeout 30 python3 -m http.server 1455 --bind 127.0.0.1 -d ${stand.home}/page > /dev/null 2>&1 < /dev/null`,
-      );
-      await until("the page", async () => (await answer().catch(() => "")).trim() === "from-the-server", 15_000);
-      await line.getByRole("button", { name: "Log in with a code" }).click();
-      await until("the code", async () => /login --device-auth\]/.test(await stage.output(tab)));
+      const isThere = () => until("the page", async () => (await answer()) === "from-the-server", 15_000);
+      const isClosed = () => until("the closed port", async () => (await answer()) === "ECONNREFUSED", 5000);
+      await isThere();
+      await choose("Log in with a code");
+      await until("the code", async () => (await codes()) > before);
+      await isClosed();
+      // It is over with the command as well, and nobody has to say so.
+      await choose("Log in through the browser");
+      await isThere();
+      expect(await answer("end")).toBe("from-the-server");
       await line.getByRole("button", { name: "Log in through the browser" }).waitFor();
-      onServer("pkill -f '[h]ttp.server 1455' || true");
-      await expect(answer()).rejects.toThrow();
+      await isClosed();
     },
     60_000,
   );

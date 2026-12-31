@@ -7,7 +7,7 @@ import type { TerminalTab } from "@shared/types";
 import { useCallback, useEffect, useState } from "react";
 import { envName } from "../accounts";
 import { goOnAfterLogin } from "../login";
-import { send, showError, useView } from "../state";
+import { bridge, send, showError, useView } from "../state";
 
 /** Asks the agent when the command of the login has ended, when the user comes back to the tab, and on request. */
 export function useLoginCheck(tabId: string) {
@@ -45,10 +45,18 @@ export function useLoginAway({ shell, next }: TerminalTab): string | undefined {
 
 /** The other way to log in on a server, for an agent that has two: not every account accepts a code. */
 export function LoginWay({ tab: { id, shell, next } }: { tab: TerminalTab }) {
+  const [isChanging, setChanging] = useState(false);
   if (!next || !isServer(shellEnv(shell)) || !aboutAgent(next.provider).loginPort) return null;
   const { byBrowser, byCode } = t().session;
+  const change = () => {
+    setChanging(true);
+    bridge
+      .invoke("changeLogin", id, !next.byBrowser)
+      .catch(showError)
+      .finally(() => setChanging(false));
+  };
   return (
-    <button type="button" className="button" onClick={() => send("changeLogin", id, !next.byBrowser)}>
+    <button type="button" className="button" disabled={isChanging} onClick={change}>
       {next.byBrowser ? byCode : byBrowser}
     </button>
   );

@@ -15,7 +15,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1798 unit tests, none failed; 572 tests of the built app on Windows, one failed by a race in the test, which is corrected; 461 on Debian, none failed.
+Last whole runs: 1810 unit tests, none failed; 572 tests of the built app on Windows, one failed by a race in the test, which is corrected; 461 on Debian, none failed.
 
 ## Known defects
 
@@ -40,9 +40,9 @@ Last whole runs: 1798 unit tests, none failed; 572 tests of the built app on Win
 
 ## Not tried
 
-- Agents on a server: Claude Code 2.1.358 and Codex 0.180.0 have worked on a Debian (chat, permissions, stop, a cut, a crash of the core, handing over both ways, the browser). Not tried there:
+- Agents on a server: Claude Code 2.1.358 and Codex 0.180.0 have worked on a Debian (chat, permissions, stop, a cut, a crash of the core, the app closed during an answer, handing over both ways, the browser). Not tried there:
   Codex in a terminal beyond its question about the folder, OpenCode, and the login of Claude Code. The login of Codex there is `codex login --device-auth`. ChatGPT refused the code of one
-  account although it was allowed, so there is a second way through the browser (`machines/login-ports.ts`). The same way by hand (`ssh -L`) has worked with that account.
+  account although it was allowed, so there is a second way through the browser (`machines/login-ports.ts`). The real Codex answers at that port; a login finished in this way was not tried, only the same by hand (`ssh -L`).
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take a long record of a chat inside of a message (C25): with a short one both have answered rightly.

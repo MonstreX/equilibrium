@@ -1,11 +1,13 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { type AddressInfo, connect as connectTo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type DeskEvents, MachinesDesk } from "../../src/main/machines/desk";
+import type * as Agents from "../../src/shared/agents";
 import { DEFAULT_SETTINGS } from "../../src/shared/defaults";
 import type { Machine, MachineState } from "../../src/shared/machines";
-import type { AppState, Project } from "../../src/shared/types";
+import type { AppState, Project, TerminalTab } from "../../src/shared/types";
 import { Ssh } from "./stand-in";
 
 const { connections, connect } = vi.hoisted(() => ({ connections: [] as Ssh[], connect: vi.fn() }));
@@ -16,6 +18,13 @@ vi.mock("../../src/main/env/ssh", () => ({
   configuredHosts: async () => [],
   connectSsh: connect,
 }));
+
+const known = vi.hoisted(() => ({ port: 0 }));
+vi.mock("../../src/shared/agents", async (load) => {
+  const agents = await load<typeof Agents>();
+  const aboutAgent: typeof agents.aboutAgent = (id) => ({ ...agents.aboutAgent(id), loginPort: known.port });
+  return { ...agents, aboutAgent };
+});
 
 const root = mkdtempSync(join(tmpdir(), "ade-desk-"));
 const archive = join(root, "machine.tar.gz");
@@ -178,6 +187,85 @@ describe("a server that is in the list twice", () => {
     await stage("taken");
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(connections).toHaveLength(3);
+  });
+});
+
+describe("a login on a server through the browser", () => {
+  const withLogin = (byBrowser?: boolean) => {
+    const next = { provider: "codex", view: "chat", ...(byBrowser === undefined ? {} : { byBrowser }) };
+    const tab = { id: "l", projectId: "p", kind: "terminal", title: "Login", shell: "bash", login: true, next };
+    return { ...there, tabs: [tab] };
+  };
+  const isOpen = () =>
+    new Promise<boolean>((resolve) => {
+      const socket = connectTo(known.port, "127.0.0.1", () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.once("error", () => resolve(false));
+    });
+  const byBrowser = () => (shown.tabs[0] as TerminalTab).next?.byBrowser;
+  const asked = (ssh: Ssh) => ssh.heard.split("\n").filter((one) => one.includes('"changeLogin"'));
+  /** Presses the button and lets the core answer, if it is asked. */
+  const press = async (ssh: Ssh, isThrough: boolean, reply: unknown = { ok: true }) => {
+    const before = asked(ssh).length;
+    const answer = desk.call("changeLogin", ["l", isThrough]);
+    await vi.waitUntil(() => asked(ssh).length > before, { timeout: 3000, interval: 1 });
+    if (reply && (reply as { ok: boolean }).ok) ssh.say({ event: "state", payload: withLogin(isThrough) });
+    ssh.say({ id: JSON.parse(asked(ssh).at(-1) ?? "{}").id, reply });
+    return answer;
+  };
+  let ssh: Ssh;
+  beforeEach(async () => {
+    const free = createServer();
+    known.port = await new Promise<number>((resolve) => {
+      free.listen(0, "127.0.0.1", () => resolve((free.address() as AddressInfo).port));
+    });
+    await new Promise((done) => free.close(done));
+    show();
+    ssh = await connection(1);
+    ssh.ready(true, withLogin());
+    await stage("online");
+  });
+
+  it("has its port until the user goes back to the code", async () => {
+    expect(await isOpen()).toBe(false);
+    expect(await press(ssh, true)).toMatchObject({ ok: true });
+    expect([await isOpen(), byBrowser()]).toEqual([true, true]);
+    // It could not be changed back, so it goes on as it was.
+    expect(await press(ssh, false, { ok: false, error: "No" })).toEqual({ ok: false, error: "No" });
+    expect([await isOpen(), byBrowser()]).toEqual([true, true]);
+    await press(ssh, false);
+    expect([await isOpen(), byBrowser()]).toEqual([false, false]);
+  });
+
+  it("is not begun there if the port is taken here, or without one if the core refuses", async () => {
+    const other = createServer();
+    await new Promise<void>((resolve) => other.listen(known.port, "127.0.0.1", resolve));
+    expect(await desk.call("changeLogin", ["l", true])).toMatchObject({ ok: false });
+    expect(asked(ssh)).toEqual([]);
+    await new Promise((done) => other.close(done));
+    expect(await press(ssh, true, { ok: false, error: "No" })).toEqual({ ok: false, error: "No" });
+    expect(await isOpen()).toBe(false);
+  });
+
+  it("loses its port with the server, and the page does not say that it still has one", async () => {
+    await press(ssh, true);
+    desk.handlers().disconnectMachine("m");
+    await stage("off");
+    expect(await isOpen()).toBe(false);
+    await desk.handlers().connectMachine("m");
+    (await connection(2)).ready(true, withLogin(true));
+    await stage("online");
+    expect([await isOpen(), byBrowser()]).toEqual([false, undefined]);
+  });
+
+  it("is over if the server turns out to pass nothing on, and the user hears of it", async () => {
+    await press(ssh, true);
+    ssh.stderr.write("channel 3: open failed: administratively prohibited: open failed\r\n");
+    await vi.waitUntil(() => receive.mock.calls.some(([event]) => event === "problem"));
+    expect(receive.mock.lastCall?.[1]).toMatchObject({ message: expect.stringContaining("Box passes no") });
+    expect([await isOpen(), byBrowser()]).toEqual([false, undefined]);
   });
 });
 

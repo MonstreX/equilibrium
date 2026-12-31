@@ -174,6 +174,32 @@ describe("AccountDesk", () => {
     expect(await checkLogin(id)).toHaveProperty("isOver", true);
   });
 
+  it.each<[TabState, TabState]>([
+    ["working", "idle"],
+    ["working", "exited"],
+    ["working", "error"],
+  ])("ends the way through the browser with the command of the login: %s, then %s", async (first, end) => {
+    const { loginFor, changeLogin, checkLogin } = desk.handlers();
+    const { id } = await loginFor("p", { provider: "codex", view: "chat" });
+    const byBrowser = () => (store.tab(id) as TerminalTab).next?.byBrowser;
+    desk.tabState(id, "working");
+    // The command with the code ends for the new one, and that says nothing about the login.
+    terminals.restart.mockImplementationOnce(async () => {
+      desk.tabState(id, "idle");
+      desk.tabState(id, "exited");
+      return undefined;
+    });
+    await changeLogin(id, true);
+    expect(byBrowser()).toBe(true);
+    expect(await checkLogin(id)).not.toHaveProperty("isOver");
+    desk.tabState(id, "idle");
+    desk.tabState(id, first);
+    expect(byBrowser()).toBe(true);
+    desk.tabState(id, end);
+    expect(byBrowser()).toBeUndefined();
+    expect((store.tab(id) as TerminalTab).next).toMatchObject({ provider: "codex", view: "chat" });
+  });
+
   it("logs in without a project, one login at a time", async () => {
     store.state.projects = [];
     const { openLogin, checkLogin } = desk.handlers();
