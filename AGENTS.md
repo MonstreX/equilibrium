@@ -8,6 +8,8 @@ dependencies; a change of it needs a new decision.
 - `npm run dev` starts the app, `npm run build` builds it. `ADE_DATA_DIR` points tests to a separate state folder.
 - `npm run package` installs the app or updates the installed one (`docs/decisions/ADR-0007-own-package-script.md`).
 - Typical things look and behave as in VS Code and the IDEs of JetBrains.
+- Numbers of versions and the steps of a release follow `docs/decisions/ADR-0016-version-numbers.md`, always: corrections raise the last number, something new
+  the middle one. Only a release changes the number.
 
 ## Checks
 
