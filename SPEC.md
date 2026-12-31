@@ -138,7 +138,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
 - **R2. Connecting.** The window shows what is being done. An unknown server is asked about with its fingerprint; passwords, phrases of keys and codes are asked for in a window and never
   stored. The app sets the server up by itself, in the folder `.equilibrium` of the home folder and without administrator rights. Every failure says in plain words what is wrong and what helps.
 - **R3.** Then a folder of the server is chosen, and it is a project like any other: terminals, chats, accounts, conversations, files, git and the browser. The agents, logins and conversations are those the
-  user has there. The card, the status bar and the hints name the server.
+  user has there. The card, the status bar and the hints name the server. Codex logs in there with a code or, if the user chooses that beside the login, through the browser of this computer.
 - **R4.** What needs a program or a folder of this computer is not offered there: opening in an editor, showing in the file manager.
 - **R5. Without a connection** the agents go on. The projects stay in the list with a sign. While the app connects again, the tabs stay on the screen to be read, with a line that says so; nothing can be sent. It
   connects by itself if no question is needed for it, otherwise by a click. After that everything is there, nothing twice, and nothing that was typed is lost.

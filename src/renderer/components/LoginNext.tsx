@@ -37,9 +37,21 @@ export function useLoginCheck(tabId: string) {
 }
 
 /** The agent on a server has no browser there, so the user is the one who brings its address and the code together. */
-export function useLoginAway({ shell }: TerminalTab): string | undefined {
+export function useLoginAway({ shell, next }: TerminalTab): string | undefined {
   const env = shellEnv(shell);
-  return isServer(env) ? t().session.loginAway(envName(env)) : undefined;
+  const { loginAway, loginThrough } = t().session;
+  return isServer(env) ? (next?.byBrowser ? loginThrough : loginAway)(envName(env)) : undefined;
+}
+
+/** The other way to log in on a server, for an agent that has two: not every account accepts a code. */
+export function LoginWay({ tab: { id, shell, next } }: { tab: TerminalTab }) {
+  if (!next || !isServer(shellEnv(shell)) || !aboutAgent(next.provider).loginPort) return null;
+  const { byBrowser, byCode } = t().session;
+  return (
+    <button type="button" className="button" onClick={() => send("changeLogin", id, !next.byBrowser)}>
+      {next.byBrowser ? byCode : byBrowser}
+    </button>
+  );
 }
 
 function Line({ tab, next }: { tab: TerminalTab; next: SessionChoice }) {
@@ -54,6 +66,7 @@ function Line({ tab, next }: { tab: TerminalTab; next: SessionChoice }) {
         {[away, afterLogin(words.join(", "))].filter(Boolean).join(" ")}
         {state && <span className="login-next__state">{` ${state}`}</span>}
       </p>
+      <LoginWay tab={tab} />
       <button type="button" className="button" disabled={isAsking} onClick={ask}>
         {loggedIn}
       </button>

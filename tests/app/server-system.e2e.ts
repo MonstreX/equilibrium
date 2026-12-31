@@ -53,7 +53,10 @@ describe.skipIf(!mayChange)("the system of a real server", () => {
     machine.disconnect();
     await there(`${WITHOUT}; ${UNMOUNT}; true`);
   });
-  afterAll(() => questions.close());
+  afterAll(async () => {
+    questions.close();
+    await there(CLEAN);
+  });
 
   it("without room says so, and the core tells when it cannot save any more", async () => {
     const small = (megabytes: number) =>
@@ -73,7 +76,7 @@ describe.skipIf(!mayChange)("the system of a real server", () => {
     await there(`rm ${FOLDER}/filler`);
     await call("updateSettings", { terminalFontSize: 16 });
     await until("the state", async () =>
-      (await there(`cat ${FOLDER}/data/state.json`)).includes('"terminalFontSize": 16'),
+      (await there(`cat ${FOLDER}/data/state.json || true`)).includes('"terminalFontSize": 16'),
     );
     await machine.quit(20_000);
     await leave();

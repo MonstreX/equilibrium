@@ -393,6 +393,7 @@ export const schemas = {
   openLogin: z.tuple([env, worker]),
   loginFor: z.tuple([id, afterLogin]),
   checkLogin: z.tuple([id]),
+  changeLogin: z.tuple([id, z.boolean()]),
   forgetNext: z.tuple([id]),
   checkAgent: z.union([z.tuple([env, provider]), z.tuple([env, provider, id])]),
   agentVersion: z.tuple([env, provider]),

@@ -220,6 +220,11 @@ describe("accounts of two agents", () => {
     // On a server it would wait there for a browser that is on another computer.
     vi.stubEnv("SSH_CONNECTION", "192.0.2.1 5000 192.0.2.2 22");
     expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login --device-auth");
+    // Unless the user has chosen it: then the app leads the answer of the page there.
+    await desk.handlers().changeLogin(tab.id, true);
+    expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login");
+    await desk.handlers().changeLogin(tab.id, false);
+    expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login --device-auth");
   });
 
   it("open a tab of Codex without a number of the conversation", async () => {

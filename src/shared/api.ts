@@ -324,6 +324,8 @@ export interface Api {
   /** Opens a tab for the login that this session needs. */
   loginFor(projectId: string, next: AfterLogin): Tab;
   checkLogin(tabId: string): LoginResult;
+  /** Begins a login on a server anew, through the browser of this computer or with a code. */
+  changeLogin(tabId: string, byBrowser: boolean): void;
   /** The session is not wanted any more, and the tab is only for the login. */
   forgetNext(tabId: string): void;
   checkAgent(env: EnvId, provider: ProviderId, accountId?: string): AgentCheck;

@@ -9,6 +9,7 @@ export const codex: AgentDescription = {
   formerMode: "codexMode",
   takesDuringWork: true,
   sideCommands: ["btw", "side"],
+  loginPort: 1455,
   profile: {
     folder: ".codex",
     login: "auth.json",

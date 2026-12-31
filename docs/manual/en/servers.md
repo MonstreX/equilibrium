@@ -40,11 +40,7 @@ An agent that has no login on the server says **not logged in**, and **Log in** 
 
 Codex shows a code for that page. ChatGPT accepts it only if the login with a code for devices is allowed in its security settings. Allow it first and press **Log in** again: a code from before is refused.
 
-Some accounts refuse the code all the same. Then log in once through the usual page, from a terminal of this computer:
-
-1. Close the login that waits, and run `ssh -L 1455:localhost:1455 me@example.com` with your own address.
-2. Run `codex login` there and open the long address it shows in the browser of this computer.
-3. When the browser says that the login is done, close the terminal and open the window of the session again: the agent is ready there.
+Some accounts refuse the code all the same. Then press **Log in through the browser** beside the login: Codex starts its usual login, and you open the long address it shows. The app passes the answer of the page on to the server; for this it uses port 1455 of this computer until the login is done. **Log in with a code** leads back.
 
 ## What is different
 

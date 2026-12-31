@@ -115,6 +115,10 @@ export const window = {
     loginAlone: "Log in here. The window closes by itself as soon as the agent has the login.",
     loginAway: (server: string) =>
       `The agent runs on ${server}. Open the address it shows in the browser of this computer. If the agent shows a code, enter it on that page; if the page shows one, paste it here.`,
+    loginThrough: (server: string) =>
+      `The agent runs on ${server}. Open the address it shows in the browser of this computer and log in there. The app passes the answer of the page on to the server.`,
+    byBrowser: "Log in through the browser",
+    byCode: "Log in with a code",
     loggedIn: "I have logged in",
     handOver: "Hand over…",
     handOverTo: "Hand over to another agent",

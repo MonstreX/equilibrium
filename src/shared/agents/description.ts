@@ -29,6 +29,8 @@ export interface AgentDescription {
   takesDuringWork: boolean;
   /** Commands in a chat that ask beside the conversation. Without one the agent cannot be asked beside its work. */
   sideCommands: readonly string[];
+  /** The page of its login gives the answer to this port of the computer it runs on. */
+  loginPort?: number;
   /** Without it the app knows no accounts and no limits of the agent. */
   profile?: AgentProfile;
   /** Accounts have common conversations for one project, or for all of them at once. */

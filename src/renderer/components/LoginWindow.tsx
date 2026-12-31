@@ -5,7 +5,7 @@ import { send, useSettings, useView } from "../state";
 import { TerminalView } from "../terminal/TerminalView";
 import { useTheme } from "../theme";
 import { Modal } from "./Dialogs";
-import { useLoginAway, useLoginCheck } from "./LoginNext";
+import { LoginWay, useLoginAway, useLoginCheck } from "./LoginNext";
 
 function Login({ tab }: { tab: TerminalTab }) {
   const settings = useSettings();
@@ -23,6 +23,7 @@ function Login({ tab }: { tab: TerminalTab }) {
         <span className="login-next__text login-next__state" aria-live="polite">
           {state}
         </span>
+        <LoginWay tab={tab} />
         <button type="button" className="button" onClick={close}>
           {t().words.cancel}
         </button>

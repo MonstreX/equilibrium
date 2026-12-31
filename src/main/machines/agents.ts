@@ -85,7 +85,7 @@ export const agentParts = {
     .optional(),
   agentEnded: flag,
   login: flag,
-  next: (choice.extend({ tabId: id.optional() }) satisfies z.ZodType<AfterLogin>).optional(),
+  next: (choice.extend({ tabId: id.optional(), byBrowser: flag }) satisfies z.ZodType<AfterLogin>).optional(),
   running: z.object({ sessionId, cwd: path, provider: provider.optional() }).optional(),
 };
 

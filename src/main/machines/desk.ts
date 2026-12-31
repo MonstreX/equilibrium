@@ -11,6 +11,7 @@ import { host } from "../env/host";
 import { configuredHosts, connectSsh, findSsh, freePort, keyProblem } from "../env/ssh";
 import type { MachineMethod, Reply, WindowHandlers } from "../ipc/dispatch";
 import { MachineBrowser } from "./browser";
+import { LoginPorts } from "./login-ports";
 import { Machine, type Tools } from "./machine";
 import { NodeFiles } from "./node-files";
 import { MachineProjects } from "./projects";
@@ -79,6 +80,7 @@ export class MachinesDesk {
   private listed: About[] = [];
   private readonly projects: MachineProjects;
   private readonly browser: MachineBrowser;
+  private readonly logins = new LoginPorts();
 
   constructor(
     private readonly place: Place,
@@ -114,16 +116,36 @@ export class MachinesDesk {
       this.hasBegun = true;
       this.begin(own).catch((error: Error) => this.events.receive("problem", { message: error.message }));
     }
-    return this.projects.follow(own);
+    const state = this.projects.follow(own);
+    this.logins.follow(state.tabs);
+    return state;
   }
 
   /** A call of the page for any core. */
   async call(method: string, args: unknown[]): Promise<Reply> {
     const asks = method === "answerSite" ? this.browser.whoAsks(args[0]) : undefined;
     if (asks !== undefined) return this.machines.get(asks)?.call(method, args) ?? { ok: true, value: undefined };
+    if (method === "changeLogin") return this.changeLogin(args);
     const reply = await this.projects.call(method, args);
     if (method !== "browserAgents" || !reply.ok) return reply;
     return { ok: true, value: this.browserAgents(reply.value as BrowserAgentsState) };
+  }
+
+  /** The port has to be there before the agent shows its page; if it cannot be, the login that runs goes on. */
+  private async changeLogin(args: unknown[]): Promise<Reply> {
+    const tabId = String(args[0]);
+    const id = this.projects.serverOfTab(tabId);
+    const machine = id === undefined ? undefined : this.machines.get(id);
+    if (id !== undefined && machine && args[1] === true) {
+      try {
+        await this.logins.start(tabId, id, this.nameOf(id), machine);
+      } catch (error) {
+        return { ok: false, error: (error as Error).message };
+      }
+    }
+    const reply = await this.projects.call("changeLogin", args);
+    if (!reply.ok) this.logins.end(tabId);
+    return reply;
   }
 
   /** What agents do in the browser, those of this computer and those of the servers. */
@@ -242,6 +264,7 @@ export class MachinesDesk {
     const machines = [...this.machines.values()];
     const left: string[] = [];
     this.questions.refuseAll();
+    this.logins.close();
     if (this.stopsWithApp) {
       await Promise.all(machines.map((one) => one.quit(STOP_MS).catch(() => left.push(one.about.name))));
     }
@@ -283,6 +306,8 @@ export class MachinesDesk {
         if (stage !== "online") this.browser.lost(id);
         if (RESTORING.has(stage)) this.projects.part(id);
         else if (stage !== "online") this.projects.gone(id);
+        if (machine.noPages === "forbidden" && this.logins.blocked(id))
+          this.events.receive("problem", { message: t().machines.loginNotPassed(about.name) });
         this.events.states(this.states());
         this.giveBack(id);
       },

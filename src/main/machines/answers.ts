@@ -140,6 +140,7 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   openLogin: tab,
   loginFor: tab,
   checkLogin: agentAnswers.login,
+  changeLogin: nothing,
   forgetNext: nothing,
   checkAgent: agentAnswers.check,
   agentVersion: agentAnswers.version,

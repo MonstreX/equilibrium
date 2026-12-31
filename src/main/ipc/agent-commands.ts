@@ -102,5 +102,5 @@ const isAway = (): boolean => process.env.SSH_CONNECTION !== undefined;
 function loginCommand(store: Store, { accountId, next }: TerminalTab): string {
   const account = store.state.accounts.find(({ id }) => id === accountId);
   const { login, loginAway } = moduleOf(account?.provider ?? next?.provider ?? FIRST_AGENT).terminal;
-  return isAway() && loginAway ? loginAway : login;
+  return isAway() && loginAway && !next?.byBrowser ? loginAway : login;
 }

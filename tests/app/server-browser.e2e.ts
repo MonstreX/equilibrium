@@ -105,7 +105,8 @@ END`);
     }
     site = await until("the tab", async () => (await pages())[0]);
     await titled("There");
-    expect((await pages())[0]?.title).toBe("There");
+    // The tab gets it from the core on the server, a moment later.
+    await until("the title of the tab", async () => (await pages())[0]?.title === "There");
     await stage.shot("server-browser");
   });
 

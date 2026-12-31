@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { host } from "../../src/main/env/host";
 import { accountOfTab } from "../../src/shared/accounts";
 import type { ChatTab, Project, Tab, TerminalTab } from "../../src/shared/types";
-import { PNG, pathInLinux, until } from "./harness";
+import { isLinux, PNG, pathInLinux, until } from "./harness";
 import { ServerWindow } from "./server-window";
 import { onServer, SshStand, whyNoStand } from "./ssh-stand";
 
@@ -286,6 +286,34 @@ echo 'PATH="$PATH:${stand.home}/late"' > .bashrc; echo '. "$HOME/.bashrc"' >> .p
     await until("the command", async () => /codex args=\[.*login --device-auth\]/.test(await stage.output(tab)));
     assert(tab.login);
   }, 60_000);
+
+  // On Linux the stand is this computer, and there is only one such port.
+  it.skipIf(isLinux)(
+    "leads the browser to the login on the server, if the user wants that",
+    async () => {
+      const line = stage.page.locator(".login-next");
+      const answer = () => fetch("http://127.0.0.1:1455/answer").then((reply) => reply.text());
+      await expect(answer()).rejects.toThrow();
+      const tab = (await active<TerminalTab>()) as TerminalTab;
+      await line.getByRole("button", { name: "Log in through the browser" }).click();
+      await line.getByText("The app passes the answer of the page on to the server.").waitFor();
+      await until("the usual login", async () =>
+        /codex args=\[(?!.*device-auth).*login\]/.test(await stage.output(tab)),
+      );
+      // Stands for the agent, which waits for the answer of the page there.
+      onServer(
+        `mkdir -p ${stand.home}/page && echo from-the-server > ${stand.home}/page/answer
+setsid -f timeout 30 python3 -m http.server 1455 --bind 127.0.0.1 -d ${stand.home}/page > /dev/null 2>&1 < /dev/null`,
+      );
+      await until("the page", async () => (await answer().catch(() => "")).trim() === "from-the-server", 15_000);
+      await line.getByRole("button", { name: "Log in with a code" }).click();
+      await until("the code", async () => /login --device-auth\]/.test(await stage.output(tab)));
+      await line.getByRole("button", { name: "Log in through the browser" }).waitFor();
+      onServer("pkill -f '[h]ttp.server 1455' || true");
+      await expect(answer()).rejects.toThrow();
+    },
+    60_000,
+  );
 
   it("has made no defect in the page", () => {
     expect(stage.problems).toEqual([]);

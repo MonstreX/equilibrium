@@ -57,6 +57,10 @@ export const servers = {
       noRight: "The user has no right to write into the home folder on the server.",
       noExec: "The home folder on the server lies on a disk from which programs cannot be started (noexec).",
     },
+    loginPortTaken: (port: number) =>
+      `The login through the browser needs port ${port} of this computer, and another program uses it, perhaps another login. End that one and try again, or log in with a code.`,
+    loginNotPassed: (name: string) =>
+      `${name} passes no connections on, so the login through the browser does not work there. Log in with a code.`,
     noKeyFile: (file: string) => `There is no key file ${file}.`,
     puttyKey: (file: string) =>
       `${file} is a key of PuTTY, which ssh cannot read. Open it in PuTTYgen, choose “Conversions”, “Export OpenSSH key”, and name the new file here.`,

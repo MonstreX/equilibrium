@@ -55,6 +55,10 @@ and only the first name keeps it.
 every connection. Without a connection the proxy of the project leads nowhere: a page fails, and never shows the `localhost` of this computer instead. Agents on the server use the browser as those here do. Their orders are
 checked for form, and a server reaches only the tabs of its own projects. Which sites an agent may use is decided by the core on the server, where the permissions of the project are.
 
+**A login through the browser.** Codex on a server logs in with a code, as its usual page gives the answer to port 1455 of the computer the browser is on. Not every account accepts a code, so the user can choose the
+usual login instead: then port 1455 of this computer, on 127.0.0.1 only, leads to the same port there through the SOCKS proxy that is there anyway. Only that press of a button opens it, never a word of the server, and it
+is closed with the end of the login.
+
 In the code a server is a `machine`: "server" has another meaning there.
 
 ## Alternatives

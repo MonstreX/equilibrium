@@ -53,6 +53,8 @@ export interface SessionChoice extends SessionWorker {
 export interface AfterLogin extends SessionChoice {
   /** The tab that goes on under this account then, instead of a new session. */
   tabId?: string;
+  /** On a server: through the browser of the user instead of a code, see `changeLogin`. */
+  byBrowser?: boolean;
 }
 
 /** Something the user has opened in a project: a session, a shell that is not the usual one, or a saved command. */

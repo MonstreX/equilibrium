@@ -161,6 +161,7 @@ export class AccountDesk {
         return this.beginLogin(openTerminalTab(store, projectId, usualShell(env), title, purpose));
       },
       checkLogin: (tabId) => this.checkLogin(tabId),
+      changeLogin: (tabId, byBrowser) => this.changeLogin(tabId, byBrowser),
       forgetNext: (tabId) => {
         const tab = store.tab(tabId);
         store.update(() => {
@@ -210,6 +211,17 @@ export class AccountDesk {
     this.logins.add(tab.id);
     this.terminals.runFirstCommand(tab.id);
     return tab;
+  }
+
+  private async changeLogin(tabId: string, byBrowser: boolean): Promise<void> {
+    const tab = this.store.tab(tabId);
+    if (tab.kind !== "terminal" || !tab.login || !tab.next) throw new Error(t().common.notTerminal);
+    const { next } = tab;
+    this.store.update(() => {
+      tab.next = { ...next, byBrowser };
+    });
+    this.beginLogin(tab);
+    await this.terminals.restart(tabId);
   }
 
   private async checkLogin(tabId: string): Promise<LoginResult> {
