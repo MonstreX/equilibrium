@@ -23,6 +23,10 @@ C4Container
     ContainerDb(listed, "sessions.json", "JSON", "The list of saved conversations as it was found last, only for showing")
     ContainerDb(texts, "texts.db", "SQLite, FTS5", "What was said in the saved conversations, for the search; can be built anew, ADR-0008")
   }
+  System_Boundary(server, "A server with Linux, ADR-0015") {
+    Container(relay, "Relay", "Node", "Finds or starts the core there; ends with the connection")
+    Container(there, "Core on the server", "Node", "The same core with its own state, agents and shells; goes on without a connection")
+  }
   System_Ext(agents, "claude, codex, opencode and others", "Windows, Linux or WSL")
   System_Ext(github, "Releases on GitHub", "New versions of the app")
   System_Ext(sites, "Web pages", "Local servers and sites")
@@ -33,6 +37,8 @@ C4Container
   Rel(main, sites, "shows", "HTTP")
   Rel(main, core, "starts, passes calls of the window, receives events", "named pipe; abstract socket on Linux")
   Rel(core, main, "orders actions of agents in a page, gets a report", "named pipe; abstract socket on Linux")
+  Rel(main, relay, "installs the core, passes calls, receives events", "JSON lines through ssh")
+  Rel(relay, there, "passes messages on", "abstract socket")
   Rel(main, updates, "reads, writes")
   Rel(main, github, "looks for a newer version, downloads it", "HTTPS")
   Rel(main, helper, "starts at its end", "arguments")

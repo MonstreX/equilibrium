@@ -19,7 +19,8 @@ What sets it apart:
 ### Not included
 
 - Accounts and limits of agents other than Claude Code and Codex.
-- macOS, a mobile version, a cloud, work in teams, projects on other computers over SSH.
+- macOS, a mobile version, a cloud, work in teams.
+- Servers with another system than Linux; handing conversations over between computers, copying logins to a server.
 - Commits, push, merge, git worktree, pull requests.
 - A full code editor. The tab of a file has simple editing (F4), the rest is for an external editor.
 - Suggestions of commands, a store of plugins.
@@ -29,7 +30,8 @@ What sets it apart:
 | Term | Meaning |
 |---|---|
 | **Project** | A folder, its environment, its agent and account, and its tabs |
-| **Environment** | The computer itself (Windows or Linux) or one system of WSL |
+| **Environment** | The computer itself (Windows or Linux), one system of WSL, or a server |
+| **Server** | A computer with Linux that the app reaches over SSH |
 | **Account** | A login at a provider, kept in a profile of its own |
 | **Profile** | The folder with the settings of an agent: `CLAUDE_CONFIG_DIR` for Claude Code, `CODEX_HOME` for Codex |
 | **Conversation** | A session of an agent, kept by the agent itself |
@@ -125,6 +127,26 @@ A thin line below the work area; it can be hidden in the settings.
   WSL is started to show them.
 - **P7.** Removing takes the project only out of the list. Files and conversations stay on the disk.
 - **P8.** After a restart projects, tabs, arrangement and sessions come back, see "Restoring".
+
+### Projects on a server
+
+In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
+
+- **R1. Adding a server.** The menu "Add project" has the group "Servers" with those that are known and "Add a server…". The dialog asks for the address: a name from
+  `~/.ssh/config`, `user@host`, `user@host:port`, or a whole command such as `ssh -p 2222 -i key user@host`. Other options of a command are refused with a word
+  that says where they belong. Below it: how to log in (automatic, key file, password) and a name.
+- **R2. Connecting.** The window shows what is being done. An unknown server is asked about with its fingerprint; passwords, phrases of keys and codes are asked for in a window and never
+  stored. The app sets the server up by itself, in the folder `.equilibrium` of the home folder and without administrator rights. Every failure says in plain words what is wrong and what helps.
+- **R3.** Then a folder of the server is chosen, and it is a project like any other: terminals, chats, accounts, conversations, files, git and the browser. The agents, logins and conversations are those the
+  user has there. The card, the status bar and the hints name the server.
+- **R4.** What needs a program or a folder of this computer is not offered there: opening in an editor, showing in the file manager.
+- **R5. Without a connection** the agents go on. The projects stay in the list with a sign. The app connects again by itself if no question is needed for it, otherwise by a click. After that
+  everything is there, nothing twice.
+- **R6. After the end of the app** the agents on a server go on until their work is done. A setting ends them with the app instead.
+- **R7.** Several servers at a time. A server belongs to one window at a time; another one can take it over, and the first one says so.
+- **R8.** Work on a server is never ended without a question, also not by an update of the app.
+- **R9.** The browser of such a project stands on the server: `localhost` is that of the server.
+- **R10.** The page "Servers" of the settings shows every server with its state, connects, disconnects and removes. Removing deletes nothing on the server.
 
 ### Settings
 

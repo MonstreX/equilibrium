@@ -5,8 +5,11 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2026-12-31)
 
-Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
-Linux (Debian 13, GNOME 48, Wayland and X11).
+Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4) and projects on a server (R1 to R10), which are in work
+(ADR-0015). The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
+
+Of projects on a server there is so far the stand for tests, `tests/app/ssh-stand.ts`: an own `sshd` without administrator rights in WSL or on Linux, with a home of its own, stand-ins for the
+agents, and a line that can be slowed down, frozen and cut.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
