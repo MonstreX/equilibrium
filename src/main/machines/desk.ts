@@ -28,7 +28,7 @@ export interface Place {
   askScript: string;
   /** Name of the folder with the state on a machine: the installed app and the one in work must not share it. */
   data: string;
-  load(url: string): Promise<Response>;
+  load(url: string, signal: AbortSignal): Promise<Response>;
 }
 
 export interface DeskEvents {
@@ -291,10 +291,11 @@ export class MachinesDesk {
   }
 
   private states(): MachineState[] {
-    return [...this.machines.values()].map(({ about, stage, problem, noPages }) => ({
+    return [...this.machines.values()].map(({ about, stage, problem, noPages, progress }) => ({
       ...{ id: about.id, stage },
       ...(problem === undefined ? {} : { problem }),
       ...(noPages === undefined ? {} : { noPages }),
+      ...(progress === undefined ? {} : { progress }),
     }));
   }
 
@@ -310,6 +311,9 @@ export class MachinesDesk {
         this.passesNothing(machine);
         this.events.states(this.states());
         this.giveBack(id);
+      },
+      progressed: () => {
+        if (isCurrent()) this.events.states(this.states());
       },
       refuses: (state) => (isCurrent() ? this.refuses(id, state) : undefined),
       ready: (state) => {
@@ -348,7 +352,7 @@ export class MachinesDesk {
       connect: (way, line, ask) => connectSsh(ssh, way, line, ask),
       ...{ keyProblem, freePort },
       questions: this.questions,
-      files: { app: archive, node: (cpu) => this.nodes.get(cpu) },
+      files: { app: archive, node: (cpu, loaded) => this.nodes.get(cpu, loaded) },
       boot: () => ({ build, folder: ".equilibrium", data, language: currentLanguage() }),
     };
   }

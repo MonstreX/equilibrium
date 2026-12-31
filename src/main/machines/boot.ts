@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import type { MachineProgress } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { Connection } from "../env/ssh";
 
@@ -17,6 +18,8 @@ const CPUS: Record<string, Cpu> = { x86_64: "x64", aarch64: "arm64", arm64: "arm
 const MARK = "equilibrium-machine";
 /** What the files of the login shell may print before the first line of ours. */
 const MOST_NOISE = 1_000_000;
+/** So much is given to `ssh` at once: small enough to show how far it is. */
+const PART = 256 * 1024;
 
 export interface Boot {
   /** Tells one build of the core from another. */
@@ -115,15 +118,36 @@ function cpuOf({ os, cpu, libc }: Found): Cpu {
 }
 
 /** A machine that has gone meanwhile is no failure here: the end of the connection tells why. */
-async function sendFile({ stdin }: Connection, file: string): Promise<void> {
-  const data = await readFile(file);
+async function send({ stdin }: Connection, data: Buffer, sent: (bytes: number) => void): Promise<void> {
   stdin.write(`${data.length}\n`);
-  await new Promise<void>((resolve) => stdin.write(data, () => resolve()));
+  for (let at = 0; at < data.length && stdin.writable; at += PART) {
+    const part = data.subarray(at, at + PART);
+    await new Promise<void>((resolve) => stdin.write(part, () => resolve()));
+    sent(part.length);
+  }
 }
+
+/** All files as one way with one length. */
+async function copy(connection: Connection, files: string[], steps: Steps): Promise<void> {
+  // The user may have given up during the download.
+  if (!connection.stdin.writable) return;
+  const parts = await Promise.all(files.map((file) => readFile(file)));
+  const all = parts.reduce((sum, { length }) => sum + length, 0);
+  let done = 0;
+  for (const part of parts) {
+    await send(connection, part, (bytes) => {
+      done += bytes;
+      steps.at({ step: "copy", done, all });
+    });
+  }
+}
+
+/** How many bytes of a download have arrived, and how many it has if the other side tells. */
+export type Loaded = (done: number, all?: number) => void;
 
 export interface Files {
   /** The archive with Node.js, checked. */
-  node(cpu: Cpu): Promise<string>;
+  node(cpu: Cpu, loaded: Loaded): Promise<string>;
   /** The archive with the core. */
   app: string;
 }
@@ -132,6 +156,7 @@ export interface Steps {
   /** The machine has said what it is. */
   spoken(): void;
   installing(): void;
+  at(progress: MachineProgress): void;
 }
 
 /**
@@ -145,9 +170,15 @@ export async function boot(connection: Connection, files: Files, steps: Steps): 
   const found = read(line);
   // Before anything is copied.
   const cpu = cpuOf(found);
-  if (found.hasNode && found.hasApp) return true;
-  steps.installing();
-  if (!found.hasNode) await sendFile(connection, await files.node(cpu));
-  if (!found.hasApp) await sendFile(connection, files.app);
-  return connection.stdin.writable;
+  if (!found.hasNode || !found.hasApp) {
+    steps.installing();
+    const missing: string[] = [];
+    if (!found.hasNode) missing.push(await files.node(cpu, (done, all) => steps.at({ step: "load", done, all })));
+    if (!found.hasApp) missing.push(files.app);
+    await copy(connection, missing, steps);
+    if (!connection.stdin.writable) return false;
+  }
+  steps.at({ step: "start" });
+  // Also if it has ended meanwhile: what it has said before that counts.
+  return true;
 }

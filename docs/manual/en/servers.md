@@ -27,7 +27,9 @@ A folder of a server with Linux can be a project like any other: terminals, chat
 4. Press **Connect**. At the first time the window shows the fingerprint of the server. If it is the right one, press **Trust it and connect**.
 5. Choose a folder and press **Add this folder**.
 
-At the first connection the app sets itself up on the server, which takes some seconds. It needs only the folder `.equilibrium` in your home folder there. Passwords and phrases of keys are never stored.
+At the first connection the app sets itself up on the server, and the window shows all steps: the login, the download, the copying and the start. It downloads Node.js, about 60 MB, and copies it to the server; the download is kept for your other servers. With a slow internet connection this can take some minutes; after that connecting takes seconds. After an update of the app usually only the app itself is copied, which is quick. Node.js is downloaded again if the app needs a newer one or a server has another kind of processor.
+
+On the server it needs only the folder `.equilibrium` in your home folder. Passwords and phrases of keys are never stored.
 
 > [!TIP]
 > Log in by a key. Then the app comes back by itself after every cut. With a password you have to type it again.

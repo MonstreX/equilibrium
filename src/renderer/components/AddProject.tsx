@@ -85,6 +85,7 @@ function Places({ groupId, onFolder, onCreate, ...servers }: PlacesProps) {
 /** Connects a server of the list, and then goes on to its folders if the user still waits for them. */
 function useWaiting(onReady: (env: EnvId) => void): { start(id: string): void; dialog: ReactNode } {
   const [waited, setWaited] = useState<string | null>(null);
+  const [isWanted, setWanted] = useState(false);
   const current = useRef<string | null>(null);
   const wait = (id: string | null) => {
     current.current = id;
@@ -92,13 +93,18 @@ function useWaiting(onReady: (env: EnvId) => void): { start(id: string): void; d
   };
   const start = (id: string) => {
     wait(id);
-    connectServer(id).then((isOnline) => {
-      if (!isOnline || current.current !== id) return;
-      wait(null);
-      onReady(envOfServer(id));
-    }, showError);
+    setWanted(true);
+    connectServer(id)
+      .then((isOnline) => {
+        if (!isOnline || current.current !== id) return;
+        wait(null);
+        onReady(envOfServer(id));
+      }, showError)
+      .finally(() => current.current === id && setWanted(false));
   };
-  const dialog = waited && <WaitForServer id={waited} onAgain={() => start(waited)} onClose={() => wait(null)} />;
+  const dialog = waited && (
+    <WaitForServer id={waited} isWanted={isWanted} onAgain={() => start(waited)} onClose={() => wait(null)} />
+  );
   return { start, dialog };
 }
 

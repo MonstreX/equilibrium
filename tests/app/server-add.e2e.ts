@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { until } from "./harness";
-import { CONNECT_MS, ServerWindow } from "./server-window";
+import { CONNECT_MS, NODES, ServerWindow } from "./server-window";
 import { onServer, SshStand, whyNoStand } from "./ssh-stand";
 
 /** The way of a user to a server that the app does not know yet. */
@@ -43,15 +43,29 @@ describe.skipIf(whyNoStand())("adding a server", async () => {
     // Closed without an answer.
     await page.keyboard.press("Escape");
     await dialog.getByText("Not connected").waitFor();
+    // What was typed is still there.
+    expect(await dialog.getByLabel("Address").inputValue()).toBe(SshStand.NAME);
     expect(existsSync(stand.known)).toBe(false);
     expect(onServer(`ls -A ${stand.home} | grep -c equilibrium || true`)).toBe("0");
 
     await server.watch();
     await dialog.getByRole("button", { name: "Connect", exact: true }).click();
-    await question.getByRole("button", { name: "Trust it and connect" }).click({ timeout: 20_000 });
+    // Behind the question are all steps, the login as the present one.
+    const steps = page.getByRole("dialog", { name: `Connecting to ${SshStand.NAME}` }).getByRole("listitem");
+    await question.getByRole("button", { name: "Trust it and connect" }).waitFor({ timeout: 20_000 });
+    expect(await steps.count()).toBe(4);
+    expect(await steps.first().getAttribute("aria-current")).toBe("step");
+    // So slow that the copying can be looked at.
+    stand.line.delay = 60;
+    await question.getByRole("button", { name: "Trust it and connect" }).click();
+    await steps.getByText(/^\d+ of \d+ MB$/).waitFor({ timeout: 20_000 });
+    await stage.shot("server-steps");
+    stand.line.delay = 0;
     // The folders of the server follow at once.
     await folder.waitFor({ timeout: CONNECT_MS });
     expect(await server.stages()).toEqual(["connecting", "installing", "online"]);
+    const load = existsSync(NODES) ? [] : ["load"];
+    expect(await server.steps()).toEqual(["login", ...load, "copy", "start"]);
     await stage.shot("server-folder");
     await page.keyboard.press("Escape");
     expect(await machines()).toMatchObject([{ name: SshStand.NAME, address: SshStand.NAME, login: "auto" }]);
@@ -61,9 +75,22 @@ describe.skipIf(whyNoStand())("adding a server", async () => {
     expect(onServer(`ls -d ${own}/new.* 2>/dev/null | wc -l`)).toBe("0");
   }, 120_000);
 
-  it("connects the second time without another installation", async () => {
+  it("tells the step in the settings, where the server is a line", async () => {
     await page.keyboard.press("Control+Comma");
     await settings.getByRole("button", { name: "Servers", exact: true }).click();
+    const [{ id }] = await machines();
+    await stage.call("stopMachine", id);
+    await settings.getByText("Not connected").waitFor();
+    onServer(`rm -rf ${stand.home}/.equilibrium`);
+    stand.line.delay = 60;
+    await settings.getByRole("button", { name: `Connect: ${SshStand.NAME}` }).click();
+    await settings.getByText(/^Copy the app to the server: \d+ of \d+ MB$/).waitFor({ timeout: 20_000 });
+    await stage.shot("server-line");
+    stand.line.delay = 0;
+    await settings.getByText("Connected", { exact: true }).waitFor({ timeout: CONNECT_MS });
+  }, 90_000);
+
+  it("connects the second time without another installation", async () => {
     await settings.getByRole("button", { name: `Disconnect: ${SshStand.NAME}` }).click();
     await settings.getByText("Not connected").waitFor();
     await server.watch();

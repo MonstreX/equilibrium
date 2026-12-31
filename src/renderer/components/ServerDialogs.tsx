@@ -6,13 +6,15 @@ import { connectServer, dropServer, envOfServer, isResting, keepServer, usePlace
 import { send, showError } from "../state";
 import { Modal } from "./Dialogs";
 import { type Draft, EMPTY_DRAFT, ServerFields, serverFrom } from "./ServerForm";
+import { ServerSteps, StepLine } from "./ServerSteps";
 
 /** What the app is doing with a server, or why it could not connect. */
 export function ServerStage({ id }: { id: string }) {
-  const { stage, problem } = usePlace(id);
+  const { stage, problem, progress } = usePlace(id);
   return (
     <div role="status" className="server-stage">
       <p>{t().servers.stages[stage]}</p>
+      {progress && <StepLine progress={progress} />}
       {problem && <p className="remark remark--error server-problem">{problem}</p>}
       {stage === "busy" && (
         <>
@@ -24,6 +26,15 @@ export function ServerStage({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+/** All steps while the server is being connected, otherwise how it stands. */
+function ServerWay({ id, isWanted }: { id: string; isWanted: boolean }) {
+  const { stage, progress } = usePlace(id);
+  // Until the connection begins, the reason of the last failure would still be there.
+  const isBeginning = isWanted && isResting(stage);
+  if (isBeginning) return <ServerSteps progress={{ step: "login" }} />;
+  return progress ? <ServerSteps progress={progress} /> : <ServerStage id={id} />;
 }
 
 interface AddProps {
@@ -60,12 +71,22 @@ export function AddServer({ onReady, onClose }: AddProps) {
     if (isKept.current && stage !== "online") dropServer(id);
     onClose();
   };
+  if (isBusy && hasTried) {
+    return (
+      <Modal key="way" title={t().servers.connecting(machine?.name ?? "")} onClose={close}>
+        <ServerWay id={id} isWanted />
+        <div className="modal__buttons">
+          <button type="button" className="button" onClick={close}>
+            {t().words.cancel}
+          </button>
+        </div>
+      </Modal>
+    );
+  }
   return (
-    <Modal title={t().servers.title} onClose={close}>
+    <Modal key="form" title={t().servers.title} onClose={close}>
       <form className="form" noValidate onSubmit={submit}>
-        <fieldset className="form form__plain" disabled={isBusy}>
-          <ServerFields draft={draft} onChange={setDraft} />
-        </fieldset>
+        <ServerFields draft={draft} onChange={setDraft} />
         {hasTried ? <ServerStage id={id} /> : <p className="remark">{t().servers.install}</p>}
         <div className="modal__buttons">
           <button type="button" className="button" onClick={close}>
@@ -116,21 +137,28 @@ export function EditServer({ machine, onClose }: { machine: Machine; onClose(): 
 
 interface WaitProps {
   id: string;
+  /** The app is asked to connect it and has not said yet whether that has worked. */
+  isWanted: boolean;
   onAgain(): void;
   onClose(): void;
 }
 
 /** Until a server that is in the list already is connected. */
-export function WaitForServer({ id, onAgain, onClose }: WaitProps) {
+export function WaitForServer({ id, isWanted, onAgain, onClose }: WaitProps) {
   const { name, stage } = usePlace(id);
   return (
-    <Modal title={t().servers.asks(name)} onClose={onClose}>
-      <ServerStage id={id} />
+    <Modal title={t().servers.connecting(name)} onClose={onClose}>
+      <ServerWay id={id} isWanted={isWanted} />
       <div className="modal__buttons">
         <button type="button" className="button" onClick={onClose}>
           {t().words.cancel}
         </button>
-        <button type="button" className="button button--main" disabled={!isResting(stage)} onClick={onAgain}>
+        <button
+          type="button"
+          className="button button--main"
+          disabled={isWanted || !isResting(stage)}
+          onClick={onAgain}
+        >
           {t().servers.again}
         </button>
       </div>

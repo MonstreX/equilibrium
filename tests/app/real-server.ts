@@ -38,7 +38,7 @@ export const corePid = () => there(`grep -o '"pid":[0-9]*' ${FOLDER}/data/core.j
 export function realTools(): { tools: Tools; questions: Questions } {
   const questions = new Questions(join(ROOT, "resources", "ssh", "ask.cjs"), () => undefined);
   // Beside the project: it is large, and the same for every run.
-  const nodes = new NodeFiles(join(ROOT, "test-results", "machines"), fetch);
+  const nodes = new NodeFiles(join(ROOT, "test-results", "machines"), (url, signal) => fetch(url, { signal }));
   const tools: Tools = {
     ...{ questions, keyProblem, freePort },
     connect: (way, line, ask) => connectSsh(ssh, way, `${AT_HOME} ${line}`, ask),

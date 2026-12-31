@@ -1,6 +1,6 @@
 import type { SystemInfo } from "@shared/api";
 import { serverOf } from "@shared/env";
-import type { Machine, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
+import type { Machine, MachineProgress, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState, EnvId, Project } from "@shared/types";
 import { create } from "zustand";
@@ -26,10 +26,15 @@ const RESTING = new Set<MachineStage>(["off", "failed", "taken"]);
 export const isResting = (stage: MachineStage): boolean => RESTING.has(stage);
 
 /** A server as the user knows it. */
-export function usePlace(machineId: string): { name: string; stage: MachineStage; problem?: string } {
+export function usePlace(machineId: string): {
+  name: string;
+  stage: MachineStage;
+  problem?: string;
+  progress?: MachineProgress;
+} {
   const name = useSettings().machines.find(({ id }) => id === machineId)?.name ?? t().machines.unnamed;
-  const { stage = "off", problem } = useMachines((view) => view.states.find(({ id }) => id === machineId)) ?? {};
-  return { name, stage, problem };
+  const state = useMachines((view) => view.states.find(({ id }) => id === machineId));
+  return { name, stage: state?.stage ?? "off", problem: state?.problem, progress: state?.progress };
 }
 
 const isOnline = (states: MachineState[], server: string): boolean =>

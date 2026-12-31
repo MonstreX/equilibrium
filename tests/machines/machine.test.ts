@@ -16,6 +16,8 @@ const last = () => connections.at(-1) as Ssh;
 let stages: string[] = [];
 const hangs = vi.fn<MachineEvents["hangs"]>();
 const receive = vi.fn<MachineEvents["receive"]>();
+const progressed = vi.fn();
+const node = vi.fn<Tools["files"]["node"]>(async () => archive);
 const stop = vi.fn();
 let hasTold = false;
 let refuse: () => void = () => undefined;
@@ -35,7 +37,7 @@ function create(changed: Partial<typeof times> = {}, address = "server", keyFile
     freePort: async () => 40_000,
     keyProblem: async (file) => (file === "gone" ? "There is no such key." : undefined),
     questions: { allow },
-    files: { app: archive, node: async () => archive },
+    files: { app: archive, node },
     boot: () => ({ build: "a", folder: "b", data: "c", language: "en" }),
   };
   const nothing = () => undefined;
@@ -43,7 +45,7 @@ function create(changed: Partial<typeof times> = {}, address = "server", keyFile
   // The machine of the test before may still be on its way out.
   const own: string[] = [];
   stages = own;
-  const events = { ready: nothing, receive, hangs, changed: (stage: string) => void own.push(stage) };
+  const events = { ready: nothing, receive, hangs, progressed, changed: (stage: string) => void own.push(stage) };
   const about = { id: "m", name: "Box", address, login: keyFile ? ("key" as const) : ("auto" as const), keyFile };
   machine = new Machine(about, tools, events, { ...times, ...changed });
 }
@@ -66,6 +68,58 @@ beforeEach(() => {
   create();
 });
 afterEach(() => machine.disconnect());
+
+describe("the way to a connection", () => {
+  it("goes on with the start when the user does not wait for the work in another version", async () => {
+    machine.connect();
+    const ssh = await connection(1);
+    ssh.login();
+    ssh.say({ busy: true });
+    await reach("busy");
+    machine.replace();
+    expect([machine.stage, machine.progress]).toEqual(["connecting", { step: "start" }]);
+  });
+
+  it("is told step by step, but not for every piece of a download", async () => {
+    const told: unknown[] = [];
+    progressed.mockImplementation(() => told.push(machine.progress));
+    let finish: () => void = () => undefined;
+    node.mockImplementationOnce(async (_cpu, loaded) => {
+      for (let done = 0; done <= 300; done++) loaded(done, 300);
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return archive;
+    });
+    machine.connect();
+    expect(machine.progress).toEqual({ step: "login" });
+    const ssh = await connection(1);
+    ssh.login(0, 0);
+    await vi.waitUntil(() => machine.progress?.done === 300);
+    // One for each percent, and one for none.
+    expect(told).toHaveLength(101);
+    finish();
+    await vi.waitUntil(() => machine.progress?.step === "start");
+    ssh.say({ ready: { kept: false, state: {} } });
+    await reach("online");
+    expect(machine.progress).toBeUndefined();
+  });
+
+  it("is over when the user gives up, whatever still arrives", async () => {
+    let more: () => void = () => undefined;
+    node.mockImplementationOnce((_cpu, loaded) => {
+      more = () => loaded(5, 10);
+      return new Promise(() => undefined);
+    });
+    machine.connect();
+    (await connection(1)).login(0, 0);
+    await reach("installing");
+    machine.disconnect();
+    await reach("off");
+    more();
+    expect(machine.progress).toBeUndefined();
+  });
+});
 
 describe("connecting", () => {
   it("happens once, however often it is asked for", async () => {

@@ -60,9 +60,17 @@
   font-weight: 600;
 }
 
-/* Only holds the fields together, so that all of them can be switched off at once. */
-.form__plain {
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* What happens until a server is connected. The signs are those of the tasks of an agent. */
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  inline-size: calc(30 * var(--rem));
+  max-inline-size: 100%;
+}
+
+.steps__step {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-inline-size: 0;
 }

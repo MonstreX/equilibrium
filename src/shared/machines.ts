@@ -37,9 +37,21 @@ export type MachineStage =
   | "taken"
   | "failed";
 
+/** What happens one after the other until a server is connected. What is there already is passed at once. */
+export const MACHINE_STEPS = ["login", "load", "copy", "start"] as const;
+
+export interface MachineProgress {
+  step: (typeof MACHINE_STEPS)[number];
+  /** Bytes, where they are counted, and how many there are if that is known. */
+  done?: number;
+  all?: number;
+}
+
 export interface MachineState {
   id: string;
   stage: MachineStage;
+  /** Only while it is being connected. */
+  progress?: MachineProgress;
   /** Why it is not connected. */
   problem?: string;
   noPages?: NoPages;

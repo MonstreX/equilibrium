@@ -38,12 +38,16 @@ describe.skipIf(whyNoStand())("the core on a server", async () => {
     // A crash may take what has changed in the last moment, see the timer in `store.ts`.
     const saved = () => onServer(`cat ${server.data()}/state.json 2>/dev/null || true`);
     await until("the saved tab", async () => saved().includes(tab.id));
+    const field = await stage.field();
+    await field.evaluate((element) => element.setAttribute("data-before", ""));
     onServer(`kill -9 ${core}`);
     await newCore(core);
     await parted.waitFor({ state: "detached", timeout: 40_000 });
     await page.getByRole("alert").getByText(`${SshStand.NAME}: The last run ended with a crash`).waitFor();
     expect((await stage.call("getState")).tabs.map(({ id }) => id)).toContain(tab.id);
     await until("the new shell", async () => (await states())[tab.id] === "idle", 20_000);
+    // It counts as idle from its very start. It takes commands when it has a field of its own.
+    await page.locator(".terminal-view--current:not([hidden]) .command-field__text:not([data-before])").waitFor();
     await stage.focusTerminal();
     await stage.type("echo again-$((40+2))");
     await until("its answer", async () => (await stage.output(tab)).includes("again-42"));

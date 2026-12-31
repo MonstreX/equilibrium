@@ -1,5 +1,12 @@
 import { Duplex } from "node:stream";
-import { type Machine as About, type MachineStage, type NoPages, readAddress, targetOf } from "@shared/machines";
+import {
+  type Machine as About,
+  type MachineProgress,
+  type MachineStage,
+  type NoPages,
+  readAddress,
+  targetOf,
+} from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState } from "@shared/types";
 import type { Vars } from "../env/exec";
@@ -42,8 +49,13 @@ const NO_ANSWER = /^channel \d+: open failed: .*\r?\n/gm;
 const FORBIDDEN = /open failed: administratively prohibited/;
 const BUSY = new Set<MachineStage>(["connecting", "installing", "online", "busy"]);
 
+/** Percents, or megabytes if nobody knows how many there will be. */
+const shownOf = ({ done = 0, all }: MachineProgress): number => Math.floor(all ? (done * 100) / all : done / 1_000_000);
+
 export interface MachineEvents {
   changed(stage: MachineStage, problem?: string): void;
+  /** It has come further on its way to being connected, see `progress`. */
+  progressed?(): void;
   /** Why the app does not want to work with this core, if so. */
   refuses?(state: AppState): string | undefined;
   /** The core there is ready. `kept`: it has gone on since the last connection. */
@@ -88,6 +100,7 @@ interface Session {
 export class Machine {
   stage: MachineStage = "off";
   problem: string | undefined;
+  progress: MachineProgress | undefined;
   private session: Session | undefined;
   private failures = 0;
   /** How often in a row the core has ended soon after its start. */
@@ -155,6 +168,7 @@ export class Machine {
   replace(): void {
     if (this.stage !== "busy") return;
     this.session?.wire?.send({ decision: "end" });
+    this.progress = { step: "start" };
     this.turn("connecting");
   }
 
@@ -221,12 +235,21 @@ export class Machine {
   private turn(stage: MachineStage, problem?: string): void {
     this.stage = stage;
     this.problem = problem;
+    if (stage !== "connecting" && stage !== "installing") this.progress = undefined;
     this.events.changed(stage, problem);
     for (const watcher of this.watchers.splice(0)) watcher();
   }
 
+  /** Told only when the user would see a difference: a download arrives in thousands of pieces. */
+  private advance(progress: MachineProgress): void {
+    const { progress: before } = this;
+    this.progress = progress;
+    if (before?.step !== progress.step || shownOf(before) !== shownOf(progress)) this.events.progressed?.();
+  }
+
   private begin(mayAsk: boolean): void {
     this.attempt++;
+    this.progress = { step: "login" };
     this.turn("connecting");
     this.run(mayAsk, this.attempt).catch((error: Error) => this.turn("failed", error.message));
   }
@@ -293,6 +316,9 @@ export class Machine {
       installing: () => {
         session.isInstalling = true;
         this.turn("installing");
+      },
+      at: (progress) => {
+        if (this.session === session && !session.final) this.advance(progress);
       },
     });
     if (!isReady) return;

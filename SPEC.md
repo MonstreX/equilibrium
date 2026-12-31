@@ -135,7 +135,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
 - **R1. Adding a server.** The menu "Add project" has the group "Servers" with those that are known and "Add a server…". The dialog asks for the address: a name from
   `~/.ssh/config`, `user@host`, `user@host:port`, or a whole command such as `ssh -p 2222 -i key user@host`. Other options of a command are refused with a word
   that says where they belong. Below it: how to log in (automatic, key file, password) and a name.
-- **R2. Connecting.** The window shows what is being done. An unknown server is asked about with its fingerprint; passwords, phrases of keys and codes are asked for in a window and never
+- **R2. Connecting.** The window shows all steps (login, download of Node.js, copying, start), which are done, and of the present one how much of how much. An unknown server is asked about with its fingerprint; passwords, phrases of keys and codes are asked for in a window and never
   stored. The app sets the server up by itself, in the folder `.equilibrium` of the home folder and without administrator rights. Every failure says in plain words what is wrong and what helps.
 - **R3.** Then a folder of the server is chosen, and it is a project like any other: terminals, chats, accounts, conversations, files, git and the browser. The agents, logins and conversations are those the
   user has there. The card, the status bar and the hints name the server. Codex logs in there with a code or, if the user chooses that beside the login, through the browser of this computer.

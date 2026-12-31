@@ -14,6 +14,7 @@ export const CONNECT_MS = 60_000;
 declare global {
   interface Window {
     stages: MachineStage[];
+    steps: string[];
   }
 }
 
@@ -113,13 +114,21 @@ export class ServerWindow {
   async watch(): Promise<void> {
     await this.stage.page.evaluate(() => {
       window.stages = [];
+      window.steps = [];
       window.ade.on("machines", ([one]) => {
         if (one && window.stages.at(-1) !== one.stage) window.stages.push(one.stage);
+        const step = one?.progress?.step;
+        if (step && window.steps.at(-1) !== step) window.steps.push(step);
       });
     });
   }
   stages(): Promise<MachineStage[]> {
     return this.stage.page.evaluate(() => window.stages);
+  }
+
+  /** The steps that were told on the way, each once. */
+  steps(): Promise<string[]> {
+    return this.stage.page.evaluate(() => window.steps);
   }
 
   online(): Promise<boolean> {

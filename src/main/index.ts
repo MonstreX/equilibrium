@@ -26,7 +26,7 @@ if (app.requestSingleInstanceLock()) {
       askScript: resourceOf("ssh", "ask.cjs"),
       // On a server the installed app and any other one keep their states apart, too.
       data: app.isPackaged && !process.env.ADE_DATA_DIR ? "data" : `data-${shortHash(dataDir)}`,
-      load: (url) => net.fetch(url),
+      load: (url, signal) => net.fetch(url, { signal }),
     },
   );
   // For what Chromium itself shows, such as the window with colours. It takes another language only when it starts.
