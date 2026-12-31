@@ -3,12 +3,12 @@
 What the app has to do is in `SPEC.md`, how it is built in `docs/architecture.md`, why in `docs/decisions`. Here is the state of the work, what is open,
 and what was learnt on the way. Keep it short: replace what is no longer true.
 
-## State (2026-12-30)
+## State (2026-12-31)
 
-Version 0.1.0, the first one for testers, is the release of 2026-12-30. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
+Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1543 unit tests, none failed; 499 tests of the built app on Windows, none failed; 390 on Debian,
+Last whole runs: 1562 unit tests, none failed; 505 tests of the built app on Windows, none failed; 395 on Debian,
 none failed.
 
 ## Known defects
@@ -35,7 +35,7 @@ none failed.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
-- Updates: a real update from GitHub, which needs a second release, and the question for the password on a desktop of Linux.
+- Updates: a real update from GitHub (0.1.0 to 0.2.0 is the first one that can be tried), and the question for the password on a desktop of Linux.
 
 ## Tests that fail now and then
 

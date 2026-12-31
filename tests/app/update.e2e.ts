@@ -1,8 +1,12 @@
 import { afterAll, expect, it } from "vitest";
+import { version as OWN } from "../../package.json";
 import { ReleaseServer } from "../update/server";
 import { SHELL, startStage, until } from "./harness";
 
+/** Newer than every version of the app. */
+const NEXT = "99.0.0";
 const server = new ReleaseServer();
+server.version = NEXT;
 await server.start();
 afterAll(() => server.stop());
 // The app of the tests comes from the sources, so it only leads to the page of a release.
@@ -22,18 +26,24 @@ const close = async () => {
 const opened = () => stage.app.evaluate(() => (globalThis as unknown as { links: string[] }).links);
 
 it("finds a newer version by itself soon after the start, and says it with a dot", async () => {
-  await bar().getByRole("button", { name: "Updates. Version 0.2.0 is available" }).waitFor();
+  await bar()
+    .getByRole("button", { name: `Updates. Version ${NEXT} is available` })
+    .waitFor();
   await stage.shot("about-button");
   await button().click();
-  await updates().getByText("Version 0.2.0 is available").waitFor();
+  await updates().getByText(`Version ${NEXT} is available`).waitFor();
   await updates().getByText("January 15, 2027").waitFor();
   // What is new is data: a tag in it is only text.
-  const news = updates().getByRole("region", { name: "What is new in 0.2.0" });
+  const news = updates().getByRole("region", { name: `What is new in ${NEXT}` });
   await news.getByText("One <b>new</b> thing").waitFor();
-  expect(await news.getByRole("heading").allInnerTexts()).toEqual(["What is new in 0.2.0", "New", "Fixed"]);
+  expect(await news.getByRole("heading").allInnerTexts()).toEqual([`What is new in ${NEXT}`, "New", "Fixed"]);
   // That of the version that runs is below.
-  await updates().getByRole("region", { name: "What is new in 0.1.0" }).getByRole("listitem").first().waitFor();
-  await updates().getByText("Installed: 0.1.0").waitFor();
+  await updates()
+    .getByRole("region", { name: `What is new in ${OWN}` })
+    .getByRole("listitem")
+    .first()
+    .waitFor();
+  await updates().getByText(`Installed: ${OWN}`).waitFor();
   await stage.shot("about-news");
   await stage.app.evaluate(({ shell }) => {
     const links: string[] = [];
@@ -70,7 +80,7 @@ it("shows the logo, the version and the way to report a defect", async () => {
   await stage.shot("about");
   // What is new is in the other window, and a button leads there.
   await inAbout("Updates…").click();
-  await updates().getByText("Version 0.2.0 is available").waitFor();
+  await updates().getByText(`Version ${NEXT} is available`).waitFor();
   await about().waitFor({ state: "detached" });
 });
 
@@ -82,7 +92,7 @@ it("takes the offer away when it is postponed, also after a restart, and still s
   await stage.app.close();
   await stage.start();
   await bar().getByRole("button", { name: "Updates", exact: true }).click();
-  await updates().getByText("Version 0.2.0 is available").waitFor();
+  await updates().getByText(`Version ${NEXT} is available`).waitFor();
   // The week is not over.
   expect(server.asked.length).toBe(asked);
   await close();
@@ -101,13 +111,15 @@ it("asks when the user wants it, and tells what has gone wrong", async () => {
   await check();
   await updates().getByText("This is the newest version.").waitFor();
   await inUpdates("Check for updates").waitFor();
-  await updates().getByRole("region", { name: "What is new in 0.1.0" }).waitFor();
+  await updates()
+    .getByRole("region", { name: `What is new in ${OWN}` })
+    .waitFor();
   await stage.shot("about-newest");
   await close();
 });
 
 it("speaks the language of the interface, also in what is new", async () => {
-  server.version = "0.2.0";
+  server.version = NEXT;
   await stage.call("updateSettings", { language: "ru", theme: "paper" });
   await stage.page.getByRole("button", { name: /^Обновления/ }).click();
   await stage.page.getByRole("button", { name: "Проверить обновления" }).click();
@@ -142,13 +154,15 @@ it("shows the download, and asks before the restart if a command works", async (
   await updates().getByText("Preparing the new version…").waitFor();
   const shell = await stage.openShell(stage.project, SHELL);
   await show({ step: "ready" });
-  await updates().getByText("Version 0.2.0 is ready").waitFor();
+  await updates().getByText(`Version ${NEXT} is ready`).waitFor();
   await stage.shot("about-ready");
   await inUpdates("Later").click();
   await stage.showTab(shell);
   await stage.type(process.platform === "win32" ? "ping -n 60 127.0.0.1" : "sleep 60");
   await until("the command works", async () => (await stage.tabState(shell)) === "working");
-  await bar().getByRole("button", { name: "Updates. Version 0.2.0 is ready" }).click();
+  await bar()
+    .getByRole("button", { name: `Updates. Version ${NEXT} is ready` })
+    .click();
   await inUpdates("Restart now").click();
   const question = stage.page.getByRole("dialog", { name: "Restart the app?" });
   await question.getByText("are still working").waitFor();

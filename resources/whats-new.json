@@ -1,41 +1,59 @@
 {
-  "version": "0.1.0",
-  "date": "2026-12-30",
+  "version": "0.2.0",
+  "date": "2026-12-31",
   "title": {
-    "en": "The first version for testers",
-    "ru": "Первая версия для тестировщиков"
+    "en": "A toolbar, and sessions that open from their own row",
+    "ru": "Панель инструментов и сессии, которые открываются прямо из строки"
   },
   "sections": [
     {
       "kind": "new",
       "points": [
         {
-          "en": "Projects, terminals, chats with agents and a browser in one window, on Windows 11 and Linux",
-          "ru": "Проекты, терминалы, чаты с агентами и браузер в одном окне, в Windows 11 и Linux"
+          "en": "A toolbar at the left: projects, sessions, files, Git, updates and settings",
+          "ru": "Панель инструментов слева: проекты, сессии, файлы, Git, обновления и настройки"
         },
         {
-          "en": "Claude Code, Codex, OpenCode and agents of your own, each project under its own account",
-          "ru": "Claude Code, Codex, OpenCode и свои агенты, у каждого проекта свой аккаунт"
+          "en": "Updates have a window of their own",
+          "ru": "Отдельное окно обновлений"
         },
         {
-          "en": "A conversation goes on in a chat or in a terminal, whichever you like",
-          "ru": "Разговор продолжается в чате или в терминале, как вам удобнее"
+          "en": "A session goes on in a chat or in a terminal right from its row in the list",
+          "ru": "Сессию можно продолжить в чате или терминале прямо из её строки в списке"
         },
         {
-          "en": "The model, the account and even the agent can be changed in the middle of a chat",
-          "ru": "Модель, аккаунт и даже агента можно сменить посреди чата"
+          "en": "If another program holds a conversation of Codex, the chat says which one",
+          "ru": "Если разговор Codex занят другой программой, чат говорит, какой именно"
+        }
+      ]
+    },
+    {
+      "kind": "better",
+      "points": [
+        {
+          "en": "The list of sessions always shows the folder, the branch and the time",
+          "ru": "В списке сессий всегда видны папка, ветка и время"
         },
         {
-          "en": "Projects inside WSL work beside those of Windows",
-          "ru": "Проекты внутри WSL работают рядом с проектами Windows"
+          "en": "“Create project…” is the first entry of the menu",
+          "ru": "«Создать проект…» теперь первый пункт меню"
         },
         {
-          "en": "Projects, tabs, terminals and conversations come back after a restart",
-          "ru": "Проекты, вкладки, терминалы и разговоры возвращаются после перезапуска"
+          "en": "The message at a change of the agent in a chat is easier to read",
+          "ru": "Сообщение при смене агента в чате легче читать"
+        }
+      ]
+    },
+    {
+      "kind": "fixed",
+      "points": [
+        {
+          "en": "The sign that the agent is at work stands exactly at the line of its command",
+          "ru": "Значок работы агента стоит ровно по строке команды"
         },
         {
-          "en": "The app looks for new versions and updates itself",
-          "ru": "Программа сама находит новые версии и обновляется"
+          "en": "At a change of the agent the chat no longer makes it look as if that agent had no conversations in the project",
+          "ru": "При смене агента чат больше не создаёт впечатление, что у того не было разговоров в этом проекте"
         }
       ]
     }
