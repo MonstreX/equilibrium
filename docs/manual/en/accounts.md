@@ -1,0 +1,70 @@
+# Accounts and limits
+
+[Contents](README.md) · Back: [Conversations](conversations.md) · Next: [Terminals](terminals.md)
+
+There is no "current account" for the whole app. Every session has its own, so a project of your company and one of your own can work side by side.
+
+## How accounts work
+
+An account is a folder in which the agent keeps its login: `~/.claude` or `~/.codex` for the main one, `~/.claude-name` for the others. The app makes this folder and tells the agent to use it. The
+login itself is done by the agent in its usual way. The app does not read, copy or store passwords or tokens.
+
+A login in Windows and one inside WSL are two different ones, also for the same account.
+
+## Adding an account
+
+Either in **Settings** → **Agents and accounts** → **Add…**, or right in the window of a new session with **Add an account…**
+
+1. Choose the agent and the system, and give the account a name, such as "work".
+2. **Add and log in** opens the login of the agent.
+3. When it is done, the account is in every list.
+
+**Find existing** looks for logins you made before. Your common rules and skills are connected to a new account by themselves.
+
+![Agents and accounts in the settings](images/accounts.png)
+
+Every account has a sign of letters and a colour. Change them here if two look alike.
+
+## Changing the account
+
+- In a chat: the button below the input field. The conversation goes on from the same place.
+- In a terminal with an agent: the button at the right of the tabs, with the name of the agent.
+- For an old conversation: the list below the conversations.
+
+Other tabs do not notice it. Servers and ordinary terminals go on.
+
+### Why the app may ask to merge conversations
+
+So that a conversation can go on under any account, the accounts of one agent share the conversations of a project. If both already have their own, the app asks once: it says how many files will be
+merged and where the former folder is kept as a whole. Nothing is deleted.
+
+## The bars
+
+| Bar | What it shows |
+|---|---|
+| Green | The limit of five hours |
+| Blue | The limit of the week |
+| Magenta | The context: how much of its memory for this conversation the agent has filled |
+
+- From 80 % the number changes its colour, from 95 % once more.
+- Pale bars are older than a quarter of an hour. **Refresh limits** in the choice below the input field asks again.
+- The hint of the bars says when each limit is reset and under which account you work.
+
+Limits are known for Claude Code and Codex. Where the bars are shown is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
+
+The context is not a limit you pay for. When it is full, the agent shortens the conversation and forgets details. For new work a new session is better than a full one.
+
+## When a limit is used up
+
+The chat shows a card with the time of the reset and your other accounts with what is left of their limits.
+
+1. **Continue as** another account: the conversation goes on at once.
+2. Another agent that is ready: it gets a shortened record with your next message.
+3. Or wait until the reset. The conversation stays where it is.
+
+## Other agents
+
+OpenCode is known to the app. Any other program that speaks the Agent Client Protocol is added in **Settings** → **Agents and accounts** → **Add…** → **Another agent**: a name and the command
+that starts it, for example `gemini --acp`. Its models and modes it tells itself. The app does not know its accounts and limits: log in with the agent itself.
+
+An agent you do not use disappears from the menus when you take the tick from **Offer in menus and lists**. Its tabs and conversations stay.

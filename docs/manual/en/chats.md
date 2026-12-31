@@ -1,0 +1,99 @@
+# Chats
+
+[Contents](README.md) · Back: [The window and projects](projects.md) · Next: [Conversations](conversations.md)
+
+A chat is a view of an agent that is installed on your computer. It reads the same rules (`CLAUDE.md`, `AGENTS.md`), skills and servers (MCP) as in the terminal.
+
+## Writing a message
+
+| You want | How |
+|---|---|
+| Send | `Enter` |
+| A new line | `Shift` + `Enter` |
+| Name a file | `@` and a part of its name, or drop it from the file tree |
+| Show a picture | `Ctrl` + `V`, or drop it |
+| A command or a skill | `/` at the beginning |
+| Take a message you sent before | `↑` in the empty field |
+| Quote the answer | Select a part of it and press **Quote** |
+| Put the text aside | `Ctrl` + `S`; the same key takes it back |
+
+If you would rather send with `Ctrl` + `Enter`, change **Send messages with** in **Settings** → **Chat**.
+
+Putting aside helps when you are in the middle of a long message and have to ask something short first. There is one such place for every chat, and it is
+kept after a restart.
+
+## While the agent works
+
+The turning sign stands at the line of what the agent does now. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
+it, another one opens a single action with its output or its edit.
+
+- **Stop**: `Esc` or the red button. The conversation stays, you can go on from there.
+- A message sent now waits in the queue until the answer ends. If you want to correct the agent on its way, set **A message while the agent works** to
+  **Goes into the answer at once**. Claude Code and Codex then take it at their next step; for the others it waits in any case. The button for sending tells
+  what will happen.
+- A question beside the work: `/btw what is done so far?` The answer comes in a panel of its own, the work goes on, and the conversation stays clean. Works
+  with Claude Code and Codex.
+
+## Permissions
+
+How much the agent may do without asking is chosen below the input field, beside the model. The names are those of the agent itself:
+
+| Claude Code | Meaning |
+|---|---|
+| **Ask permissions** | Asks before edits and commands |
+| **Accept edits** | Edits files by itself, asks before other actions |
+| **Plan** | Only reads and makes a plan. Changes nothing until you agree |
+| **Auto** | Decides itself when to ask |
+| **Bypass permissions** | Asks nothing |
+
+| Codex | Meaning |
+|---|---|
+| **As in Codex settings** | What your own settings of Codex say |
+| **Read only** | Changes nothing without asking |
+| **Workspace write** | Writes only inside of the project |
+| **Full access** | Asks nothing |
+
+The last mode of each table lets the agent change any files and run any commands. The app asks you before it is switched on, and it holds only for this chat. With what a new
+chat begins is set in **Settings** → **Agents and accounts**, at the agent, under **New chats**.
+
+> [!TIP]
+> If you press **Always allow this** for the few harmless commands you see again and again (tests, the linter), the questions that are left are worth reading.
+
+## Agent, account and model
+
+One button below the input field names all of them. It opens the choice:
+
+![The choice of the agent, the account and the model](images/chooser.png)
+
+At the left are the agents with their accounts and what is left of their limits, at the right the models and the efforts of the present agent. The star marks what the agent
+would take by itself.
+
+Another account takes over with one click, and the conversation is the same. While the agent works, you choose between **After this answer** and
+**Stop and switch**.
+
+Another agent can take over the same chat, for example Codex after Claude Code. Your next message brings it a shortened record of what was said, 60,000 characters
+at most. You go on seeing everything. If the first agent comes back later, it remembers its own part and is told only the rest.
+
+> [!NOTE]
+> The next agent gets a short record, not the whole memory. For a big piece of work a [handover by a file](conversations.md#handing-work-over) is often better: you can read it and
+> correct it before the agent begins.
+
+## The panels above the input field
+
+- **Tasks**: the list the agent keeps for itself. It folds into the line with the present task.
+- **In the background**: subagents and commands that go on after the answer. Each can be stopped. Closing the tab asks first, because it ends them.
+- `/status`: version, session, account, model and servers. `/usage`: limits, context and tokens. `Esc` closes them.
+
+## Finding something
+
+`Ctrl` + `F` searches in the open conversation, `F3` goes to the next match. Only the loaded part is searched: older messages come when you scroll up. To search in
+all conversations at once, see [Conversations](conversations.md#searching-by-what-was-said).
+
+Point at a message to see its time and the button to copy it.
+
+## From the chat to the terminal and back
+
+The button at the right end of the tabs reads **Continue in a terminal** or **Continue in a chat**. It is the same conversation: what you say in one view is there
+in the other. It is open in one place at a time, so the two never get in each other's way.
+
+The terminal is useful for commands of the agent that need its own screen, the chat for everything you want to read, copy and look up.

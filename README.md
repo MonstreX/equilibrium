@@ -1,7 +1,16 @@
 # Equilibrium
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MonstreX/equilibrium/main/docs/images/logo-dark.svg">
+  <img alt="" src="https://raw.githubusercontent.com/MonstreX/equilibrium/main/docs/images/logo-light.svg" width="264">
+</picture>
+
 A desktop app for Windows 11 and Linux that keeps projects, terminals, chats with coding agents and a browser in one window.
 It starts the agents you have installed yourself: Claude Code, Codex, OpenCode and others that speak the Agent Client Protocol.
+
+**Manual:** [English](https://github.com/MonstreX/equilibrium/blob/main/docs/manual/en/README.md) · [Русский](https://github.com/MonstreX/equilibrium/blob/main/docs/manual/ru/README.md). Begin with the [quick start](https://github.com/MonstreX/equilibrium/blob/main/docs/manual/en/quick-start.md).
+
+![The window with projects, a chat and files](https://raw.githubusercontent.com/MonstreX/equilibrium/main/docs/manual/en/images/window.png)
 
 This is an early version for testers. Expect defects, and please [report them](#reporting-a-defect).
 

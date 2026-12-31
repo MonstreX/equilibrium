@@ -1,0 +1,40 @@
+# Files and Git
+
+[Contents](README.md) · Back: [Terminals](terminals.md) · Next: [Browser](browser.md)
+
+Two buttons of the toolbar show the panel at the right: the folder for the files, the branch for git.
+
+## Files
+
+- The tree leaves out what `.gitignore` names. The colour of a name shows its state in git: new, modified, deleted.
+- A click opens a file in a tab: code with colours, pictures as pictures, Markdown formatted, with a switch to its source.
+- **Open file…** in the `+` menu finds a file by a part of its name or path. This is the quickest way in a big project.
+- Drag a file into a chat to name it to the agent, or into a terminal to type its path.
+
+The buttons above an open file lead out of the app: **Open in editor** and **Show in Explorer**. Which program that is, is chosen in **Settings** → **Files and git** → **Program for “Open in editor”**.
+
+### Small edits
+
+**Edit** (the pencil) turns the view into a simple editor with the keys of VS Code; `Ctrl` + `S` saves. It is made for a word or a line, not in place of your editor.
+
+If another program or an agent has changed the file meanwhile, the app says so before it writes, and you decide. What you have not saved is kept after a restart. Files over 1 MB and those that are not in UTF-8 can only be read.
+
+## Git
+
+- **Changes** lists the files that differ from the last commit. A click shows the difference, **Show all** shows all of them in one tab.
+- **Commits** has the history; a click shows what a commit has changed.
+- **Branch** switches to another local branch. If git refuses because of uncommitted changes, you see its message; nothing is forced. If an agent works in the project, the app warns you first: the files would change under
+  its hands.
+
+One or two columns are chosen above the changes.
+
+The app shows, it does not commit, push or merge. Do that in a terminal, in your editor, or ask the agent.
+
+In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last `git fetch`.
+
+## A good way to review an agent's work
+
+1. Commit before the agent begins. Then the changes are exactly its work.
+2. When it is done, click the numbers at the top right of the window, for example `+225 −54`.
+3. Read the difference in **Show all**.
+4. If something is wrong, name the file with `@` in the chat and say what has to be different.

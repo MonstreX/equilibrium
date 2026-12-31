@@ -8,7 +8,9 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). The app works in Windows 11 with WSL and on
 Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Last whole runs: 1562 unit tests, none failed; 505 tests of the built app on Windows, none failed; 395 on Debian,
+The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
+
+Last whole runs: 1567 unit tests, none failed; 505 tests of the built app on Windows, none failed; 395 on Debian,
 none failed.
 
 ## Known defects

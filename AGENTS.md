@@ -23,4 +23,7 @@ Before every commit: `npx biome check src tests`, `npm run typecheck`, `npm test
 ## Language
 
 Code, comments, documents and commit messages are in English. Other languages stand only in `src/shared/texts`, as languages of
-the interface, and in the data of tests.
+the interface, in `docs/manual/<language>` and in the data of tests.
+
+The manual for users is in `docs/manual`, the same pages in every language. A change of what the user sees changes it, too. Bold there means words
+of the window: `tests/manual.test.ts` compares them with the dictionaries.
