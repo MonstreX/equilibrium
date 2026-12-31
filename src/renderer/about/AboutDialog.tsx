@@ -6,14 +6,24 @@ import { useEffect, useState } from "react";
 import logo from "../../../resources/logo/equilibrium.png";
 import { Modal } from "../components/Dialogs";
 import { bridge, send, showError } from "../state";
-import { dayOf, News } from "./News";
-import { UpdateCard } from "./UpdateCard";
-import { closeAbout, useAbout } from "./updates";
+import { dayOf } from "./News";
+import { UpdatesWindow } from "./UpdatesDialog";
+import { closeAbout, openUpdates, useAbout } from "./updates";
 
 const COPYRIGHT = "© 2026 MonstreX";
 
+/** The window about the app or that with its updates, whichever is open. */
 export function AboutDialog() {
-  return useAbout(({ isOpen }) => isOpen) ? <AboutWindow /> : null;
+  const page = useAbout((view) => view.page);
+  return page ? <Opened page={page} /> : null;
+}
+
+function Opened({ page }: { page: "about" | "updates" }) {
+  const [facts, setFacts] = useState<AppFacts>();
+  useEffect(() => {
+    bridge.invoke("appFacts").then(setFacts, showError);
+  }, []);
+  return page === "about" ? <AboutWindow facts={facts} /> : <UpdatesWindow facts={facts} />;
 }
 
 function Head({ facts }: { facts?: AppFacts }) {
@@ -53,24 +63,15 @@ function Foot() {
   );
 }
 
-/** The app, its version, and what is new in it or in the next one. */
-function AboutWindow() {
-  const [facts, setFacts] = useState<AppFacts>();
-  const update = useAbout((view) => view.update);
-  useEffect(() => {
-    bridge.invoke("appFacts").then(setFacts, showError);
-  }, []);
-  const release = update?.release;
+/** The app, its version and where more is to be found. */
+function AboutWindow({ facts }: { facts?: AppFacts }) {
   return (
     <Modal title={t().about.title} onClose={closeAbout}>
       <div className="about">
         <Head facts={facts} />
-        {update?.updated && facts && !release && <p>{t().about.updated(facts.version)}</p>}
-        {update && <UpdateCard update={update} />}
-        <div className="about__news">
-          {release && <News version={release.version} notes={release.notes} />}
-          {facts && <News version={facts.version} notes={facts.notes} />}
-        </div>
+        <button type="button" className="button about__updates" onClick={openUpdates}>
+          {t().about.openUpdates}
+        </button>
         <Foot />
       </div>
     </Modal>

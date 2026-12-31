@@ -8,7 +8,6 @@ import { openGit, useFiles } from "../files/store";
 import { onLinux } from "../host";
 import { Icon } from "../icons/Icon";
 import { splitPath } from "../paths";
-import { SettingsSign } from "../settings/SettingsButton";
 import { copyText, send, useView } from "../state";
 import { useFacts, useLanguageName } from "./facts";
 import { Part } from "./Part";
@@ -98,7 +97,6 @@ export function StatusBar({ project }: { project: Project }) {
   });
   return (
     <section className="status-bar" aria-label={t().status.bar}>
-      <SettingsSign />
       <GitParts projectId={project.id} />
       <span className="status-bar__space" />
       {(tab?.kind === "chat" || tab?.kind === "terminal") && <WorkParts tab={tab} />}

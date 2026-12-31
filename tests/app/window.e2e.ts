@@ -148,10 +148,12 @@ it("keeps running terminals when the window reloads", async () => {
 
 it("restores projects, tabs and settings after a restart", async () => {
   const resizer = await stage.page.locator(".sidebar .resizer").boundingBox();
-  assert(resizer);
+  // The toolbar stands before the panel.
+  const panel = await stage.page.locator(".sidebar").boundingBox();
+  assert(resizer && panel);
   await stage.page.mouse.move(resizer.x + 3, 300);
   await stage.page.mouse.down();
-  await stage.page.mouse.move(350, 300);
+  await stage.page.mouse.move(panel.x + 350, 300);
   await stage.page.mouse.up();
   await until("the width is saved", async () => (await stage.call("getState")).settings.leftWidth === 350);
   await stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1000, 700));

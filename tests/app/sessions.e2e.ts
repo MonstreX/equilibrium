@@ -63,10 +63,43 @@ it("shows the conversations of all folders and what is known of them", async () 
   await until("the answer", async () => (await log()).includes("got: hello there"));
   await openAll();
   await row("lost words").getByText("its folder is not there any more").waitFor();
-  await row("hello there").getByText("open in a tab").waitFor();
+  await row("hello there").getByRole("button", { name: "Show the tab: “hello there”" }).waitFor();
   assert.equal(await dialog().locator(".conversation").count(), 3);
   expect(await row("hello there").innerText()).toContain(project.name);
+  // The folder is told also of a project.
+  expect(await row("hello there").locator(".project__path").getAttribute("title")).toBe(project.path);
   expect(await row("paint the shop").innerText()).toContain("stray shop");
+
+  // The buttons of a row come with the pointer, nothing moves, and each answers to it, also in the chosen row.
+  const ways = (text: string) => row(text).locator(".conversation__way");
+  const seen = (text: string) =>
+    row(text)
+      .locator(".conversation__ways")
+      .evaluate((one) => getComputedStyle(one).opacity);
+  const ground = (one: Locator) => one.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await stage.page.getByRole("searchbox").hover();
+  assert.equal(await dialog().locator(".conversation:has(> [aria-pressed=true])").count(), 1);
+  assert.equal(await seen("hello there"), "1");
+  await row("lost words").getByRole("button").first().click();
+  await stage.page.getByRole("searchbox").hover();
+  assert.equal(await seen("paint the shop"), "0");
+  const before = await row("paint the shop").boundingBox();
+  await row("paint the shop").hover();
+  assert.equal(await seen("paint the shop"), "1");
+  assert.deepEqual(await row("paint the shop").boundingBox(), before);
+  expect(await ways("paint the shop").allInnerTexts()).toEqual(["Chat", "Terminal"]);
+  expect(await ways("hello there").allInnerTexts()).toEqual(["Show the tab"]);
+  for (const text of ["paint the shop", "lost words"]) {
+    const buttons = [ways(text).first(), row(text).getByRole("button", { name: /^Look into/ })];
+    for (const one of buttons) {
+      await stage.page.getByRole("searchbox").hover();
+      const rest = await ground(one);
+      await one.hover();
+      assert.notEqual(await ground(one), rest);
+    }
+  }
+  await row("paint the shop").hover();
+  await stage.shot("sessions-row");
 
   await choose("paint the shop", "Look inside");
   const viewer = question(/^paint the shop$/);
@@ -170,7 +203,7 @@ it("renames, archives and deletes", async () => {
   expect(message.top).toBeGreaterThanOrEqual((await placeOf(dialog().locator(".modal__title"))).end);
   expect(message.end).toBeLessThanOrEqual((await placeOf(dialog().locator(".session__pages"))).top);
   for (const name of ["Search again", "Show the tab"]) {
-    expect((await placeOf(dialog().getByRole("button", { name }))).top).toBeGreaterThan(message.end);
+    expect((await placeOf(dialog().getByRole("button", { name, exact: true }))).top).toBeGreaterThan(message.end);
   }
   await dialog().locator(".toast").getByRole("button").click();
 });
@@ -212,9 +245,16 @@ it("has the list and the choice of the systems again after a failure", async () 
     await dialog().getByRole("checkbox", { name: DISTRO }).check();
   }
   // A new conversation is found when the user wants a new search.
-  save(stray, "33333333-3333-4333-8333-333333333333", "sell the shop");
+  save(stray, "33333333-3333-4333-8333-333333333333", `sell the shop https://example.org/${"long".repeat(80)}`);
   await dialog().getByRole("button", { name: "Search again" }).click();
   await row("sell the shop").waitFor();
+  // A word that is longer than the line does not make the list wider than its window.
+  await stage.page.getByRole("searchbox").fill("sell example");
+  await row("sell the shop").locator(".conversation__quote").waitFor();
+  const list = dialog().locator(".folder-list");
+  expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  await stage.page.getByRole("searchbox").fill("");
+  await row("paint the shop").waitFor();
 });
 
 it("goes on with a conversation of a folder that was no project", async () => {

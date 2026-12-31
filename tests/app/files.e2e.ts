@@ -199,14 +199,14 @@ it("moves the panels to any place and hides them there", async () => {
   await page.mouse.up();
   await until("the wider panel", async () => Math.abs((await width()) - before - 40) <= 2);
   await move(".sidebar__header", 450, "files projects main");
-  // The buttons of the panels stand at their side of the title bar, in the same order.
+  // The buttons of the panels keep their places in the toolbar.
   await button("Hide files").click();
   await button("Hide projects").click();
   await panel.waitFor({ state: "detached" });
   const shows = await page.getByRole("button", { name: /^Show (files|projects)$/ }).all();
   expect(await Promise.all(shows.map((one) => one.getAttribute("aria-label")))).toEqual([
-    "Show files",
     "Show projects",
+    "Show files",
   ]);
   await button("Show projects").click();
   // The hidden one keeps its place at the edge.

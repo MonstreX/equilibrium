@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
 import { THEMES } from "../../src/shared/defaults";
+import { contrast, readColor } from "./contrast";
 
 const RENDERER = resolve(import.meta.dirname, "../../src/renderer");
 const read = (extension: RegExp) =>
@@ -18,4 +19,12 @@ it("uses only variables that somebody sets", () => {
   const known = new Set([...own, ...Object.keys(THEMES[0].colors).map((name) => `--color-${name}`)]);
   expect(used.size).toBeGreaterThan(20);
   expect([...used].filter((name) => !known.has(name))).toEqual([]);
+});
+
+it("has signs in the toolbar that can be seen on every theme", () => {
+  const signs = [...read(/tokens\.css$/).matchAll(/--color-tool-\w+: light-dark\((#\w{6}), (#\w{6})\)/g)];
+  expect(signs).toHaveLength(7);
+  for (const { dark, colors } of THEMES)
+    for (const [, light, other] of signs)
+      expect(contrast(readColor(dark ? other : light), readColor(colors.surface))).toBeGreaterThan(3);
 });

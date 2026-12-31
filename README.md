@@ -88,7 +88,7 @@ agent itself. What you write goes to the agent you have chosen, under its own te
 
 Open an issue and tell what you did, what you expected and what happened. Please add:
 
-- the version: the button beside the settings opens the window about the app;
+- the version: the button "About" in the lower left corner opens the window about the app;
 - your system, and the agent with its version;
 - if the app failed, the end of `app.log` and `core.log`: that window also opens their folder. Read them before you
   send them, they may hold paths of your projects. Send nothing else from that folder.

@@ -54,6 +54,7 @@ The same error in `project-sign` (2026-12-30) came from WSL: its own relay, `/in
 ## Planned
 
 - The search in the title bar (`Ctrl` + `P`).
+- The choice of the view and "Go on" below the list of conversations can go when the buttons of the rows have proved themselves: only the account is left there then.
 - Status of files inside submodules; the match in a clipped line of an action.
 
 ## Learnt on the way

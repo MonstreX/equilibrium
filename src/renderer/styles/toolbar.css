@@ -1,0 +1,111 @@
+/* The first thing of the window, whatever the order of the panels. */
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  order: -1;
+  gap: var(--space-1);
+  align-items: center;
+  inline-size: calc(3 * var(--rem));
+  padding-block: var(--space-1);
+  overflow-y: auto;
+  scrollbar-width: none;
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.toolbar__space {
+  flex: 1;
+}
+
+.toolbar__button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: calc(2.5 * var(--rem));
+  block-size: calc(2.5 * var(--rem));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--tool);
+  cursor: pointer;
+
+  & > .icon {
+    inline-size: calc(1.6 * var(--rem));
+    block-size: calc(1.6 * var(--rem));
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  &:hover:enabled {
+    background: color-mix(in oklab, var(--tool) 22%, transparent);
+  }
+}
+
+/* What the button shows is on the screen: a ground and a line, so the colour alone need not tell it. */
+.toolbar__button--open {
+  background: var(--color-active);
+
+  &::before {
+    position: absolute;
+    inset-block: 20%;
+    inset-inline-start: 0;
+    inline-size: 2px;
+    border-radius: 1px;
+    background: var(--tool);
+    content: "";
+  }
+}
+
+/* Signs with a closed outline are filled a little, as in the IDEs of JetBrains. */
+.toolbar__button > :is(.icon--projects, .icon--folder, .icon--clock, .icon--info) {
+  fill: color-mix(in oklab, var(--tool) 25%, transparent);
+}
+
+.toolbar__button--projects {
+  --tool: var(--color-tool-blue);
+}
+
+.toolbar__button--sessions {
+  --tool: var(--color-tool-violet);
+}
+
+.toolbar__button--files {
+  --tool: var(--color-tool-yellow);
+}
+
+.toolbar__button--git {
+  --tool: var(--color-tool-orange);
+}
+
+.toolbar__button--about {
+  --tool: var(--color-tool-teal);
+}
+
+.toolbar__button--updates {
+  --tool: var(--color-tool-green);
+}
+
+.toolbar__button--settings {
+  --tool: var(--color-tool-grey);
+}
+
+.toolbar__news {
+  position: absolute;
+  inset-block-start: 14%;
+  inset-inline-end: 14%;
+  inline-size: calc(0.65 * var(--rem));
+  block-size: calc(0.65 * var(--rem));
+  border: 1px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+}

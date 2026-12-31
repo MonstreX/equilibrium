@@ -4,7 +4,6 @@ import type { Project } from "@shared/types";
 import { useEffect, useState } from "react";
 import { IconButton } from "../components/IconButton";
 import { Resizer } from "../components/Resizer";
-import { SettingsLine } from "../settings/SettingsButton";
 import { useSettings } from "../state";
 import { Branch } from "./Branch";
 import { FolderContent } from "./FileTree";
@@ -57,7 +56,6 @@ export function SidePanel({ project }: { project: Project }) {
           <GitPanel key={project.id} project={project} />
         )}
       </div>
-      <SettingsLine place="files" />
       <Resizer name="rightWidth" max={900} side={side === "left" ? "right" : "left"} onResize={setWidth} />
     </aside>
   );

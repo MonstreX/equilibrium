@@ -240,9 +240,12 @@ export const work: typeof en = {
     refresh: "Обновить",
     hide: "Скрыть файлы",
     show: "Показать файлы",
+    hideGit: "Скрыть Git",
+    showGit: "Показать Git",
   },
   status: {
     bar: "Строка статуса",
+    tools: "Панель инструментов",
     ahead: (count) => `Коммитов для отправки: ${count}`,
     behind: (count) => `Коммитов для получения на момент последнего fetch: ${count}`,
     working: (count) => `Агентов за работой во всех проектах: ${count}. Щелчок откроет следующего.`,

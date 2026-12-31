@@ -1,26 +1,26 @@
-import { isOpenIn } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { SavedSession, TextMatch } from "@shared/api";
-import { perLanguage, t } from "@shared/texts";
+import type { SessionView } from "@shared/session-choice";
+import { t } from "@shared/texts";
 import { useRef } from "react";
+import type { Way } from "../choices";
 import { Icon } from "../icons/Icon";
 import { splitPath } from "../paths";
 import { piecesOf } from "../texts";
+import { shortWhen, wholeWhen } from "../when";
 import { ConversationItems, type ItemsProps } from "./ConversationItems";
+import { ConversationWays } from "./ConversationWays";
 import { IconButton } from "./IconButton";
 import { Menu } from "./Menu";
+import { ProjectIcon } from "./ProjectIcon";
 import { ProviderIcon } from "./ProviderIcon";
 
-const dayAndTime = perLanguage(
-  (language) => new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }),
-);
-
-function Place({ project, folder }: { project: Props["project"]; folder: string }) {
-  if (project) return <span className="conversation__place">{project.name}</span>;
+/** The folder is told also of a project: the conversation may have been held deeper in it. */
+function Place({ folder }: { folder: string }) {
   if (!folder) return <span className="conversation__place">{t().past.noPlace}</span>;
   const [start, end] = splitPath(folder);
   return (
-    <span className="project__path">
+    <span className="project__path" title={folder}>
       <span className="project__path-start">{start}</span>
       <span className="project__path-end">{end}</span>
     </span>
@@ -50,27 +50,49 @@ function Quote({ one, match, query }: QuoteProps) {
 interface Props extends ItemsProps, Omit<QuoteProps, "one"> {
   isGone: boolean;
   isChosen: boolean;
+  /** How it goes on without another choice. */
+  way: Way;
+  /** It takes the place of the one in a chat. */
+  isInPlace: boolean;
   onChoose(): void;
-  onGoOn(): void;
+  /** In the given view, or as the way says. */
+  onGoOn(view?: SessionView): void;
 }
 
-/** The agent, where it was held, and what is to be known before a click. */
-function Note({ app, project, one, isGone }: Pick<Props, "app" | "project" | "one" | "isGone">) {
-  const { provider, sessionId, folder, branch } = one;
+/** Where and when it was held, and what is to be known before a click. */
+function Note({ project, one, isGone }: Pick<Props, "project" | "one" | "isGone">) {
+  const { folder, branch, updatedAt } = one;
   return (
     <span className="conversation__note">
-      <ProviderIcon provider={provider} />
-      <Place project={project} folder={folder} />
-      {branch && <span className="conversation__place">{branch}</span>}
-      {app.tabs.some((tab) => isOpenIn(tab, sessionId)) && <span className="conversation__open">{t().past.open}</span>}
+      {project && (
+        <span className="conversation__project">
+          <ProjectIcon project={project} />
+          <span className="conversation__place">{project.name}</span>
+        </span>
+      )}
+      <Place folder={folder || (project?.path ?? "")} />
+      {branch && (
+        <span className="conversation__branch" title={t().files.branchIs(branch)}>
+          <Icon name="branch" />
+          <span className="conversation__place">{branch}</span>
+        </span>
+      )}
       {isGone && <span className="conversation__gone">{t().past.gone}</span>}
+      {updatedAt > 0 && (
+        <time className="conversation__date" dateTime={new Date(updatedAt).toISOString()} title={wholeWhen(updatedAt)}>
+          {shortWhen(updatedAt, Date.now())}
+        </time>
+      )}
     </span>
   );
 }
 
-/** A saved conversation: a click chooses it, `Enter` or a double click goes on with it, the magnifier shows it. */
+/**
+ * A saved conversation. Its buttons go on with it at once; a click beside them chooses it, `Enter` or a double click goes
+ * on with it as it was used last, the magnifier shows it.
+ */
 export function ConversationRow(props: Props) {
-  const { app, project, one, isGone, match, query, isChosen, onChoose, onGoOn, onLook } = props;
+  const { project, one, isGone, match, query, isChosen, way, isInPlace, onChoose, onGoOn, onLook } = props;
   const menu = useRef<HTMLDivElement>(null);
   const name = one.title || t().agents.untitled;
   return (
@@ -80,7 +102,7 @@ export function ConversationRow(props: Props) {
         className="menu__item"
         aria-pressed={isChosen}
         onClick={onChoose}
-        onDoubleClick={onGoOn}
+        onDoubleClick={() => onGoOn()}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           // Not the button under the list: this may be another conversation than the chosen one.
@@ -92,17 +114,21 @@ export function ConversationRow(props: Props) {
           menu.current?.showPopover({ source: event.currentTarget });
         }}
       >
-        <span className="conversation__names">
+        {/* Its name begins with the title, also for who hears it; the sign of the agent is moved before it. */}
+        <span className="conversation__name" title={name}>
           {name}
-          <Note {...{ app, project, one, isGone }} />
-          <Quote {...{ one, match, query }} />
         </span>
-        <span className="conversation__date">{one.updatedAt > 0 && dayAndTime().format(one.updatedAt)}</span>
+        <ProviderIcon provider={one.provider} />
+        <Note {...{ project, one, isGone }} />
+        <Quote {...{ one, match, query }} />
       </button>
-      <IconButton icon="search" label={t().past.lookAt(name)} title={t().past.look} onClick={onLook} />
-      <Menu label={t().past.actions(name)} icon={<Icon name="more" />} listRef={menu}>
-        <ConversationItems {...props} />
-      </Menu>
+      <div className="conversation__actions">
+        <ConversationWays {...{ one, name, way, isInPlace, onGoOn }} />
+        <IconButton icon="search" label={t().past.lookAt(name)} title={t().past.look} onClick={onLook} />
+        <Menu label={t().past.actions(name)} icon={<Icon name="more" />} listRef={menu}>
+          <ConversationItems {...props} />
+        </Menu>
+      </div>
     </li>
   );
 }

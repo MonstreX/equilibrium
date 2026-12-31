@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { accountOfTab } from "../../src/shared/accounts";
-import { startStage, until } from "./harness";
+import { SHELL, startStage, until } from "./harness";
 
 const stage = await startStage("past", (home) => {
   for (const profile of [".claude", ".claude-acc2"]) {
@@ -139,6 +139,58 @@ it("goes on directly in a terminal, and remembers it", async () => {
   await row().getByRole("button").first().dblclick();
   await until("the chat again", async () => (await log()).includes("got: under the other"));
   assert.equal((await active()).sessionId, before.sessionId);
+});
+
+it("goes on by the buttons of its row, in the view the user presses", async () => {
+  const before = await active();
+  const inRow = (text: string) => row().getByRole("button", { name: `${text}: “hello there”`, exact: true });
+  await stage.call("closeTab", before.id);
+  await openList();
+  await page.getByRole("searchbox").hover();
+  await row().hover();
+  await inRow("Terminal").click();
+  const tab = await until("the terminal", async () => {
+    const { tabs } = await stage.call("getState");
+    return tabs.find((one) => one.kind === "terminal" && one.agent?.sessionId === before.sessionId);
+  });
+  await dialog().waitFor({ state: "detached" });
+  await until("the saved messages", async () => /messages=[1-9]/.test(await stage.output(tab)), 15_000);
+  // From another tab the row leads back to it.
+  const shell = await stage.openShell(project, SHELL);
+  await stage.showTab(shell);
+  await openList();
+  expect(await row().locator(".conversation__way").count()).toBe(1);
+  await inRow("Show the tab").click();
+  await until("its tab", async () => (await stage.call("getState")).activeTabs[project.id] === tab.id);
+  await stage.call("closeTab", shell.id);
+  await stage.call("closeTab", tab.id);
+  await openList();
+  await row().hover();
+  await inRow("Chat").click();
+  await until("the chat again", async () => (await log()).includes("got: under the other"));
+  assert.equal((await active()).sessionId, before.sessionId);
+});
+
+it("lets an account chosen below the list count for the chosen conversation only", async () => {
+  const other = await active();
+  await stage.call("closeTab", other.id);
+  await stage.call("openChat", project.id, {});
+  await say("another talk");
+  await stage.call("closeTab", (await active()).id);
+  await openList();
+  const hintOf = (text: string) =>
+    dialog().locator(".conversation", { hasText: text }).locator(".conversation__way").first().getAttribute("title");
+  const usual = await hintOf("hello there");
+  await row().getByRole("button").first().click();
+  const chosen = (await chosenAccount()).endsWith("acc2") ? "Main" : "acc2";
+  await chooseAccount(chosen);
+  expect(await hintOf("hello there")).toBe(`Go on in a chat · Claude, ${chosen}`);
+  // The choice cannot be seen any more, so the buttons of the row go back to what is usual.
+  await dialog().locator(".conversation", { hasText: "another talk" }).getByRole("button").first().click();
+  expect(await hintOf("hello there")).toBe(usual);
+  await row().hover();
+  await row().getByRole("button", { name: "Chat: “hello there”", exact: true }).click();
+  await until("the first talk", async () => (await log()).includes("got: under the other"));
 });
 
 it("leads back from handing over to the list as it was", async () => {

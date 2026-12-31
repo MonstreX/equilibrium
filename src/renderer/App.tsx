@@ -18,12 +18,12 @@ import { FileView } from "./files/FileView";
 import { PatchView } from "./files/PatchView";
 import { SidePanel } from "./files/SidePanel";
 import { useFreshStatus } from "./files/store";
-import { SettingsSign, useCorner } from "./settings/SettingsButton";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { startSorting } from "./sorting";
 import { changeSettings, settingsNow, useLanguage, useSettings, useView } from "./state";
 import { StatusBar } from "./status/StatusBar";
 import { TitleBar } from "./status/TitleBar";
+import { Toolbar } from "./status/Toolbar";
 import { Terminals } from "./terminal/Terminals";
 import { useDocumentStyle, useTheme } from "./theme";
 import { connectZoom } from "./zoom";
@@ -73,6 +73,7 @@ function Workspace() {
 
   return (
     <div className="workspace" onPointerDown={movePanel}>
+      <Toolbar />
       {!settings.leftHidden && <Sidebar />}
       {/* The places are given by `order`: an element that is moved in the document loses its scrolling. */}
       <main
@@ -116,14 +117,7 @@ function ActiveFiles() {
 function BottomLine() {
   const project = useActiveProject();
   const { statusBar } = useSettings();
-  const isCorner = useCorner() === "main";
-  if (project && statusBar) return <StatusBar project={project} />;
-  if (!isCorner) return null;
-  return (
-    <section className="status-bar" aria-label={t().status.bar}>
-      <SettingsSign />
-    </section>
-  );
+  return project && statusBar ? <StatusBar project={project} /> : null;
 }
 
 /** Only the page that is looked at is there; a chat goes on in the main process. */

@@ -17,6 +17,14 @@
   --color-git-deleted: light-dark(#565a67, #a0a4ac);
   /* What goes on in the background, the second colour of the logo. */
   --color-background-work: light-dark(#1f8278, #47b6ab);
+  /* The signs of the toolbar. */
+  --color-tool-blue: light-dark(#1f6fd6, #5a9cf8);
+  --color-tool-violet: light-dark(#7c4dd6, #b48cf2);
+  --color-tool-yellow: light-dark(#9a6b00, #f0b93a);
+  --color-tool-orange: light-dark(#c24a1c, #f4845f);
+  --color-tool-teal: light-dark(#1f8278, #47b6ab);
+  --color-tool-green: light-dark(#1a7f37, #6cc070);
+  --color-tool-grey: light-dark(#5b6270, #a9b1be);
   --title-bar-height: env(titlebar-area-height, 36px);
   /* The star of what an agent takes without a choice. */
   --color-default: light-dark(#a87b00, #f5c542);

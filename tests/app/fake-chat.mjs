@@ -66,7 +66,7 @@ async function useTool(name, input, suggestions, act) {
   save("assistant", call);
   const answer = await ask(name, input, id, suggestions);
   const allowed = answer.behavior === "allow";
-  const content = allowed ? act(answer) : answer.message;
+  const content = allowed ? await act(answer) : answer.message;
   const result = { role: "user", content: [{ type: "tool_result", tool_use_id: id, content, is_error: !allowed }] };
   tell({ type: "user", message: result });
   save("user", result);
@@ -122,6 +122,13 @@ const actions = {
     await act("Bash", { command: "cargo test" }, "one test has failed", true);
     await wait(900);
     await say("All is done.");
+  },
+  // An action that takes a while after it was allowed, and then a plan.
+  patient: async () => {
+    await useTool("Bash", { command: "make all" }, [], () => wait(1500).then(() => "made"));
+    await act("ExitPlanMode", { plan: "# The plan\n\nFirst this." }, "approved");
+    await wait(1500);
+    await say("It is made.");
   },
   // A subagent and a command that go on after the answer, until they are stopped or `settle` comes.
   background: async () => {

@@ -4,15 +4,17 @@ import { bridge, showError } from "../state";
 
 interface AboutView {
   update: UpdateState | null;
-  isOpen: boolean;
+  /** The window that is open. */
+  page: "about" | "updates" | null;
   /** The user has looked at what the last update has brought. */
   seen: boolean;
 }
 
-export const useAbout = create<AboutView>(() => ({ update: null, isOpen: false, seen: false }));
+export const useAbout = create<AboutView>(() => ({ update: null, page: null, seen: false }));
 
-export const openAbout = () => useAbout.setState({ isOpen: true, seen: true });
-export const closeAbout = () => useAbout.setState({ isOpen: false });
+export const openAbout = () => useAbout.setState({ page: "about" });
+export const openUpdates = () => useAbout.setState({ page: "updates", seen: true });
+export const closeAbout = () => useAbout.setState({ page: null });
 
 export function connectUpdates(): void {
   bridge.on("update", (update) => useAbout.setState({ update }));

@@ -1,7 +1,7 @@
 import type { GitStatus } from "@shared/types";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
-import { bridge, changeSettings, useView } from "../state";
+import { bridge, changeSettings, settingsNow, useView } from "../state";
 
 interface FilesView {
   status: Record<string, GitStatus>;
@@ -78,9 +78,17 @@ export async function loadStatus(projectId: string): Promise<void> {
   reading.delete(projectId);
 }
 
-export function openGit(): void {
-  useFiles.setState({ panel: "git" });
+function showPanel(panel: FilesView["panel"]): void {
+  useFiles.setState({ panel });
   changeSettings({ rightHidden: false });
+}
+
+export const openGit = () => showPanel("git");
+
+/** Shows files or git; what is on the screen already goes away. */
+export function togglePanel(panel: FilesView["panel"]): void {
+  if (!settingsNow().rightHidden && useFiles.getState().panel === panel) changeSettings({ rightHidden: true });
+  else showPanel(panel);
 }
 
 /** Keeps the state of git fresh for the project on the screen: the title bar always shows it. */

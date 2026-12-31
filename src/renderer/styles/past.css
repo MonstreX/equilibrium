@@ -1,6 +1,6 @@
 /* Larger than a question, and as high as its content. Its upper edge stays where it is when the content changes. */
 .modal--list {
-  inline-size: min(calc(50 * var(--rem)), 92vw);
+  inline-size: min(calc(66 * var(--rem)), 92vw);
   max-block-size: calc(92vh - var(--space-4));
   margin-block-start: 8vh;
 
@@ -66,11 +66,11 @@
   color: var(--color-danger);
 }
 
+/* The agent, the title and the actions stand in the first line, the place and the time in the second one. The room for the
+   actions is always kept, so nothing moves when they come. */
 .conversation {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
-  padding-inline-end: var(--space-1);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
 
   &:hover {
     background: var(--color-hover);
@@ -81,33 +81,68 @@
   }
 
   & > .menu__item {
-    display: flex;
-    flex: 1;
-    gap: var(--space-3);
-    justify-content: space-between;
-    min-inline-size: 0;
-    padding-block: var(--space-2);
-    overflow-wrap: anywhere;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    padding: var(--space-2);
+
+    & > .provider-icon {
+      grid-row: 1;
+      grid-column: 1;
+      inline-size: calc(1.3 * var(--rem));
+    }
+
+    &:hover {
+      background: none;
+    }
   }
 }
 
-.conversation__names {
-  display: grid;
-  gap: var(--space-1);
-  min-inline-size: 0;
+.conversation__name {
+  grid-row: 1;
+  grid-column: 2;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation__note,
+.conversation__quote {
+  grid-column: 2 / -1;
 }
 
 .conversation__note {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
   min-inline-size: 0;
   color: var(--color-muted);
   font-size: var(--text-small);
+}
 
-  & > .provider-icon {
+.conversation__project,
+.conversation__branch {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--space-1);
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: calc(16 * var(--rem));
+
+  & > .project-icon,
+  & > .icon {
     inline-size: calc(1.1 * var(--rem));
+    block-size: calc(1.1 * var(--rem));
   }
+}
+
+.conversation__project {
+  flex-shrink: 0;
+  color: var(--color-text);
 }
 
 .conversation__place {
@@ -116,9 +151,77 @@
   white-space: nowrap;
 }
 
-.conversation__open {
+.conversation__date {
   flex: none;
-  color: var(--color-accent);
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Beside the title. The rest of the row stays the button that chooses it. */
+.conversation__actions {
+  z-index: 1;
+  display: flex;
+  grid-row: 1;
+  grid-column: 3;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: start;
+  padding: 2px var(--space-1) 0 0;
+
+  /* Easy to see also on the chosen row, which has a ground itself. */
+  & .icon-button:hover {
+    background: color-mix(in oklab, var(--color-text) 24%, transparent);
+  }
+}
+
+.conversation__ways {
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+}
+
+.conversation:is(:hover, :focus-within, :has(> [aria-pressed="true"])) > .conversation__actions > .conversation__ways,
+.conversation__ways--open {
+  opacity: 1;
+}
+
+/* Without a pointer nothing could bring them. */
+@media (hover: none) {
+  .conversation__ways {
+    opacity: 1;
+  }
+}
+
+.conversation__way {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-block-size: calc(1.7 * var(--rem));
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  cursor: pointer;
+
+  & > .icon--chat {
+    color: var(--color-accent);
+  }
+
+  & > .icon--terminal {
+    color: var(--color-background-work);
+  }
+
+  &:hover {
+    border-color: var(--color-accent);
+    background: color-mix(in oklab, var(--color-accent) 40%, var(--color-surface));
+  }
+}
+
+/* What a double click does, too. */
+.conversation__way--usual {
+  border-color: color-mix(in oklab, var(--color-accent) 70%, var(--color-surface));
 }
 
 .conversation__gone {
@@ -128,6 +231,7 @@
 
 .conversation__quote {
   font-size: var(--text-small);
+  overflow-wrap: anywhere;
   white-space: normal;
 
   & > mark {
@@ -139,10 +243,4 @@
 .conversation__count {
   margin-inline-start: var(--space-2);
   color: var(--color-muted);
-}
-
-.conversation__date {
-  flex: none;
-  color: var(--color-muted);
-  font-size: var(--text-small);
 }

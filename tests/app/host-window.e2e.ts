@@ -83,7 +83,7 @@ it("shows its window and offers only what is on this computer", async () => {
   await button("Add project").first().click();
   const places = page.locator(".menu__action:visible");
   await places.first().waitFor();
-  expect((await places.allTextContents())[0]).toBe(isLinux ? "Linux" : "Windows");
+  expect((await places.allTextContents()).slice(0, 2)).toEqual(["Create project…", isLinux ? "Linux" : "Windows"]);
   await page.keyboard.press("Escape");
 
   await button("New tab").click();

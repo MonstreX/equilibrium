@@ -227,6 +227,18 @@ it("closes the search before the panel of /status, whichever was opened first", 
   }
 });
 
+/** Between the middle of the sign of work and that of the line of the last action. */
+const apart = () =>
+  stage.page.evaluate(() => {
+    const place = document.querySelector(".working-here");
+    const line = [...(place?.previousElementSibling?.querySelectorAll(".tool-card__line") ?? [])].at(-1);
+    const [sign, action] = [place?.firstElementChild, line].map((element) => {
+      const box = element?.getBoundingClientRect();
+      return box ? box.top + box.height / 2 : Number.NaN;
+    });
+    return Math.abs(sign - action);
+  });
+
 it("shows the sign of work beside what the agent does now, and not beside the message any more", async () => {
   const { page } = stage;
   await field().fill("many");
@@ -245,9 +257,27 @@ it("shows the sign of work beside what the agent does now, and not beside the me
   expect(Math.abs(block.bottom - sign.bottom)).toBeLessThan(8);
   // The group of actions comes after the first words, and the sign goes with it.
   await until("the actions", async () => /tool-group/.test((await last.getAttribute("class")) ?? ""));
+  // It stands in the middle of the line of the action, which has a frame around it, also if the action is opened.
+  expect(await apart()).toBeLessThan(2);
+  await last.locator(".tool-card__line").last().click();
+  await page.locator(".tool-group:has(+ .working-here) .tool-card[open]").waitFor({ timeout: 3000 });
+  expect(await apart()).toBeLessThan(2);
   await stage.shot("chat-working-answer");
   await idle();
   await page.locator(".working").waitFor({ state: "detached" });
+});
+
+it("keeps the sign at the line of an action the user has allowed, and at that of a plan", async () => {
+  const { page } = stage;
+  await field().fill("patient");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Allow", exact: true }).click();
+  const before = page.locator(".chat__items > :has(+ .working-here)");
+  await before.locator(".ask-result--allowed").waitFor();
+  expect(await apart()).toBeLessThan(2);
+  await page.locator(".tool-card:has(+ .working-here)").waitFor();
+  expect(await apart()).toBeLessThan(2);
+  await idle();
 });
 
 it("scrolls to a match inside a long output and a long line", async () => {

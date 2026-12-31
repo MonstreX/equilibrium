@@ -1,9 +1,7 @@
-import { partsOf, sideOf } from "@shared/arrangement";
 import { t } from "@shared/texts";
-import { IconButton } from "../components/IconButton";
 import { openGit, useFiles } from "../files/store";
 import { Icon } from "../icons/Icon";
-import { changeSettings, useSettings, useView } from "../state";
+import { useView } from "../state";
 import { agentsIn, goToNext } from "./agents";
 import { Part } from "./Part";
 
@@ -12,34 +10,11 @@ export function TitleBar() {
   const projectId = useView(({ app }) => app?.activeProjectId ?? null);
   return (
     <header className="title-bar">
-      <PanelButtons side="left" />
-      <IconButton
-        icon="clock"
-        label={t().past.all}
-        onClick={() => useView.setState({ session: { page: "continue" } })}
-      />
       <span className="title-bar__space" />
       {projectId && <ChangedLines projectId={projectId} />}
       <AgentParts />
-      <PanelButtons side="right" />
     </header>
   );
-}
-
-/** Hide and show the panels of this side of the window, in their order. */
-function PanelButtons({ side }: { side: "left" | "right" }) {
-  const { leftHidden, rightHidden, arrangement } = useSettings();
-  const panels = {
-    projects: { hidden: leftHidden, words: t().project, turned: { leftHidden: !leftHidden } },
-    files: { hidden: rightHidden, words: t().files, turned: { rightHidden: !rightHidden } },
-  };
-  return partsOf(arrangement).map((part) => {
-    if (part === "main" || sideOf(arrangement, part) !== side) return null;
-    const { hidden, words, turned } = panels[part];
-    const icon = side === "left" ? "panelLeft" : "panelRight";
-    const label = hidden ? words.show : words.hide;
-    return <IconButton key={part} icon={icon} label={label} onClick={() => changeSettings(turned)} />;
-  });
 }
 
 /** What has been changed in the project since the last commit. */

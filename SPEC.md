@@ -41,11 +41,19 @@ A project has one environment. The agent, git and the file tree work in it. An o
 The projects are at the left, files and git at the right, the tabs between them. The panels can stand in any order around the work
 area, both on one side too. They are dragged by their header, or the order is chosen in the settings. Both can be hidden.
 
+### Toolbar
+
+- **H1.** A narrow bar at the left edge of the window, whatever the order of the panels, also if they are hidden. Its signs are larger than others and
+  each has its own colour.
+  - At the top: projects (shows and hides the panel), the sessions of all projects (C10e), files and git. Files and git share a panel: the button of
+    the one that is not shown brings it, that of the shown one hides the panel. Without a project both are switched off.
+  - At the bottom, from above: about the app, updates, settings. A dot on the button of updates tells of a newer version.
+  - What is open is marked by a ground and a line, not only by a colour.
+
 ### Title bar
 
 The app draws its own. The window is moved by it; the three buttons at the right are drawn by Windows. There is no logo in it.
 
-- **H1.** The buttons that hide and show the panels stand on the side of their panel.
 - **H2.** Lines of the active project changed since the last commit, `+225 −54`; a click opens git. New files that git does not know
   yet are not counted.
 - **H3.** How many agents in all projects wait for an answer, work, or are busy in the background; a click opens the next one.
@@ -72,7 +80,7 @@ A thin line below the work area; it can be hidden in the settings.
 ## 4. Projects
 
 - **P1.** Adding: choose a folder of the computer, or a system of WSL and a folder in it.
-- **P1a. Creating.** "Create project…" in the "+" menu of the projects and in the menu of a group asks for the system, the name and the place, and shows the
+- **P1a. Creating.** "Create project…", the first entry of the "+" menu of the projects and of the menu of a group, asks for the system, the name and the place, and shows the
   path of the folder it will make. The place of the last created project is proposed, otherwise the folder around the last project of the list. On
   request the folder becomes a git repository. The project is added and opened. If the folder is there already, nothing changes in it, and the dialog
   offers to add it. What went wrong is said in the dialog, which stays open.
@@ -121,8 +129,7 @@ A thin line below the work area; it can be hidden in the settings.
 ### Settings
 
 - **N1.** All settings are in one window: categories at the left, above them a search through names, explanations and keys. It opens with
-  `Ctrl` + `,` and with the gear, which is always in the lower left corner of the window, as in VS Code: in the last line of the
-  panel at the left, whichever it is, and without one at the beginning of the status bar.
+  `Ctrl` + `,` and with the gear, which is always in the lower left corner of the window, as in VS Code: it is the last button of the toolbar (H1).
 - **N2.** A change works at once and is remembered. A changed setting is marked with a coloured line and has a "Reset" button.
 - **N3.** Categories: general, appearance, chat, terminal, agents and accounts, browser, files and git, notifications, keyboard shortcuts (a
   list that cannot be changed).
@@ -152,8 +159,9 @@ A thin line below the work area; it can be hidden in the settings.
 
 ### About and updates
 
-- **U1.** The button beside the settings opens the window about the app: logo, name, version with its commit, the day it was published, copyright, licence, links
-  to GitHub and to reporting a defect, the folder with the logs, and what is new in this version. The logo is only here.
+- **U1.** The toolbar opens two windows. "About": logo, name, version with its commit, the day it was published, copyright, licence, links to GitHub and to
+  reporting a defect, the folder with the logs, and a button that leads to the updates. The logo is only here. "Updates": the installed version, what is
+  known of a newer one and what can be done about it, and what is new in both.
 - **U2.** "Check for updates" asks for the newest release on GitHub. The app also looks by itself, weekly without another choice, and says nothing if that
   fails. A dot on the button tells of a newer version.
 - **U3.** A newer version is shown with its day, its size and what is new in it, sorted into new, better and fixed, in the language of the interface. The
@@ -252,7 +260,14 @@ process that was killed.
   - The top shows what is known: project, folder, agent and model, accounts, branch, beginning, size.
   - `Ctrl` + `F` searches in what is shown, arrows lead to the neighbours in the list; "Continue" and "Hand over" stand beside them. `Esc`
     leads back to the same place in the list.
-- **C10c.** A click chooses a conversation; `Enter`, a double click or the button goes on with it. Below the list stand its account, and whether it
+- **C10c.** Every conversation has its actions in its own row. The first line shows the agent, the title and the actions, the second one the project, always
+  the folder, the branch and the time.
+  - "Chat" and "Terminal" go on with it at once, under its usual account, and come when the row is pointed at, chosen or reached by the keyboard. An agent
+    that cannot go on in a terminal has only "Chat". The view it had last is marked.
+  - One that is open in a tab has only "Show the tab", which can always be seen.
+  - The magnifier and the menu stand beside them. Every button of a row changes when it is pointed at, also in the chosen row, and nothing moves.
+  - A click beside the buttons chooses a conversation; `Enter`, a double click or the button below the list goes on with it. Another account or agent chosen
+    below the list counts for the chosen conversation, also for the buttons of its row. Below the list stand its account, and whether it
   opens as a chat or in a terminal: as it was when its tab was closed last, and any other account of the agent can be chosen, also if
   it is open in a tab. Of one that is open the button says "Show the tab", and it stays a chat or a terminal. If the agent was started
   by hand in a terminal, the app asks to close that tab first. Nothing has to be copied: the conversations of a project are common
@@ -268,7 +283,7 @@ process that was killed.
 
   A file that exists is not overwritten, the new one gets a number. A new chat opens with a request to read the file in its input
   field; the user sends it.
-- **C10e.** The clock in the title bar opens the same list for all projects and agents, also for folders that are no projects. Project and agent are
+- **C10e.** The clock in the toolbar opens the same list for all projects and agents, also for folders that are no projects. Project and agent are
   chosen above the list. If the folder is no project yet, the app offers to add it and goes on there.
 - **C10f.** From its menu a conversation can be renamed, archived and brought back, deleted for good (after a question), and its number copied. Name and
   archive are those of the agents themselves. One that is open in a tab is neither deleted nor archived.
@@ -288,8 +303,8 @@ process that was killed.
   - The search can be switched off, which deletes the index. The settings show its size and can build it anew.
 - **C11.** Limits and context are shown as bars below the input field, beside the choice of the model.
 - **C12–C15.** See "Chat and terminal".
-- **C16.** While the agent works, a sign turns: beside the message until the answer begins, then beside the last thing it does or writes. The usual
-  model and effort are marked with a star.
+- **C16.** While the agent works, a sign turns: beside the message until the answer begins, then beside the last thing it does or writes, in the
+  middle of its line. The usual model and effort are marked with a star.
 - **C17.** After a change of the account a note stays in the conversation: from which to which, when, and that the session is the same. It lives while
   the chat is open.
 - **C18.** `/status` and `/usage` open a panel above the input field: limits with their resets, context, use of the session; version, session,

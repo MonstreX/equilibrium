@@ -6,6 +6,7 @@
 }
 
 .chat__items {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -306,6 +307,27 @@
 
 .working-here > .working {
   inset-block: auto calc(0.2 * var(--rem));
+}
+
+/* An action has a frame, and opened it is higher than its line: there the sign stands in the middle of this line, also if the
+   words about a permission follow it. Both have to be in the same positioned box for that, which is the conversation. */
+.tool-card:has(+ .working-here) > .tool-card__line,
+.tool-group:has(+ .working-here) > .tool-group__line:last-child,
+.tool-group:has(+ .working-here) > .tool-group__items > .tool-card:not(:has(~ .tool-card)) > .tool-card__line {
+  anchor-name: --worked-on;
+}
+
+.tool-card,
+.tool-group:has(> .tool-group__line:last-child),
+.tool-group:has(> .tool-group__items > .tool-card):not(:has(> .tool-group__items > .thinking:last-child)) {
+  & + .working-here {
+    position: static;
+
+    & > .working {
+      inset-block: anchor(--worked-on top) anchor(--worked-on bottom);
+      inset-inline-end: calc(anchor(--worked-on start) + var(--space-2));
+    }
+  }
 }
 
 @keyframes working-turns {

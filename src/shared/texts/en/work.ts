@@ -255,10 +255,13 @@ export const work = {
     refresh: "Refresh",
     hide: "Hide files",
     show: "Show files",
+    hideGit: "Hide Git",
+    showGit: "Show Git",
   },
   /** The line under the central area. */
   status: {
     bar: "Status bar",
+    tools: "Toolbar",
     ahead: (count: number) => `Commits to push: ${count}`,
     behind: (count: number) => `Commits to pull, as of the last fetch: ${count}`,
     working: (count: number) => `Agents at work in all projects: ${count}. Click to go to the next one.`,

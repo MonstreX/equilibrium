@@ -2,7 +2,6 @@ import { partsOf, sideOf } from "@shared/arrangement";
 import { t } from "@shared/texts";
 import { useEffect, useState } from "react";
 import { Icon } from "../icons/Icon";
-import { SettingsLine } from "../settings/SettingsButton";
 import { useSettings } from "../state";
 import { useAddProject } from "./AddProject";
 import { GroupDialog } from "./GroupDialog";
@@ -42,7 +41,6 @@ export function Sidebar() {
       </header>
       <ProjectList />
       <InactiveList />
-      <SettingsLine place="projects" />
       <Resizer name="leftWidth" max={600} side={side === "left" ? "right" : "left"} onResize={setDragWidth} />
       {grouping && <GroupDialog onClose={() => setGrouping(false)} />}
       {dialog}

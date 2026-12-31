@@ -1,4 +1,5 @@
 import type { SavedSession } from "@shared/api";
+import type { SessionView } from "@shared/session-choice";
 import { LONGEST_QUERY } from "@shared/sessions";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
@@ -72,17 +73,22 @@ function useFitting(app: AppState, wanted: Wanted, query: string, isArchive: boo
   return { found, listing, isGone, matchOf, olderOf, shown: all.filter(isFitting) };
 }
 
-/** What the user has chosen for one of the conversations; another one begins with its own way again. */
-function useWays({ app, from, accountId }: Props) {
+/**
+ * What the user has chosen below the list. It stands there only for the current conversation, so it counts for no other one:
+ * their buttons would do something else than can be seen.
+ */
+function useWays({ app, from, accountId }: Props, current: SavedSession | undefined) {
   const [chosen, setChosen] = useState<Chosen & { key?: string }>({});
-  const wayOf = (one: SavedSession) =>
-    chosenWay(app, one, projectIn(app, one), { from, accountId }, chosen.key === keyOf(one) ? chosen : {});
-  const goOn = (one: SavedSession) => {
-    const { tab, worker, view, isUsual } = wayOf(one);
+  const wayOf = (one: SavedSession) => {
+    const isChosen = one === current && chosen.key === keyOf(one);
+    return chosenWay(app, one, projectIn(app, one), { from, accountId }, isChosen ? chosen : {});
+  };
+  const goOn = (one: SavedSession, wanted?: SessionView) => {
+    const { tab, worker, view: usual, isUsual } = wayOf(one);
     if (worker.provider !== one.provider) return askHandOver(one, projectIn(app, one), worker);
     closeSession();
     if (tab && isUsual) return void showOpenTab(tab, from).catch(showError);
-    const way = from && isUsual ? undefined : { accountId: worker.account?.id, view };
+    const way = from && isUsual ? undefined : { accountId: worker.account?.id, view: wanted ?? usual };
     openSession(one, { from, accountId }, way).catch(showError);
   };
   const change = (one: SavedSession, patch: Chosen) => {
@@ -113,7 +119,7 @@ function useArrows(count: number, index: number, onStep: (index: number) => void
   return { list, onKeyDown };
 }
 
-/** Saved conversations of a project or of all. One is chosen, and below the list stands how it goes on. */
+/** Saved conversations of a project or of all. Each has its actions; below the list another account can be chosen. */
 export function Conversations(props: Props) {
   const { app, query: words = "", from, ...given } = props;
   const [wanted, setWanted] = useState<Wanted>({ projectId: given.projectId, provider: given.provider });
@@ -124,7 +130,6 @@ export function Conversations(props: Props) {
   /** The key of the one the user looks into. */
   const [looked, setLooked] = useState<string>();
   const { found, listing, isGone, matchOf, olderOf, shown } = useFitting(app, wanted, query.trim(), isArchive);
-  const ways = useWays(props);
   const listed = shown.slice(0, MAX_SHOWN);
   const index = Math.max(
     0,
@@ -132,6 +137,7 @@ export function Conversations(props: Props) {
   );
   const { list, onKeyDown } = useArrows(listed.length, index, (next) => setChosen(keyOf(listed[next])));
   const current: SavedSession | undefined = listed[index];
+  const ways = useWays(props, current);
   return (
     <>
       <form
@@ -176,7 +182,9 @@ export function Conversations(props: Props) {
               isChosen={one === current}
               match={matchOf(one)}
               onChoose={() => setChosen(keyOf(one))}
-              onGoOn={() => ways.goOn(one)}
+              way={ways.wayOf(one)}
+              isInPlace={from !== undefined}
+              onGoOn={(view) => ways.goOn(one, view)}
               older={olderOf(one)}
               onChange={(patch, left = []) => {
                 const gone = patch === null ? olderOf(one).filter(({ sessionId }) => !left.includes(sessionId)) : [];

@@ -16,7 +16,9 @@ const projects = async () => (await stage.call("getState")).projects;
 
 async function open(): Promise<void> {
   await page.getByRole("button", { name: "Add project" }).click();
-  await page.locator(".menu").getByRole("button", { name: "Create project…" }).click();
+  const entries = page.locator(".menu:popover-open").getByRole("button");
+  expect(await entries.first().innerText()).toBe("Create project…");
+  await entries.first().click();
   await dialog.waitFor();
 }
 /** Linux has no systems inside of it, so there is no choice there. */

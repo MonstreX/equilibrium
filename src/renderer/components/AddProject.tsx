@@ -22,11 +22,16 @@ interface PlacesProps {
   onCreate(): void;
 }
 
-/** Where the folder of a project can be, on this computer or in one of the WSL systems, or a new folder. */
+/** A new folder, or where that of a project can be: on this computer or in one of the WSL systems. */
 function Places({ groupId, onWsl, onCreate }: PlacesProps) {
   const distros = useEnvs().filter((env) => !isHost(env));
   return (
     <>
+      <MenuGroup>
+        <MenuItem icon="plus" onSelect={onCreate}>
+          {t().newProject.add}
+        </MenuItem>
+      </MenuGroup>
       <MenuGroup title={t().project.ready}>
         <MenuItem icon={onLinux() ? "linux" : "windows"} onSelect={() => addHostFolder(groupId).catch(showError)}>
           {envName(bridge.host)}
@@ -41,11 +46,6 @@ function Places({ groupId, onWsl, onCreate }: PlacesProps) {
           ))}
         </MenuGroup>
       )}
-      <MenuGroup>
-        <MenuItem icon="plus" onSelect={onCreate}>
-          {t().newProject.add}
-        </MenuItem>
-      </MenuGroup>
     </>
   );
 }
