@@ -166,6 +166,24 @@ describe("a message that the server has given back during a cut", () => {
     expect(text()).toBe("important\n\nhalf a word");
   });
 
+  it("is not taken for the beginning of a text with the same letters", async () => {
+    await send("");
+    heard.state(state(undefined, ["a"]));
+    setDraft("back", { text: "go on with the tests" });
+    heard.state(state("go"));
+    expect(text()).toBe("go\n\ngo on with the tests");
+  });
+
+  it("does not bring a message twice whose call was cut off", async () => {
+    await send("");
+    invoke.mockRejectedValueOnce(new Error("A is not connected."));
+    await expect(sendToAgent("back", { text: "second", images: [] })).rejects.toThrow();
+    heard.state(state(undefined, ["a"]));
+    setDraft("back", { text: "second\n\nand more" });
+    heard.state(state("first\n\nsecond"));
+    expect(text()).toBe("first\n\nsecond\n\nand more");
+  });
+
   it("stands there once if the window was told of it, too", async () => {
     await send("typed");
     heard.chatReturned({ tabId: "back", text: "important", images: [] });

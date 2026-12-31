@@ -135,10 +135,12 @@ function takeGivenBack(app: AppState): void {
 function giveBack(tabId: string, told: string): void {
   const own = useChats.getState().drafts[tabId];
   if (!own) return;
-  const known = (sentTexts.get(tabId) ?? []).filter((text) => told === text || told.endsWith(`\n\n${text}`));
+  // The core may also give back a message whose call was cut off, and that one is in the field already.
+  const mine = [...(sentTexts.get(tabId) ?? []), doubtOf(tabId)?.text ?? "", own.text];
+  const known = mine.filter((text) => told === text || told.endsWith(`\n\n${text}`));
   const text = told.slice(0, told.length - Math.max(0, ...known.map(({ length }) => length))).trimEnd();
   // The window may have been told of it already.
-  if (text && !own.text.startsWith(text)) returnToDraft(tabId, { text, images: [] });
+  if (text && own.text !== text && !own.text.startsWith(`${text}\n\n`)) returnToDraft(tabId, { text, images: [] });
 }
 
 export function setDraft(tabId: string, patch: Partial<Draft>): void {
@@ -168,8 +170,10 @@ function setDoubt(tabId: string, server: string, doubt: Doubt): void {
   keepHere(doubtPlace(tabId), server, { ...doubt, images: 0 });
 }
 
+const doubtOf = (tabId: string) => doubts.get(tabId) ?? (keptHere(doubtPlace(tabId)) as Doubt | undefined);
+
 function takeDoubt(tabId: string): Doubt | undefined {
-  const doubt = doubts.get(tabId) ?? (keptHere(doubtPlace(tabId)) as Doubt | undefined);
+  const doubt = doubtOf(tabId);
   doubts.delete(tabId);
   dropHere(doubtPlace(tabId));
   return doubt;
