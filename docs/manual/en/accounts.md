@@ -9,7 +9,7 @@ There is no "current account" for the whole app. Every session has its own, so a
 An account is a folder in which the agent keeps its login: `~/.claude` or `~/.codex` for the main one, `~/.claude-name` for the others. The app makes this folder and tells the agent to use it. The
 login itself is done by the agent in its usual way. The app does not read, copy or store passwords or tokens.
 
-A login in Windows and one inside WSL are two different ones, also for the same account.
+Logins in Windows, inside WSL and on a [server](servers.md) are different ones, also for the same account.
 
 ## Adding an account
 
@@ -31,7 +31,7 @@ Every account has a sign of letters and a colour. Change them here if two look a
 - In a terminal with an agent: the button at the right of the tabs, with the name of the agent.
 - For an old conversation: the list below the conversations.
 
-Other tabs do not notice it. Servers and ordinary terminals go on.
+Other tabs do not notice it. Ordinary terminals and the commands in them go on.
 
 ### Why the app may ask to merge conversations
 
