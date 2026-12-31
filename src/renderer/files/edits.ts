@@ -27,11 +27,10 @@ export const useEdits = create<EditsView>(() => ({ edits: {}, open: {} }));
 /** The text is kept by the app this long after a change, also if the user goes on typing. */
 const KEEP_MS = 500;
 const saving = new Set<string>();
-const drafts = new Unsent("file", KEEP_MS, {
+const drafts = new Unsent<FileDraft | null>("file", KEEP_MS, {
   send: (tabId) => bridge.invoke("fileDraft", tabId, draftOf(tabId)),
-  text: (tabId) => JSON.stringify(draftOf(tabId)),
-  putBack: (tabId, text) => {
-    const draft: FileDraft | null = JSON.parse(text);
+  content: draftOf,
+  putBack: (tabId, draft) => {
     put(tabId, draft);
     if (draft) openEditor(tabId, true);
   },

@@ -33,6 +33,9 @@ export interface Ways {
   receive<K extends keyof Events>(event: K, payload: Events[K]): void;
 }
 
+/** Something goes on in the tab, or it waits for the user. */
+const BUSY: TabState[] = ["working", "background", "attention"];
+
 type States = ReturnType<Api["getTabStates"]>;
 type Named = { env?: EnvId; projectId?: string } | undefined;
 const failed = (error: string): Reply => ({ ok: false, error });
@@ -53,6 +56,8 @@ export class MachineProjects {
   private readonly tabStates = new Map<string, TabState>();
   /** Tabs with an agent that was at work when the connection was cut: the user has not heard how that has ended. */
   private readonly unheard = new Set<string>();
+  /** How tabs were when their connection was cut. A core that is a new one says nothing of those nobody has opened. */
+  private readonly before = new Map<string, TabState>();
   /** What goes on there with a conversation, by the name the page has for it: a look, or the writing of a file. */
   private readonly begun = new Map<string, string>();
   private state: AppState | undefined;
@@ -120,6 +125,13 @@ export class MachineProjects {
         const acted = one !== "exited" && this.unheard.has(tabId);
         this.receive(machineId, "tabState", { tabId, state: one, acted });
       }
+      for (const [tabId, state] of this.before) {
+        if (this.owners.get(tabId) !== machineId) continue;
+        this.before.delete(tabId);
+        // Its agent has ended with the old core.
+        if (BUSY.includes(state)) this.receive(machineId, "tabState", { tabId, state: "exited", acted: false });
+        this.tabStates.delete(tabId);
+      }
     });
   }
 
@@ -134,6 +146,7 @@ export class MachineProjects {
   private noteUnheard(machineId: string): string[] {
     const tabs = [...this.tabStates.keys()].filter((tabId) => this.owners.get(tabId) === machineId);
     for (const tabId of tabs) {
+      this.before.set(tabId, this.tabStates.get(tabId) ?? "idle");
       const tab = this.state?.tabs.find(({ id }) => id === tabId);
       // Without an agent it was only a command.
       if (this.tabStates.get(tabId) === "working" && tab && agentOf(tab)) this.unheard.add(tabId);
@@ -170,6 +183,7 @@ export class MachineProjects {
     if (change) {
       this.tabStates.set(change.tabId, change.state);
       this.unheard.delete(change.tabId);
+      this.before.delete(change.tabId);
     }
     this.ways.receive(event, said as never);
   }

@@ -1,15 +1,26 @@
 import { serverOf } from "@shared/env";
 import type { AppState, Tab } from "@shared/types";
-import { isOnServer } from "./machines";
+import { dropHere, keepHere, keptHere } from "./kept";
 import { showError, useView } from "./state";
 
-export interface Typed {
+export interface Typed<T> {
   /** Gives the text to the core that has the tab. */
   send(tabId: string): Promise<unknown>;
-  /** The same text for this computer, for as long as that core is out of reach. */
-  text(tabId: string): string;
-  /** The text of an earlier window, which has never come to its core. */
-  putBack(tabId: string, text: string): void;
+  /** The same for this computer, for as long as that core is out of reach. */
+  content(tabId: string): T;
+  /** What an earlier window has kept, and what has never come to its core. */
+  putBack(tabId: string, content: T): void;
+}
+
+/** Where a tab is; without a server on this computer. */
+interface Where {
+  projectId: string;
+  server: string | null;
+}
+
+function whereIn({ projects }: Pick<AppState, "projects">, { projectId }: Tab): Where {
+  const env = projects.find(({ id }) => id === projectId)?.env;
+  return { projectId, server: env ? serverOf(env) : null };
 }
 
 /**
@@ -17,10 +28,10 @@ export interface Typed {
  * change. As long as the server of a tab is out of reach it stays on this computer, and goes when the connection is back,
  * also if the app was closed meanwhile.
  */
-export class Unsent {
+export class Unsent<T> {
   private readonly waiting = new Map<string, number>();
-  /** The project of every tab that is open. */
-  private readonly places = new Map<string, string>();
+  /** Where every tab is that is open. */
+  private readonly places = new Map<string, Where>();
   /** Tabs whose server is not connected. They may be missing in the state, but nobody has closed them. */
   private readonly parted = new Set<string>();
   /** Tabs whose text has not arrived where it is kept. */
@@ -32,13 +43,14 @@ export class Unsent {
     private readonly kind: Tab["kind"],
     /** So long after a change it goes, also if the user goes on typing. */
     private readonly ms: number,
-    private readonly typed: Typed,
+    private readonly typed: Typed<T>,
   ) {}
 
   /** The first state of a page comes without an event, so the place is also noted with the first change. */
   note(tabId: string): void {
-    const tab = useView.getState().app?.tabs.find(({ id }) => id === tabId);
-    if (tab) this.places.set(tabId, tab.projectId);
+    const { app } = useView.getState();
+    const tab = app?.tabs.find(({ id }) => id === tabId);
+    if (app && tab) this.places.set(tabId, whereIn(app, tab));
   }
 
   soon(tabId: string): void {
@@ -57,12 +69,11 @@ export class Unsent {
     }
     this.typed.send(tabId).then(
       () => {
-        if (this.searched.has(tabId)) window.localStorage.removeItem(this.place(tabId));
+        if (this.searched.has(tabId)) dropHere(this.place(tabId));
       },
       (error) => {
         // The connection may break for good before the window is told of it.
-        if (this.parted.has(tabId) || isOnServer(tabId)) this.keep(tabId);
-        else this.unsent.add(tabId);
+        this.keep(tabId);
         showError(error);
       },
     );
@@ -70,12 +81,14 @@ export class Unsent {
 
   private keep(tabId: string): void {
     this.unsent.add(tabId);
+    const { server } = this.places.get(tabId) ?? {};
+    if (!server) return;
     this.searched.add(tabId);
-    window.localStorage.setItem(this.place(tabId), this.typed.text(tabId));
+    keepHere(this.place(tabId), server, this.typed.content(tabId));
   }
 
-  private place(tabId: string): string {
-    return `unsent:${this.kind}:${tabId}`;
+  private place(tabId: string) {
+    return `unsent:${this.kind}:${tabId}` as const;
   }
 
   /** What an earlier window has left for the tabs of the servers that are connected now. */
@@ -84,8 +97,8 @@ export class Unsent {
     for (const { id, kind, projectId } of app.tabs) {
       if (kind !== this.kind || !there.has(projectId) || this.parted.has(id) || this.searched.has(id)) continue;
       this.searched.add(id);
-      const text = window.localStorage.getItem(this.place(id));
-      if (text !== null) this.typed.putBack(id, text);
+      const content = keptHere(this.place(id));
+      if (content !== undefined) this.typed.putBack(id, content as T);
     }
   }
 
@@ -97,7 +110,7 @@ export class Unsent {
   /** Returns the tabs that are open, also those that are only out of reach. What is typed into others is not needed. */
   follow(app: AppState): Set<string> {
     const open = new Set(app.tabs.map(({ id }) => id));
-    for (const tab of app.tabs) if (tab.kind === this.kind) this.places.set(tab.id, tab.projectId);
+    for (const tab of app.tabs) if (tab.kind === this.kind) this.places.set(tab.id, whereIn(app, tab));
     const before = [...this.parted];
     this.parted.clear();
     for (const tabId of this.partedNow(app, open)) {
@@ -116,10 +129,10 @@ export class Unsent {
   private partedNow({ projects, away = [], parted = [] }: AppState, open: ReadonlySet<string>): string[] {
     const servers = new Set([...away, ...parted]);
     const gone = new Set(projects.filter(({ env }) => servers.has(serverOf(env) ?? "")).map(({ id }) => id));
-    for (const [tabId, projectId] of this.places) {
+    for (const [tabId, { projectId }] of this.places) {
       if (!open.has(tabId) && !gone.has(projectId)) this.places.delete(tabId);
     }
-    return [...this.places].flatMap(([tabId, projectId]) => (gone.has(projectId) ? [tabId] : []));
+    return [...this.places].flatMap(([tabId, { projectId }]) => (gone.has(projectId) ? [tabId] : []));
   }
 
   private stop(tabId: string): void {

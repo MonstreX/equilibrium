@@ -42,13 +42,17 @@ export function isOpenIn(tab: Tab, sessionId: string): boolean {
   return tab.kind === "terminal" && [tab.agent?.sessionId, tab.running?.sessionId].includes(sessionId);
 }
 
+/** The server a tab is on, or nothing if it is on this computer. */
+export function serverWith({ projects }: Pick<AppState, "projects">, { projectId }: Tab): string | null {
+  return serverOf(projects.find(({ id }) => id === projectId)?.env ?? "win");
+}
+
 /** The tab a conversation is open in. The same id on another computer is another conversation. */
 export function tabWith(
-  { tabs, projects }: Pick<AppState, "tabs" | "projects">,
+  app: Pick<AppState, "tabs" | "projects">,
   { env, sessionId }: { env: EnvId; sessionId: string },
 ): Tab | undefined {
-  const placeOf = (tab: Tab) => projects.find(({ id }) => id === tab.projectId)?.env ?? "win";
-  return tabs.find((tab) => isOpenIn(tab, sessionId) && serverOf(placeOf(tab)) === serverOf(env));
+  return app.tabs.find((tab) => isOpenIn(tab, sessionId) && serverWith(app, tab) === serverOf(env));
 }
 
 /** Whether the agent of a tab can be started again under another account: not one the user has started by hand. */

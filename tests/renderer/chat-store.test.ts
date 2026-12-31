@@ -23,6 +23,10 @@ const { heard, invoke, kept } = vi.hoisted(() => {
   return { heard, invoke, kept };
 });
 
+/** What is kept on this computer for the next window. */
+const keptIn = (place: string) => JSON.parse(kept.get(place) ?? "null")?.content;
+const keepIn = (place: string, content: unknown) => kept.set(place, JSON.stringify({ server: "a", content }));
+
 import {
   connectChats,
   isUnused,
@@ -95,13 +99,14 @@ it("keeps a text on this computer that the server could not get before the windo
   heard.state(state(["a"]));
   setDraft("typed", { text: "in the tunnel" });
   saveDrafts();
-  expect([...kept]).toEqual([["unsent:chat:typed", "in the tunnel"]]);
+  expect([...kept.keys()]).toEqual(["unsent:chat:typed"]);
+  expect(keptIn("unsent:chat:typed").text).toBe("in the tunnel");
   heard.state(state([]));
   await Promise.resolve();
   expect(invoke).toHaveBeenLastCalledWith("chatDraft", "typed", "in the tunnel");
   expect(kept.size).toBe(0);
   // Left by an earlier window.
-  kept.set("unsent:chat:other", "from yesterday");
+  keepIn("unsent:chat:other", { text: "from yesterday", known: [""] });
   heard.state({ ...state([]), tabs: [{ id: "other", kind: "chat", projectId: "p" }] });
   expect(useChats.getState().drafts.other?.text).toBe("from yesterday");
 });
@@ -116,7 +121,7 @@ it("keeps a text that did not get through before the window is told of the cut",
   setDraft("frozen", { text: "typed on a frozen line" });
   invoke.mockRejectedValueOnce(new Error("A is not connected."));
   saveDrafts();
-  await vi.waitFor(() => expect(kept.get("unsent:chat:frozen")).toBe("typed on a frozen line"));
+  await vi.waitFor(() => expect(keptIn("unsent:chat:frozen")?.text).toBe("typed on a frozen line"));
   heard.state({ ...app, parted: ["a"] });
   heard.state(app);
   await vi.waitFor(() => expect(kept.has("unsent:chat:frozen")).toBe(false));
@@ -169,6 +174,28 @@ describe("a message that the server has given back during a cut", () => {
   });
 });
 
+describe("a message that the server has given back before the next window came", () => {
+  const next = async (saved: string, draft: string | undefined, known = ["", "half"]) => {
+    const app = { projects: [{ id: "p", env: "ssh:a" }], away: [], parted: [] };
+    keepIn("unsent:chat:next", { text: saved, known });
+    heard.state({ ...app, tabs: [], away: ["a"] });
+    heard.state({ ...app, tabs: [{ id: "next", kind: "chat", projectId: "p", draft }] });
+    const text = useChats.getState().drafts.next?.text;
+    invoke.mockClear();
+    saveDrafts();
+    expect(invoke.mock.calls).toEqual([["chatDraft", "next", text]]);
+    await Promise.resolve();
+    expect(kept.has("unsent:chat:next")).toBe(false);
+    heard.state({ ...app, tabs: [] });
+    return text;
+  };
+
+  // Every window looks for them once in a tab, and this file has only one window.
+  it("stands in front of what the last window has kept", async () => {
+    expect(await next("typed in the tunnel", "important\n\nhalf")).toBe("important\n\ntyped in the tunnel");
+  });
+});
+
 const message = (id: string, text: string) => ({ id, type: "user", text });
 
 describe("a message whose call was cut off", () => {
@@ -201,10 +228,10 @@ describe("a message whose call was cut off", () => {
 
   it("goes from the field of the next window, too", async () => {
     // The doubt is asked for once, and here nothing but the kept one is left.
-    expect(JSON.parse(kept.get("doubt:chat") ?? "")).toEqual({ text: "again", images: 0, before: 1 });
+    expect(keptIn("doubt:chat")).toEqual({ text: "again", images: 0, before: 1 });
     await open([message("1", "again"), message("2", "again")]);
     expect(kept.has("doubt:chat")).toBe(false);
-    kept.set("doubt:chat", JSON.stringify({ text: "again", images: 0, before: 1 }));
+    keepIn("doubt:chat", { text: "again", images: 0, before: 1 });
     setDraft("chat", { text: "again", images });
     await open([message("1", "again"), message("2", "again"), message("3", "ok")]);
     expect(draft()).toEqual({ text: "", images });

@@ -109,7 +109,7 @@ it("stays while the server of the file is out of reach, and is sent when it is b
 });
 
 it("comes back from an earlier window that could not send it", () => {
-  kept.set("unsent:file:left", JSON.stringify({ text: "typed", version: "1" }));
+  kept.set("unsent:file:left", JSON.stringify({ server: "a", content: { text: "typed", version: "1" } }));
   forgetClosed({ projects: [{ id: "p", env: "ssh:a" }], tabs: [{ ...tab, id: "left" }] } as unknown as AppState);
   expect(useEdits.getState()).toMatchObject({
     edits: { left: { text: "typed", version: "1" } },

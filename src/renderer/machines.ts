@@ -56,11 +56,12 @@ export function useGoneServer(project: Pick<Project, "env"> | undefined): string
   return isThere ? undefined : server;
 }
 
-/** The tab belongs to a project on a server. */
-export function isOnServer(tabId: string, app = useView.getState().app): boolean {
+/** The server of the project a tab belongs to, or nothing if it is on this computer. */
+export function serverOfTab(tabId: string, app = useView.getState().app): string | null {
   const { projects = [], tabs = [] } = app ?? {};
   const projectId = tabs.find(({ id }) => id === tabId)?.projectId;
-  return projects.some(({ id, env }) => id === projectId && serverOf(env) !== null);
+  const project = projects.find(({ id }) => id === projectId);
+  return project ? serverOf(project.env) : null;
 }
 
 type Reach = Pick<AppState, "projects" | "away" | "parted">;

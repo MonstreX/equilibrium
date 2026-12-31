@@ -33,12 +33,6 @@ type Shared = Pick<
   "tabs" | "activeTabs" | "newPlaces" | "accounts" | "limits" | "agentChoices" | "pastUses" | "chains"
 >;
 
-/** A server has nothing to say of a conversation this computer knows. */
-function withMore<T extends { sessionId: string }>(known: T[], more: T[]): T[] {
-  const ids = new Set(known.map(({ sessionId }) => sessionId));
-  return [...known, ...more.filter(({ sessionId }) => !ids.has(sessionId))];
-}
-
 function addAccounts(state: Shared, machineId: string, told: Told, taken: Set<string>): void {
   for (const account of told.accounts) {
     if (taken.has(account.id)) continue;
@@ -50,8 +44,10 @@ function addAccounts(state: Shared, machineId: string, told: Told, taken: Set<st
   }
   // Of an agent that has never run here.
   state.agentChoices = { ...told.agentChoices, ...state.agentChoices };
-  state.pastUses = withMore(state.pastUses, told.pastUses);
-  state.chains = withMore(state.chains, told.chains);
+  // A server speaks only of its own conversations, also if this computer has one with the same id.
+  const ofServer = <T>(one: T) => ({ ...one, server: machineId });
+  state.pastUses = [...state.pastUses, ...told.pastUses.map(ofServer)];
+  state.chains = [...state.chains, ...told.chains.map(ofServer)];
 }
 
 function addTabs(state: Shared, machineId: string, told: Told, taken: Set<string>, projects: ReadonlySet<string>) {

@@ -18,7 +18,7 @@ import { draftOf, isUnused, setDraft, useChats } from "../../src/renderer/chat/s
 import { useView } from "../../src/renderer/state";
 
 const shelve = (shelf?: string) =>
-  useView.setState({ app: { tabs: [{ id: "c", kind: "chat", shelf }] } as unknown as AppState });
+  useView.setState({ app: { projects: [], tabs: [{ id: "c", kind: "chat", shelf }] } as unknown as AppState });
 const shelved = () => invoke.mock.calls.filter(([method]) => method === "chatShelf").map(([, , text]) => text);
 
 beforeEach(() => {

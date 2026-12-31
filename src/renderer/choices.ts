@@ -1,6 +1,7 @@
 import { accountFor, accountOfTab, accountsOf, agentOf, tabWith } from "@shared/accounts";
 import { aboutAgent, agentsOn, usualAgent } from "@shared/agents";
 import type { SavedSession } from "@shared/api";
+import { serverOf } from "@shared/env";
 import { type AgentCheck, isSession, type SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { Account, AppState, Limits, LimitWindow, Project, ProviderId, Tab } from "@shared/types";
@@ -82,7 +83,7 @@ function usualWay(app: AppState, one: SavedSession, project: Project | undefined
   }
   const known = (id: string | undefined) => accountsOf(app, place, provider).find((account) => account.id === id);
   if (from) return { account: known(accountId) ?? usual, view: "chat" as const };
-  const past = app.pastUses.find((use) => use.sessionId === sessionId);
+  const past = app.pastUses.find((use) => use.sessionId === sessionId && (use.server ?? null) === serverOf(env));
   const view = aboutAgent(provider).resumesInTerminal ? (past?.view ?? "chat") : "chat";
   return { account: known(past?.accountId) ?? usual, view };
 }

@@ -295,6 +295,21 @@ describe("the end of the work of an agent", () => {
     expect(await seenWith(withAgent, "idle")).toEqual([{ tabId: "t", state: "idle", acted: true }]);
   });
 
+  it("is told if a new core knows nothing of a chat, but not as an answer", async () => {
+    for (const leave of [() => machines.part("a"), () => machines.gone("a")]) {
+      machines.receive("a", "state", there({ tabs: [chat("c"), chat("quiet")] }));
+      machines.receive("a", "tabState", { tabId: "c", state: "attention", acted: true });
+      machines.receive("a", "tabState", { tabId: "quiet", state: "idle", acted: false });
+      leave();
+      events.length = 0;
+      answer = () => ({});
+      machines.ready("a", there({ tabs: [chat("c"), chat("quiet")] }));
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(states()).toEqual([{ tabId: "c", state: "exited", acted: false }]);
+      expect(await call("getTabStates")).not.toHaveProperty("c");
+    }
+  });
+
   it("is not told of an agent that has not worked, or that has told it already", async () => {
     await back("idle");
     expect(states()).toEqual([{ tabId: "c", state: "idle", acted: false }]);

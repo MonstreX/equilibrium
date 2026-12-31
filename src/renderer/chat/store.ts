@@ -3,7 +3,8 @@ import { restingTabs } from "@shared/inactive";
 import { t } from "@shared/texts";
 import type { AppState, ChatImage, ChatInfo, ChatItem, ChatTab } from "@shared/types";
 import { create } from "zustand";
-import { isOnServer } from "../machines";
+import { dropHere, keepHere, keptHere } from "../kept";
+import { serverOfTab } from "../machines";
 import { bridge, useView } from "../state";
 import { Unsent } from "../unsent";
 import { onlyOpen } from "./forget";
@@ -41,12 +42,25 @@ interface ChatsView {
   asides: Record<string, Exchange[]>;
 }
 
+/** A draft of an earlier window. `known`: the texts its core may have had for it, see `sentTexts`. */
+interface KeptDraft {
+  text: string;
+  known: string[];
+}
+
 /** The text is saved this long after a change, also if the user goes on typing. */
 const SAVE_MS = 300;
-const typed = new Unsent("chat", SAVE_MS, {
+const typed = new Unsent<KeptDraft>("chat", SAVE_MS, {
   send: sendDraft,
-  text: (tabId) => draftOf(tabId).text,
-  putBack: (tabId, text) => setDraft(tabId, { text }),
+  content: (tabId) => {
+    const { text } = draftOf(tabId);
+    return { text, known: [...(sentTexts.get(tabId) ?? []), text] };
+  },
+  putBack: (tabId, { text, known }) => {
+    sentTexts.set(tabId, known);
+    setDraft(tabId, { text });
+    giveBack(tabId, toldDrafts.get(tabId) ?? "");
+  },
 });
 
 export const useChats = create<ChatsView>(() => ({
@@ -109,17 +123,22 @@ const toldDrafts = new Map<string, string>();
  */
 function takeGivenBack(app: AppState): void {
   for (const { id, kind } of app.tabs) {
-    if (kind !== "chat" || !isOnServer(id, app)) continue;
+    if (kind !== "chat" || serverOfTab(id, app) === null) continue;
     const told = savedText(app, id);
     const isNew = toldDrafts.get(id) !== told;
     toldDrafts.set(id, told);
-    const own = useChats.getState().drafts[id];
-    if (!isNew || !own) continue;
-    const known = (sentTexts.get(id) ?? []).filter((text) => told === text || told.endsWith(`\n\n${text}`));
-    const text = told.slice(0, told.length - Math.max(0, ...known.map(({ length }) => length))).trimEnd();
-    // The window may have been told of it already.
-    if (text && !own.text.startsWith(text)) returnToDraft(id, { text, images: [] });
+    if (isNew) giveBack(id, told);
   }
+}
+
+/** What stands in the draft of the core before every text that this window has sent goes in front of the own draft. */
+function giveBack(tabId: string, told: string): void {
+  const own = useChats.getState().drafts[tabId];
+  if (!own) return;
+  const known = (sentTexts.get(tabId) ?? []).filter((text) => told === text || told.endsWith(`\n\n${text}`));
+  const text = told.slice(0, told.length - Math.max(0, ...known.map(({ length }) => length))).trimEnd();
+  // The window may have been told of it already.
+  if (text && !own.text.startsWith(text)) returnToDraft(tabId, { text, images: [] });
 }
 
 export function setDraft(tabId: string, patch: Partial<Draft>): void {
@@ -141,19 +160,18 @@ interface Doubt {
 }
 const doubts = new Map<string, Doubt>();
 /** The text stays on this computer for the next window, and so does the doubt about it. */
-const doubtPlace = (tabId: string) => `doubt:${tabId}`;
+const doubtPlace = (tabId: string) => `doubt:${tabId}` as const;
 
-function setDoubt(tabId: string, doubt: Doubt): void {
+function setDoubt(tabId: string, server: string, doubt: Doubt): void {
   doubts.set(tabId, doubt);
   // Pictures do not outlive the window.
-  window.localStorage.setItem(doubtPlace(tabId), JSON.stringify({ ...doubt, images: 0 }));
+  keepHere(doubtPlace(tabId), server, { ...doubt, images: 0 });
 }
 
 function takeDoubt(tabId: string): Doubt | undefined {
-  const kept = window.localStorage.getItem(doubtPlace(tabId));
-  const doubt: Doubt | undefined = doubts.get(tabId) ?? (kept === null ? undefined : JSON.parse(kept));
+  const doubt = doubts.get(tabId) ?? (keptHere(doubtPlace(tabId)) as Doubt | undefined);
   doubts.delete(tabId);
-  if (kept !== null) window.localStorage.removeItem(doubtPlace(tabId));
+  dropHere(doubtPlace(tabId));
   return doubt;
 }
 
@@ -169,7 +187,8 @@ export async function sendToAgent(tabId: string, message: Draft): Promise<void> 
   } catch (error) {
     returnToDraft(tabId, message);
     // The connection may have been cut before the answer: the chat tells whether the message has arrived.
-    if (isOnServer(tabId)) setDoubt(tabId, { text: message.text, images: message.images.length, before });
+    const server = serverOfTab(tabId);
+    if (server !== null) setDoubt(tabId, server, { text: message.text, images: message.images.length, before });
     throw error;
   }
 }

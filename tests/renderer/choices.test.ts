@@ -129,6 +129,8 @@ describe("a saved conversation", () => {
     expect(wayIn(state())).toMatchObject({ worker: { account: main }, view: "chat", isUsual: true });
     const pastUses = [{ sessionId: "s", accountId: "work", view: "terminal" as const }];
     expect(wayIn(state({ pastUses }))).toMatchObject({ worker: { account: work }, view: "terminal", isUsual: true });
+    const ofServer = pastUses.map((use) => ({ ...use, server: "a" }));
+    expect(wayIn(state({ pastUses: ofServer }))).toMatchObject({ worker: { account: main }, view: "chat" });
     const lost = [{ sessionId: "s", accountId: "gone", view: "chat" as const }];
     expect(wayIn(state({ pastUses: lost })).worker.account).toBe(main);
   });

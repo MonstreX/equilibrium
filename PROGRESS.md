@@ -15,12 +15,13 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1778 unit tests, none failed; 572 tests of the built app on Windows, none failed; 461 on Debian, none failed.
+Last whole runs: 1784 unit tests, none failed; 572 tests of the built app on Windows, none failed; 461 on Debian, none failed.
 
 ## Known defects
 
 - Servers: a command that was entered in a terminal at the moment of a cut may have run and also come back into the field; it is not entered again by itself. Pictures of a message that waited for its turn are lost if
-  its agent ends while nobody is connected; its text comes back into the field.
+  its agent ends while nobody is connected; its text comes back into the field. A change of a file that was typed without a connection before the app was closed replaces one that was typed into the same tab
+  from another computer since.
 - Linux: if the computer is shut down while the app is open, the next start says that the last run ended with a crash. Nothing is lost. The cause is not known.
 - An agent typed into a shell by hand stays under the old account after the usual account of the project has been changed. Only `AgentWatch` knows the real one.
 - If `/usage` answers with an empty list of limits, it replaces the numbers known last, and the bars are gone until the next answer (`LimitReader.update`).

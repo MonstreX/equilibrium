@@ -122,12 +122,13 @@ describe("the conversations of a server", () => {
     ]);
   });
 
-  it("bring what the server knows of closed ones, but nothing about one of this computer", () => {
+  it("bring what the server knows of closed ones, and nothing of it counts for this computer", () => {
     const uses = [{ sessionId: "one", view: "terminal" }, { sessionId: "mine", view: "terminal" }, { view: "chat" }];
     const chains = [{ sessionId: "one", before: [{ provider: "claude", sessionId: "zero" }] }, { sessionId: "mine" }];
     machines.receive("a", "state", there("p", { pastUses: uses, chains }));
-    expect(shown.pastUses).toEqual([...own.pastUses, uses[0]]);
-    expect(shown.chains).toEqual([...own.chains, chains[0]]);
+    const ofServer = (one: object) => ({ ...one, server: "a" });
+    expect(shown.pastUses).toEqual([...own.pastUses, ...uses.slice(0, 2).map(ofServer)]);
+    expect(shown.chains).toEqual([...own.chains, ofServer(chains[0])]);
     machines.gone("a");
     expect(shown.pastUses).toEqual(own.pastUses);
   });

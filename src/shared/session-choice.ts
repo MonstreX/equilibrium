@@ -24,8 +24,14 @@ export interface ChatPart extends SessionWorker {
   due?: "unused" | "begun";
 }
 
+/** The same id on another computer is another conversation. */
+interface OfServer {
+  /** The server that has told it. Only the window has such ones. */
+  server?: string;
+}
+
 /** What went before a conversation in its chat, as long as no tab knows it. */
-export interface Chain extends Pick<ChatPart, "mark" | "first" | "due"> {
+export interface Chain extends Pick<ChatPart, "mark" | "first" | "due">, OfServer {
   /** The conversation that went on last. */
   sessionId: string;
   before: ChatPart[];
@@ -55,7 +61,7 @@ export type Recent = SessionChoice | { shell: string } | { commandId: string };
 export const isSession = (one: Recent): one is SessionChoice => "provider" in one;
 
 /** What a conversation had when its tab was closed. */
-export interface PastUse extends Omit<SessionChoice, "provider"> {
+export interface PastUse extends Omit<SessionChoice, "provider">, OfServer {
   sessionId: string;
 }
 
