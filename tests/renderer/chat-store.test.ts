@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 /** What the window does when the core tells something. */
-const heard = vi.hoisted(() => {
+const { heard, invoke } = vi.hoisted(() => {
   const heard: Record<string, (payload: unknown) => void> = {};
-  const invoke = vi.fn(async () => ({ ok: true }));
+  const invoke = vi.fn(async (..._args: unknown[]) => ({ ok: true }));
   const on = (event: string, listener: (payload: unknown) => void) => {
     heard[event] = listener;
   };
@@ -14,10 +14,10 @@ const heard = vi.hoisted(() => {
     matchMedia: () => ({ matches: true }),
     ...{ setTimeout: () => 1, clearTimeout: () => undefined },
   });
-  return heard;
+  return { heard, invoke };
 });
 
-import { connectChats, isUnused, setDraft, showEarlier, useChats } from "../../src/renderer/chat/store";
+import { connectChats, isUnused, saveDrafts, setDraft, showEarlier, useChats } from "../../src/renderer/chat/store";
 
 beforeEach(() => {
   useChats.setState({ chats: { chat: { info: {}, items: [] } } as never, drafts: {} });
@@ -48,4 +48,24 @@ it("does not believe an event that is older than the messages it has got", () =>
   heard.chatInfo({ tabId: "chat", status: "idle", hasEarlier: true });
   expect(chat().info).toMatchObject({ status: "idle", hasEarlier: false });
   expect(chat().items.map(({ id }) => id)).toEqual(["a", "b"]);
+});
+
+it("keeps what was typed and the pictures while the server of the chat is out of reach", () => {
+  connectChats();
+  const state = (tabs: object[], away: string[] = []) => ({ projects: [{ id: "p", env: "ssh:a" }], tabs, away });
+  const tab = { id: "chat", kind: "chat", projectId: "p" };
+  const images = [{ mediaType: "image/png" as const, base64: "" }];
+  heard.state(state([tab]));
+  setDraft("chat", { text: "typed", images });
+  heard.state(state([], ["a"]));
+  expect(useChats.getState().drafts.chat).toEqual({ text: "typed", images });
+  // Its messages are read anew.
+  expect(useChats.getState().chats).toEqual({});
+  invoke.mockClear();
+  saveDrafts();
+  expect(invoke).not.toHaveBeenCalled();
+  heard.state(state([tab]));
+  expect(invoke.mock.calls).toEqual([["chatDraft", "chat", "typed"]]);
+  heard.state(state([]));
+  expect(useChats.getState().drafts).toEqual({});
 });

@@ -14,6 +14,7 @@ export const codex: AgentModule = {
   chat,
   terminal: {
     login: "codex login",
+    loginAway: "codex login --device-auth",
     // It gives a new conversation its number itself, see `AgentWatch.shown`.
     start: () => "codex",
     resume: (sessionId) => `codex resume ${sessionId}`,

@@ -71,4 +71,8 @@ it("shows the one open tab of an agent in the project, and otherwise the list of
   expect(await lead({ ...one, id: "shell", kind: "terminal", agent: { provider: "claude" } })).toBe("shell");
   expect(await lead(one, two)).toEqual(list);
   expect(await lead(...others)).toEqual(list);
+  // Those of a server cannot be looked for yet.
+  useView.setState({ app: { projects: [{ id: "p", env: "ssh:a" }], tabs: [] } as unknown as AppState, session: null });
+  await expect(openOwn("p", "claude")).rejects.toThrow("not possible on a server yet");
+  expect(useView.getState().session).toBeNull();
 });

@@ -1,21 +1,21 @@
 import { aboutAgent, allAgents, type ProviderId } from "@shared/agents";
-import { ownProjects } from "@shared/machines";
 import { t } from "@shared/texts";
 import type { AppState, EnvId } from "@shared/types";
 import { envName } from "../accounts";
 import { useCheck, useVersion } from "../agent-checks";
 import { type Told, tellCheck, workersOf } from "../choices";
 import { ProviderIcon } from "../components/ProviderIcon";
+import { inReach } from "../machines";
 import { bridge, changeSettings, send, useSettings } from "../state";
 import type { Shown } from "./Agents";
 import { NewChats, withoutNewChats } from "./NewChats";
 
-/** Where an agent may work: this computer, and the systems of its accounts and of the projects. */
-export const systemsOf = ({ accounts, projects }: AppState, provider: ProviderId): EnvId[] => [
+/** Where an agent may work: this computer, and the systems of its accounts and of the projects, if they are in reach. */
+export const systemsOf = (app: AppState, provider: ProviderId): EnvId[] => [
   ...new Set([
     bridge.host,
-    ...accounts.filter((account) => account.provider === provider).map(({ env }) => env),
-    ...ownProjects(projects).map(({ env }) => env),
+    ...app.accounts.filter((account) => account.provider === provider).map(({ env }) => env),
+    ...inReach(app).map(({ env }) => env),
   ]),
 ];
 

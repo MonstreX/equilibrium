@@ -1,11 +1,15 @@
+import { NO_PROJECT, shellEnv } from "@shared/accounts";
 import { serverOf } from "@shared/env";
 import type { AppState, Tab } from "@shared/types";
-import { envHere, terminalHere } from "./names";
+import { accountHere, envHere, terminalHere } from "./names";
 import type { Told } from "./told";
 
-/** The tabs of one server that belong to a project of it, with the names of this computer. */
+/** The login of an agent that was opened in the settings. */
+const isAlone = (tab: Tab) => tab.projectId === NO_PROJECT && tab.kind === "terminal" && tab.login === true;
+
+/** The tabs of one server that belong to a project of it or to none, with the names of this computer. */
 function tabsOf(machineId: string, told: Told, projects: ReadonlySet<string>, taken: ReadonlySet<string>): Tab[] {
-  const news = told.tabs.filter(({ id, projectId }) => projects.has(projectId) && !taken.has(id));
+  const news = told.tabs.filter((tab) => (projects.has(tab.projectId) || isAlone(tab)) && !taken.has(tab.id));
   const placeOf = new Map(news.map(({ id, projectId }) => [id, projectId]));
   return news
     .filter((tab) => {
@@ -16,32 +20,58 @@ function tabsOf(machineId: string, told: Told, projects: ReadonlySet<string>, ta
     .map((tab) => (tab.kind === "terminal" ? terminalHere(machineId, tab) : tab));
 }
 
+/** What the servers bring into the state of this computer. */
+type Shared = Pick<AppState, "tabs" | "activeTabs" | "newPlaces" | "accounts" | "limits" | "agentChoices">;
+
+function addAccounts(state: Shared, machineId: string, told: Told, taken: Set<string>): void {
+  for (const account of told.accounts) {
+    if (taken.has(account.id)) continue;
+    taken.add(account.id);
+    state.accounts.push(accountHere(machineId, account));
+    // The name may also be one that every object has.
+    const limits = Object.hasOwn(told.limits, account.id) ? told.limits[account.id] : undefined;
+    if (limits?.accountId === account.id) state.limits[account.id] = limits;
+  }
+  // Of an agent that has never run here.
+  state.agentChoices = { ...told.agentChoices, ...state.agentChoices };
+}
+
+function addTabs(state: Shared, machineId: string, told: Told, taken: Set<string>, projects: ReadonlySet<string>) {
+  const news = tabsOf(machineId, told, projects, taken);
+  for (const tab of news) {
+    state.tabs.push(tab);
+    taken.add(tab.id);
+  }
+  for (const id of projects) {
+    const active = told.activeTabs[id];
+    if (news.some((tab) => tab.id === active && tab.projectId === id)) state.activeTabs[id] = active;
+  }
+  if (told.newPlace !== undefined) state.newPlaces[envHere(machineId)] = told.newPlace;
+}
+
 /**
- * The state for the page: that of the own core, which has every project in its list, with the tabs of the servers that
- * are connected, and the names of the others that have projects. What a server says of a project or a tab that is not its
- * own is left out.
+ * The state for the page: that of the own core, which has every project in its list, with the tabs and accounts of the
+ * servers that are connected, and the names of the others that have projects. What a server says of a project, a tab or an account that
+ * is not its own is left out.
  */
 export function joined(own: AppState, machines: ReadonlyMap<string, Told>): AppState {
   const away = new Set(own.projects.flatMap(({ env }) => serverOf(env) ?? []).filter((id) => !machines.has(id)));
   if (machines.size === 0 && away.size === 0) return own;
-  const tabs = [...own.tabs];
-  const activeTabs = { ...own.activeTabs };
-  const newPlaces = { ...own.newPlaces };
-  const taken = new Set(tabs.map(({ id }) => id));
+  const state: Shared = {
+    tabs: [...own.tabs],
+    activeTabs: { ...own.activeTabs },
+    newPlaces: { ...own.newPlaces },
+    accounts: [...own.accounts],
+    limits: { ...own.limits },
+    agentChoices: own.agentChoices,
+  };
+  const taken = new Set([...own.tabs, ...own.accounts].map(({ id }) => id));
   for (const [machineId, told] of machines) {
     const projects = new Set(own.projects.filter(({ env }) => serverOf(env) === machineId).map(({ id }) => id));
-    const news = tabsOf(machineId, told, projects, taken);
-    for (const tab of news) {
-      tabs.push(tab);
-      taken.add(tab.id);
-    }
-    for (const id of projects) {
-      const active = told.activeTabs[id];
-      if (news.some((tab) => tab.id === active && tab.projectId === id)) activeTabs[id] = active;
-    }
-    if (told.newPlace !== undefined) newPlaces[envHere(machineId)] = told.newPlace;
+    addTabs(state, machineId, told, taken, projects);
+    addAccounts(state, machineId, told, taken);
   }
-  return { ...own, tabs, activeTabs, newPlaces, away: [...away] };
+  return { ...own, ...state, away: [...away] };
 }
 
 /** The server of a project, if it is on one. */
@@ -52,5 +82,11 @@ export function machineOfProject({ projects }: Pick<AppState, "projects">, proje
 
 export function machineOfTab(state: Pick<AppState, "projects" | "tabs">, tabId: unknown): string | undefined {
   const tab = state.tabs.find(({ id }) => id === tabId);
+  if (tab?.kind === "terminal" && isAlone(tab)) return serverOf(shellEnv(tab.shell)) ?? undefined;
   return tab && machineOfProject(state, tab.projectId);
+}
+
+export function machineOfAccount({ accounts }: Pick<AppState, "accounts">, accountId: unknown): string | undefined {
+  const account = accounts.find(({ id }) => id === accountId);
+  return (account && serverOf(account.env)) ?? undefined;
 }

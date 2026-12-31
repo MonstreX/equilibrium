@@ -3,7 +3,9 @@ import { restingTabs } from "@shared/inactive";
 import { t } from "@shared/texts";
 import type { AppState, ChatImage, ChatInfo, ChatItem, ChatTab } from "@shared/types";
 import { create } from "zustand";
+import { isOnServer } from "../machines";
 import { bridge, showError, useView } from "../state";
+import { Unsent } from "../unsent";
 import { onlyOpen } from "./forget";
 
 export interface OpenChat {
@@ -41,7 +43,7 @@ interface ChatsView {
 
 /** The text is saved this long after a change, also if the user goes on typing. */
 const SAVE_MS = 300;
-const unsaved = new Map<string, number>();
+const typed = new Unsent("chat", SAVE_MS, (tabId) => bridge.invoke("chatDraft", tabId, draftOf(tabId).text));
 
 export const useChats = create<ChatsView>(() => ({
   chats: {},
@@ -77,28 +79,16 @@ export function draftOf(tabId: string): Draft {
   return useChats.getState().drafts[tabId] ?? { text: savedText(useView.getState().app, tabId), images: [] };
 }
 
-function saveDraft(tabId: string): void {
-  window.clearTimeout(unsaved.get(tabId));
-  unsaved.delete(tabId);
-  bridge.invoke("chatDraft", tabId, draftOf(tabId).text).catch(showError);
-}
-
 export function setDraft(tabId: string, patch: Partial<Draft>): void {
+  typed.note(tabId);
   const draft = { ...draftOf(tabId), ...patch };
   useChats.setState(({ drafts }) => ({ drafts: { ...drafts, [tabId]: draft } }));
-  if (patch.text === "") saveDraft(tabId);
-  else if (patch.text !== undefined && !unsaved.has(tabId)) {
-    unsaved.set(
-      tabId,
-      window.setTimeout(() => saveDraft(tabId), SAVE_MS),
-    );
-  }
+  if (patch.text === "") typed.now(tabId);
+  else if (patch.text !== undefined) typed.soon(tabId);
 }
 
-/** Does not wait for the timers: the window is about to go, or the conversation moves to a terminal. */
-export function saveDrafts(): void {
-  for (const tabId of [...unsaved.keys()]) saveDraft(tabId);
-}
+/** The window is about to go, or the conversation moves to a terminal. */
+export const saveDrafts = (): void => typed.all();
 
 /** A message that has not reached the agent goes back in front of what has been typed since. */
 export function returnToDraft(tabId: string, { text, images }: Draft): void {
@@ -128,6 +118,10 @@ export function showEarlier(tabId: string, older: { items: ChatItem[]; hasEarlie
 
 /** Shows the past conversations of the agent of this chat. */
 export function showConversations({ id, projectId, provider, accountId }: ChatTab, query = ""): void {
+  if (isOnServer(projectId)) {
+    showError(new Error(t().machines.notThere));
+    return;
+  }
   useView.setState({
     session: { page: "continue", projectId, provider, query, from: id, ...(accountId ? { accountId } : {}) },
   });
@@ -152,17 +146,12 @@ export function loadChat(tabId: string): void {
 
 /**
  * A conversation with its pictures is large, and a closed tab never comes back under its number. That of an inactive
- * project comes back, but its conversation is read anew.
+ * project comes back, and one of a server that is out of reach, but their conversations are read anew.
  */
 function forgetClosed(app: AppState): void {
-  const open = new Set(app.tabs.map(({ id }) => id));
+  const open = typed.follow(app);
   const resting = restingTabs(app);
-  const running = new Set([...open].filter((id) => !resting.has(id)));
-  for (const [tabId, timer] of unsaved) {
-    if (open.has(tabId)) continue;
-    window.clearTimeout(timer);
-    unsaved.delete(tabId);
-  }
+  const running = new Set(app.tabs.flatMap(({ id }) => (resting.has(id) ? [] : [id])));
   const { chats, failed, drafts, foldedTasks, foldedWork, asides } = useChats.getState();
   useChats.setState({
     chats: onlyOpen(chats, running),

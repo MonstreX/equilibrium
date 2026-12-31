@@ -4,13 +4,14 @@ import type { Account, EnvId, ProviderId } from "@shared/types";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { envName } from "../accounts";
 import { useEnvs } from "../envs";
+import { envOfServer, useOnlineServers } from "../machines";
 import { bridge, settingsNow, showError, useSettings } from "../state";
 import { AgentSelect } from "./AgentSelect";
 
 const hasAccounts = (id: ProviderId) => aboutAgent(id).profile !== undefined;
 
 function EnvSelect({ value, onChange }: { value: EnvId; onChange(env: EnvId): void }) {
-  const envs = useEnvs();
+  const envs = [...useEnvs(), ...useOnlineServers().map(({ id }) => envOfServer(id))];
   return (
     <select
       className="field"

@@ -5,16 +5,17 @@ import { send, useSettings, useView } from "../state";
 import { TerminalView } from "../terminal/TerminalView";
 import { useTheme } from "../theme";
 import { Modal } from "./Dialogs";
-import { useLoginCheck } from "./LoginNext";
+import { useLoginAway, useLoginCheck } from "./LoginNext";
 
 function Login({ tab }: { tab: TerminalTab }) {
   const settings = useSettings();
   const theme = useTheme();
   const { isAsking, state, ask } = useLoginCheck(tab.id);
+  const away = useLoginAway(tab);
   const close = () => send("closeTab", tab.id);
   return (
     <Modal title={tab.title} look="list" onClose={close}>
-      <p className="remark">{t().session.loginAlone}</p>
+      <p className="remark">{[t().session.loginAlone, away].filter(Boolean).join(" ")}</p>
       <div className="login-window" data-section="terminal">
         <TerminalView tab={tab} visible current settings={settings} theme={theme} />
       </div>

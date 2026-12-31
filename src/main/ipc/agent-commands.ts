@@ -96,7 +96,11 @@ export async function firstCommand(
   return agentCommand(store, tab, tell, asked);
 }
 
+/** The core was started over SSH, so the browser of the user is on another computer. */
+const isAway = (): boolean => process.env.SSH_CONNECTION !== undefined;
+
 function loginCommand(store: Store, { accountId, next }: TerminalTab): string {
   const account = store.state.accounts.find(({ id }) => id === accountId);
-  return moduleOf(account?.provider ?? next?.provider ?? FIRST_AGENT).terminal.login;
+  const { login, loginAway } = moduleOf(account?.provider ?? next?.provider ?? FIRST_AGENT).terminal;
+  return isAway() && loginAway ? loginAway : login;
 }

@@ -8,20 +8,21 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 Version 0.2.0 is the release of 2026-12-31, 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4) and projects on a server (R1 to R10), which are in work
 (ADR-0015). The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
-Of projects on a server there are the connection (R1, R2, R10), terminals, files and git. Chats, accounts, conversations and the browser are not offered there yet, and an agent started by hand in a
-terminal works like any other program. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
+Of projects on a server there are the connection (R1, R2, R10), terminals, files, git, and agents: chats, accounts, logins, limits and notices. The list of past conversations, handing over to another
+agent in a new tab and the browser are not offered there yet. The tests have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
 (`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs: 1693 unit tests, none failed; 528 tests of the built app on Windows, none failed. On Debian 395 before the work on servers, none failed;
-since then only the 17 of servers, none failed.
+Last whole runs: 1709 unit tests, none failed; 539 tests of the built app on Windows, none failed. On Debian 395 before the work on servers, none failed;
+since then only the 28 of servers, none failed.
 
 ## Known defects
 
 - Servers, to be closed before a release: a core of an older build on a server is replaced without a question when the app joins it, and what runs in its terminals ends (R8). Text typed into a
-  file of a server while the connection is broken is lost if the window is closed before the connection is back; until then it stays. The manual says nothing about servers yet.
+  file or a chat of a server while the connection is broken is lost if the window is closed before the connection is back; until then it stays. A message to an agent there may have arrived although the
+  connection broke before the answer: then it also comes back into the field. The manual says nothing about servers yet.
 - Linux: if the computer is shut down while the app is open, the next start says that the last run ended with a crash. Nothing is lost. The cause is not known.
 - An agent typed into a shell by hand stays under the old account after the usual account of the project has been changed. Only `AgentWatch` knows the real one.
 - If `/usage` answers with an empty list of limits, it replaces the numbers known last, and the bars are gone until the next answer (`LimitReader.update`).
@@ -40,6 +41,8 @@ since then only the 17 of servers, none failed.
 
 ## Not tried
 
+- Agents on a server: only stand-ins have worked there. The login of Codex there is `codex login --device-auth`, which the user has to allow in the security settings of ChatGPT; that of
+  OpenCode is the usual one.
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take the shortened record of a chat inside of a message (C25): only stand-ins have got it.

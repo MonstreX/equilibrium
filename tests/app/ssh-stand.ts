@@ -250,7 +250,7 @@ for agent in claude codex opencode; do
   printf '#!/bin/sh\\necho "stand-in for %s"\\n' $agent > home/bin/$agent
 done
 chmod 755 enter home/bin/*
-node=$(bash -lic 'command -v node' 2>/dev/null | tail -n 1)
+node=${by("$(bash -lic 'command -v node' 2>/dev/null | tail -n 1)", `'${process.execPath}'`)}
 [ -z "$node" ] || ln -s "$node" home/bin/node`);
   }
 

@@ -149,18 +149,16 @@ function NewTabItems({ project }: { project: Project }) {
   if (!app) return null;
   const { id, commands, env } = project;
   const shells = offeredShells(found ?? [], project);
-  // Agents and the browser do not work on a server yet (ADR-0015).
+  // The browser does not show pages of a server yet (ADR-0015).
   const isAway = isServer(env);
   return (
     <>
       {/* A shell of which nothing is known yet would come into the rows later. */}
       {found && <Recent {...{ app, project, shells }} />}
       <MenuGroup>
-        {!isAway && (
-          <MenuItem icon="chat" onSelect={() => useView.setState({ session: { page: "new", projectId: id } })}>
-            {t().newTab.session}
-          </MenuItem>
-        )}
+        <MenuItem icon="chat" onSelect={() => useView.setState({ session: { page: "new", projectId: id } })}>
+          {t().newTab.session}
+        </MenuItem>
         <TerminalEntry project={project} shells={shells} />
         {!isAway && (
           <MenuItem icon="globe" onSelect={() => send("openBrowser", id)}>

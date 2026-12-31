@@ -1,4 +1,5 @@
 import { accountFor, canSwitch } from "@shared/accounts";
+import { isServer } from "@shared/env";
 import { t } from "@shared/texts";
 import type { AppState, Project, TerminalTab } from "@shared/types";
 import { type FormEvent, useState } from "react";
@@ -37,8 +38,9 @@ function Choice({ app, project, tab, onClose, onAdd }: Props & { project: Projec
   const { provider, sessionId } = tab.agent;
   const [chosen, setChosen] = useState<string>();
   const others = workersIn(app, project).filter((one) => one.provider !== provider);
-  // Nothing has been said yet that could be handed over.
-  const workers = [...workersOf(app, project, provider), ...(sessionId && canHandOver(app) ? others : [])];
+  // Without a number nothing has been said yet that could be handed over, and on a server that is not possible yet.
+  const mayHandOver = sessionId !== undefined && !isServer(project.env) && canHandOver(app);
+  const workers = [...workersOf(app, project, provider), ...(mayHandOver ? others : [])];
   const checkOf = useStates(project, workers);
   const current: Worker = { provider, account: accountFor(app, tab, provider) };
   const worker = workers.find((one) => keyOfWorker(one) === chosen) ?? current;

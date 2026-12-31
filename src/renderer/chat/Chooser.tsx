@@ -15,6 +15,7 @@ import { ProviderIcon } from "../components/ProviderIcon";
 import { UsageView, useNow } from "../components/UsageView";
 import { Icon } from "../icons/Icon";
 import { loginFor } from "../login";
+import { isOnServer } from "../machines";
 import { openOwn } from "../past";
 import { bridge, send, showError, useView } from "../state";
 import { DEFAULT_SIGN, UNKNOWN } from "./ChatOptions";
@@ -198,7 +199,7 @@ function When({ tab, wanted, rests, onChange, onOpenOwn }: WhenProps) {
             {t().switching.busyAction}
           </button>
         )}
-        {about && !wasIn(tab, wanted.provider) && (
+        {about && !wasIn(tab, wanted.provider) && !isOnServer(tab.projectId) && (
           <button type="button" className="button" onClick={onOpenOwn}>
             {openOwn(agent)}
           </button>

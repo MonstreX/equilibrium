@@ -1,4 +1,6 @@
+import { shellEnv } from "@shared/accounts";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
+import { isServer } from "@shared/env";
 import { isReport } from "@shared/reports";
 import { terminalFontOf } from "@shared/sections";
 import { t } from "@shared/texts";
@@ -12,6 +14,7 @@ import { Terminal } from "@xterm/xterm";
 import { openWeb } from "../browser/links";
 import { onLinux } from "../host";
 import { type TerminalAction, terminalAction } from "../keys";
+import { isPicture, readPicture } from "../pictures";
 import { ask, bridge, copyText, send, settingsNow, showError, useView } from "../state";
 import { fontStack, terminalTheme } from "../theme";
 import { Blocks } from "./blocks";
@@ -240,10 +243,15 @@ export class TerminalSession {
     return this.host.closest(".terminal-view");
   }
 
+  /** A server does not reach the files of this computer, so pictures are saved there and the others are refused. */
   async pasteFiles(files: File[]): Promise<void> {
-    const paths = files.map((file) => bridge.pathOf(file)).filter(Boolean);
-    if (paths.length === 0) return;
-    this.pastePaths(await bridge.invoke("translatePaths", this.tabId, paths));
+    const pictures = isServer(shellEnv(this.shell)) ? files.filter(isPicture) : [];
+    const save = async (file: File) => bridge.invoke("saveImage", this.tabId, await readPicture(file));
+    const saved = await Promise.all(pictures.map(save));
+    if (saved.length > 0) this.pastePaths(saved);
+    const others = files.filter((file) => !pictures.includes(file));
+    const paths = others.map((file) => bridge.pathOf(file)).filter(Boolean);
+    if (paths.length > 0) this.pastePaths(await bridge.invoke("translatePaths", this.tabId, paths));
   }
 
   /** Files of the project's tree, given by their paths inside the project. */

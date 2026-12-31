@@ -1,5 +1,5 @@
 import { t } from "@shared/texts";
-import type { ChatImage, ChatInfo, ChatTab } from "@shared/types";
+import type { ChatInfo, ChatTab } from "@shared/types";
 import {
   type ClipboardEvent,
   type DragEvent,
@@ -14,6 +14,8 @@ import {
 import { TabUsage } from "../components/UsageView";
 import { draggedFiles } from "../files/drag";
 import { sendsMessage } from "../keys";
+import { isOnServer } from "../machines";
+import { isPicture, readPicture } from "../pictures";
 import { bridge, send, settingsNow, showError } from "../state";
 import { askAside } from "./aside";
 import { Permissions } from "./ChatOptions";
@@ -35,27 +37,12 @@ import {
   withOwn,
 } from "./suggest";
 
-const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
-
-function readImage(file: File): Promise<ChatImage> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = String(reader.result).split(",")[1] ?? "";
-      resolve({ mediaType: file.type as ChatImage["mediaType"], base64 });
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-/** Pictures go to the agent as they are, for other files it gets their paths. */
-async function readFiles(tabId: string, files: File[]): Promise<{ pictures: ChatImage[]; mentions: string }> {
-  const isPicture = ({ type }: File) => IMAGE_TYPES.includes(type);
-  const pictures = await Promise.all(files.filter(isPicture).map(readImage));
-  const paths = files.filter((file) => !isPicture(file)).map((file) => bridge.pathOf(file));
-  const translated = await bridge.invoke("translatePaths", tabId, paths.filter(Boolean));
-  return { pictures, mentions: translated.map((path) => `${mention(path)} `).join("") };
+/** Of files that are no pictures the agent gets the paths. One on a server does not reach them, and the call says so. */
+async function mentionsOf(tabId: string, files: File[]): Promise<string> {
+  const paths = files.map((file) => bridge.pathOf(file)).filter(Boolean);
+  if (paths.length === 0) return "";
+  const translated = await bridge.invoke("translatePaths", tabId, paths);
+  return translated.map((path) => `${mention(path)} `).join("");
 }
 
 interface Offer {
@@ -87,11 +74,13 @@ function useChoices(token: Token | null, { projectId, provider }: ChatTab, comma
     const choices = found.files.map((path) => ({ value: mention(path), name: path }));
     return { choices, old: found.query !== token.query };
   }
-  const choices = pickCommands(withOwn(commands, provider), token.query).map(({ name, description }) => ({
-    value: `/${name}`,
-    name: `/${name}`,
-    description,
-  }));
+  const choices = pickCommands(withOwn(commands, provider, !isOnServer(projectId)), token.query).map(
+    ({ name, description }) => ({
+      value: `/${name}`,
+      name: `/${name}`,
+      description,
+    }),
+  );
   return { choices, old: false };
 }
 
@@ -169,8 +158,12 @@ function useFiles(tabId: string, field: RefObject<HTMLTextAreaElement | null>, p
     put(text.slice(0, caret) + words + text.slice(caret), caret + words.length);
   };
   const add = async (files: File[]) => {
-    const { pictures, mentions } = await readFiles(tabId, files);
+    const pictures = await Promise.all(files.filter(isPicture).map(readPicture));
     if (pictures.length > 0) setDraft(tabId, { images: [...draftOf(tabId).images, ...pictures] });
+    const mentions = await mentionsOf(
+      tabId,
+      files.filter((file) => !isPicture(file)),
+    );
     if (mentions) insert(mentions);
   };
   const onPaste = (event: ClipboardEvent) => {

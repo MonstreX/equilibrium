@@ -30,6 +30,8 @@ export interface Conversations {
 /** The commands for a shell, and what is known of the agent there. */
 export interface TerminalPart {
   login: string;
+  /** On a server, if the usual one waits for a browser on the same computer. */
+  loginAway?: string;
   /** Begins a conversation, with this number if the agent takes one. In Windows the shell is PowerShell. */
   start(env: EnvId, sessionId?: string): string | undefined;
   resume(sessionId: string): string;

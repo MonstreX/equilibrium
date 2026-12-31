@@ -1,5 +1,5 @@
 import { serverOf } from "@shared/env";
-import type { EnvId, Project, SavedCommand, ShellInfo, TerminalTab } from "@shared/types";
+import type { Account, EnvId, Project, SavedCommand, ShellInfo, TerminalTab } from "@shared/types";
 
 /**
  * A server is `ssh:<id>` for the window and `linux` for its own core (ADR-0015). Only here one becomes the other, field by
@@ -40,6 +40,11 @@ export const terminalHere = (machineId: string, tab: TerminalTab): TerminalTab =
   shell: shellHere(machineId, tab.shell),
 });
 
+export const accountHere = (machineId: string, account: Account): Account => ({
+  ...account,
+  env: envHere(machineId),
+});
+
 export const shellInfoHere = (machineId: string, { id, name }: ShellInfo): ShellInfo => ({
   id: shellHere(machineId, id),
   name,
@@ -61,11 +66,18 @@ function namedThere(machineId: string, one: Named): Named {
   };
 }
 
+const byEnv = (machineId: string, [env, ...rest]: unknown[]) => [envThere(machineId, env as EnvId), ...rest];
+const byInput = (machineId: string, [input]: unknown[]) => [namedThere(machineId, input as Named)];
+
 /** How the arguments of a call name them; every other call has none in it. */
 const NAMING: Record<string, (machineId: string, args: unknown[]) => unknown[]> = {
-  listEnvDirs: (machineId, [env, ...rest]) => [envThere(machineId, env as EnvId), ...rest],
-  addProject: (machineId, [input]) => [namedThere(machineId, input as Named)],
-  createProject: (machineId, [input]) => [namedThere(machineId, input as Named)],
+  listEnvDirs: byEnv,
+  addProject: byInput,
+  createProject: byInput,
+  addAccount: byInput,
+  openLogin: byEnv,
+  checkAgent: byEnv,
+  agentVersion: byEnv,
   updateProject: (machineId, [id, patch]) => [id, namedThere(machineId, patch as Named)],
   openTerminal: (machineId, [id, options]) => [id, namedThere(machineId, options as Named)],
 };

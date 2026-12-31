@@ -1,6 +1,8 @@
 import type { Api } from "@shared/api";
 import type { FileEntry, GitCommit, GitFileChange } from "@shared/types";
 import { z } from "zod";
+import { account, agentAnswers } from "./agents";
+import { moment } from "./forms";
 import { tab } from "./told";
 import type { ThereMethod } from "./ways";
 
@@ -54,8 +56,7 @@ const status = z.object({
 const commit = z.object({
   hash: z.string(),
   author: z.string(),
-  // No date can be made of a larger one, and the page would fail with it.
-  date: z.number().min(-8.64e15).max(8.64e15),
+  date: moment,
   subject: z.string(),
 }) satisfies z.ZodType<GitCommit>;
 
@@ -92,6 +93,39 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   termStop: nothing,
   termRun: nothing,
   saveImage: z.string(),
+
+  openChat: tab,
+  chatOpen: agentAnswers.chat,
+  chatEarlier: agentAnswers.earlier,
+  chatSend: nothing,
+  chatDraft: nothing,
+  chatShelf: nothing,
+  chatCloseTasks: nothing,
+  chatInterrupt: nothing,
+  chatStopWork: nothing,
+  chatAnswer: nothing,
+  chatConfigure: nothing,
+  chatRestart: nothing,
+  chatSwitch: agentAnswers.switched,
+  chatStay: nothing,
+  chatReport: agentAnswers.report,
+  chatAside: agentAnswers.aside,
+  chatAsideStop: nothing,
+  chatToTerminal: tab,
+  terminalToChat: tab,
+
+  addAccount: account,
+  updateAccount: nothing,
+  removeAccount: nothing,
+  openLogin: tab,
+  loginFor: tab,
+  checkLogin: agentAnswers.login,
+  forgetNext: nothing,
+  checkAgent: agentAnswers.check,
+  agentVersion: agentAnswers.version,
+  refreshLimits: nothing,
+  switchAccount: agentAnswers.switched,
+  shareAccount: agentAnswers.switched,
 
   listDir: z.array(entry),
   readFile: content,

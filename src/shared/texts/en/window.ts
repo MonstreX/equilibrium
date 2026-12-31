@@ -65,7 +65,7 @@ export const window = {
     creating: "Creating the profile…",
     found: (count: number) => `Found: ${count}`,
     noneFound: "No new profiles",
-    notSearched: (names: string) => `Not searched: ${names}. Start them and search again.`,
+    notSearched: (names: string) => `Not searched: ${names}. Start or connect them and search again.`,
     newName: "Name of the new account",
     newNameHint: "New account",
     environment: "Environment",
@@ -113,6 +113,8 @@ export const window = {
     newAccount: "The agent then asks for the login in a terminal, and after it the session opens.",
     afterLogin: (session: string) => `After the login: ${session}.`,
     loginAlone: "Log in here. The window closes by itself as soon as the agent has the login.",
+    loginAway: (server: string) =>
+      `The agent runs on ${server}. Open the address it shows in the browser of this computer. If the agent shows a code, enter it on that page; if the page shows one, paste it here.`,
     loggedIn: "I have logged in",
     handOver: "Hand over…",
     handOverTo: "Hand over to another agent",

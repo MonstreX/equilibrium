@@ -215,7 +215,11 @@ describe("accounts of two agents", () => {
     const { dir } = await desk.handlers().addAccount({ provider: "codex", env: "win", name: "New" });
     expect(readFileSync(join(dir ?? "", "AGENTS.md"), "utf8")).toBe("rules");
     const tab = await desk.handlers().openLogin("win", { provider: "codex", accountId: idOf("New") });
+    vi.stubEnv("SSH_CONNECTION", undefined);
     expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login");
+    // On a server it would wait there for a browser that is on another computer.
+    vi.stubEnv("SSH_CONNECTION", "192.0.2.1 5000 192.0.2.2 22");
+    expect(await firstCommand(store, tab as TerminalTab, vi.fn(), true)).toBe("codex login --device-auth");
   });
 
   it("open a tab of Codex without a number of the conversation", async () => {

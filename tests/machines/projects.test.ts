@@ -239,7 +239,7 @@ describe("a call of the page", () => {
   });
 
   it("is refused when it does not work on a server, and never done here instead", async () => {
-    expect(await projects.call("openChat", ["p", {}])).toEqual({
+    expect(await projects.call("openBrowser", ["p"])).toEqual({
       ok: false,
       error: "This is not possible on a server yet.",
     });

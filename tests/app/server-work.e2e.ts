@@ -23,7 +23,8 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     expect(await page.locator(".status-bar").innerText()).toContain(SshStand.NAME);
     const offered = page.locator(".empty-project");
     await offered.getByRole("button", { name: "Terminal", exact: true }).waitFor();
-    expect(await offered.getByRole("button", { name: "Session with an agent…" }).count()).toBe(0);
+    await offered.getByRole("button", { name: "Session with an agent…" }).waitFor();
+    expect(await offered.getByRole("button", { name: "Browser" }).count()).toBe(0);
     await panel.getByText("a.txt").waitFor();
     await stage.shot("server-project");
   }, 120_000);
@@ -49,6 +50,27 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     const [, , narrow = 0] = (await stage.output(pane)).match(/^(\d+) (\d+)\s*$/m)?.map(Number) ?? [];
     expect(narrow).toBeLessThan(columns);
     await stage.call("closePane", pane.id);
+  }, 60_000);
+
+  it("gets a picture that is dropped into a terminal, and says that other files are out of reach", async () => {
+    await stage.showTab(tab);
+    await stage.field();
+    const drop = (name: string, type: string) =>
+      page.evaluate(
+        ([file, kind]) => {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(new File(["x"], file, { type: kind }));
+          const target = document.querySelector(".terminal-view--current:not([hidden]) .xterm-screen");
+          target?.dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }));
+        },
+        [name, type],
+      );
+    await drop("a.png", "image/png");
+    const field = await stage.field();
+    const saved = await until("the path", async () => (await field.inputValue()).trim());
+    expect(onServer(`cat ${saved}`)).toBe("x");
+    await field.fill("");
+    await expect(stage.call("translatePaths", tab.id, ["C:\\a.txt"])).rejects.toThrow("Copy the file to the server");
   }, 60_000);
 
   it("shows its files, and changes them", async () => {
@@ -94,8 +116,8 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     await until("this computer", async () => /^here/m.test(await stage.output(here)));
     const { projects } = await stage.call("getState");
     expect(projects.map(({ env }) => env.startsWith("ssh:"))).toEqual([false, false, true, true]);
-    // An agent on the server is not possible yet, and never starts here instead.
-    await expect(stage.call("openChat", project.id, {})).rejects.toThrow("not possible on a server yet");
+    // The browser is not possible yet, and never opens here instead.
+    await expect(stage.call("openBrowser", project.id)).rejects.toThrow("not possible on a server yet");
   }, 60_000);
 
   it("has made no defect in the page", () => {

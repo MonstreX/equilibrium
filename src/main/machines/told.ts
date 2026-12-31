@@ -1,38 +1,37 @@
-import { FIRST_AGENT, isAgent, type ProviderId } from "@shared/agents";
+import { NO_PROJECT } from "@shared/accounts";
+import { FIRST_AGENT } from "@shared/agents";
 import type { Recent } from "@shared/session-choice";
-import type { DiffTab, FileTab, PaneLayout, Project, ShellInfo, TerminalTab } from "@shared/types";
+import type {
+  Account,
+  AppState,
+  ChatTab,
+  DiffTab,
+  FileTab,
+  Limits,
+  PaneLayout,
+  Project,
+  ShellInfo,
+  TerminalTab,
+} from "@shared/types";
 import { z } from "zod";
+import { account, agentChoices, agentParts, chatEvents, chatParts, choice, limits } from "./agents";
+import { color, good, id, listOf, path, provider, text } from "./forms";
 
-/**
- * What a server may tell of its projects, in its own names of environments. It is trusted less than the own core, and the
- * page draws what is in here.
- */
+/** What a server may tell of its projects, in its own names of environments. */
 
-const id = z.string().min(1).max(100);
-const text = z.string().max(1000);
-const path = z.string().max(8192);
-const provider = z.custom<ProviderId>((one) => typeof one === "string" && isAgent(one));
-
-/** Sessions come with the accounts of the server. */
-const recent = z.array(z.unknown()).transform((all) =>
-  all.flatMap((one): Recent[] => {
-    const parsed = z.union([z.strictObject({ shell: text }), z.strictObject({ commandId: id })]).safeParse(one);
-    return parsed.success ? [parsed.data] : [];
-  }),
-);
+const recent = listOf<Recent>(z.union([choice, z.strictObject({ shell: text }), z.strictObject({ commandId: id })]));
 
 const project = z.object({
   id,
   name: text,
   path,
   env: z.literal("linux"),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  color,
   icon: z
     .string()
     .max(1024 * 1024)
     .regex(/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]*$/)
     .optional(),
-  // An agent the user has added since may not be known there or here yet.
   provider: provider.catch(FIRST_AGENT),
   accounts: z.record(z.string(), id),
   commands: z
@@ -64,6 +63,9 @@ const panes = z.unknown().refine(isShallow).pipe(layout);
 const base = { id, projectId: id, title: text, renamed: z.boolean().optional(), titled: z.boolean().optional() };
 const terminal = z.object({
   ...base,
+  ...agentParts,
+  // A login from the settings is in no project.
+  projectId: z.union([id, z.literal(NO_PROJECT)]),
   kind: z.literal("terminal"),
   shell: text,
   commandId: id.optional(),
@@ -87,14 +89,18 @@ const diff = z.object({
     .nullable(),
   file: path.optional(),
 }) satisfies z.ZodType<DiffTab>;
-/** Chats and pages of the browser are not on servers yet. */
-export const tab = z.discriminatedUnion("kind", [terminal, file, diff]);
+const chat = z.object({ ...base, ...chatParts }) satisfies z.ZodType<ChatTab>;
+/** Pages of the browser are not on servers yet. */
+export const tab = z.discriminatedUnion("kind", [terminal, chat, file, diff]);
 
 const state = z.object({
   projects: z.array(z.unknown()).max(2000),
   tabs: z.array(z.unknown()).max(10_000),
   activeTabs: z.record(z.string(), z.unknown()),
   newPlaces: z.record(z.string(), z.unknown()).optional(),
+  accounts: z.array(z.unknown()).max(1000).catch([]),
+  limits: z.record(z.string(), z.unknown()).catch({}),
+  agentChoices: z.record(z.string(), z.unknown()).catch({}),
 });
 
 /** The projects of a server and what is open in them. */
@@ -102,27 +108,37 @@ export interface Told {
   projects: Project[];
   tabs: z.infer<typeof tab>[];
   activeTabs: Record<string, string>;
+  accounts: Account[];
+  /** By the account. */
+  limits: Record<string, Limits>;
+  agentChoices: AppState["agentChoices"];
   /** Where the last project was created. */
   newPlace?: string;
 }
 
-const good = <T>(schema: z.ZodType<T>, list: unknown[]): T[] =>
-  list.flatMap((one) => {
-    const parsed = schema.safeParse(one);
-    return parsed.success ? [parsed.data] : [];
-  });
+/** The good ones among the values of a record; `keys` says which names they may have. */
+const goodIn = <K extends string, T>(keys: z.ZodType<K>, schema: z.ZodType<T>, all: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(all).flatMap(([name, one]) => {
+      const [key, value] = [keys.safeParse(name), schema.safeParse(one)];
+      return key.success && value.success ? [[key.data, value.data] as const] : [];
+    }),
+  ) as Partial<Record<K, T>>;
 
 /** Leaves out what is not as it should be; `null` if nothing is. */
 export function readTold(said: unknown): Told | null {
   const parsed = state.safeParse(said);
   if (!parsed.success) return null;
-  const { projects, tabs, activeTabs, newPlaces } = parsed.data;
+  const { projects, tabs, activeTabs, newPlaces, accounts } = parsed.data;
   const newPlace = path.safeParse(newPlaces?.linux);
   const active = Object.entries(activeTabs).filter((entry): entry is [string, string] => typeof entry[1] === "string");
   return {
     projects: good(project, projects),
     tabs: good(tab, tabs),
     activeTabs: Object.fromEntries(active),
+    accounts: good(account, accounts),
+    limits: goodIn(id, limits, parsed.data.limits) as Record<string, Limits>,
+    agentChoices: goodIn(provider, agentChoices, parsed.data.agentChoices),
     ...(newPlace.success ? { newPlace: newPlace.data } : {}),
   };
 }
@@ -139,6 +155,7 @@ export const readShells = (said: unknown): ShellInfo[] => (Array.isArray(said) ?
 
 /** Events that belong to a tab or a project, and go on to the page if that is one of the server. */
 export const toldEvents = {
+  ...chatEvents,
   tabState: z.object({
     tabId: id,
     state: z.enum(["idle", "background", "working", "attention", "exited", "error"]),

@@ -20,7 +20,7 @@ export type Way =
   | "look"
   /** By the project the conversation goes to. */
   | "handOver"
-  /** By the list the account is in. */
+  /** By the list the account of the first argument is in. */
   | "account"
   /** By who has asked. */
   | "request"
@@ -186,6 +186,37 @@ const THERE = [
   "termStop",
   "termRun",
   "saveImage",
+  "openChat",
+  "chatOpen",
+  "chatEarlier",
+  "chatSend",
+  "chatDraft",
+  "chatShelf",
+  "chatCloseTasks",
+  "chatInterrupt",
+  "chatStopWork",
+  "chatAnswer",
+  "chatConfigure",
+  "chatRestart",
+  "chatSwitch",
+  "chatStay",
+  "chatReport",
+  "chatAside",
+  "chatAsideStop",
+  "chatToTerminal",
+  "terminalToChat",
+  "addAccount",
+  "updateAccount",
+  "removeAccount",
+  "openLogin",
+  "loginFor",
+  "checkLogin",
+  "forgetNext",
+  "checkAgent",
+  "agentVersion",
+  "refreshLimits",
+  "switchAccount",
+  "shareAccount",
   "listDir",
   "readFile",
   "saveFile",
@@ -217,5 +248,6 @@ export const SHOWING: ReadonlySet<CoreMethod> = new Set<CoreMethod>([
   "openBrowser",
   "openFile",
   "openDiff",
+  "loginFor",
   "setActiveTab",
 ]);

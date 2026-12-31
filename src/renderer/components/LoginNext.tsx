@@ -1,8 +1,11 @@
+import { shellEnv } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
+import { isServer } from "@shared/env";
 import type { AgentCheck, SessionChoice } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { TerminalTab } from "@shared/types";
 import { useCallback, useEffect, useState } from "react";
+import { envName } from "../accounts";
 import { goOnAfterLogin } from "../login";
 import { send, showError, useView } from "../state";
 
@@ -33,15 +36,22 @@ export function useLoginCheck(tabId: string) {
   return { isAsking, ask, state: isAsking ? states.checking : problem };
 }
 
+/** The agent on a server has no browser there, so the user is the one who brings its address and the code together. */
+export function useLoginAway({ shell }: TerminalTab): string | undefined {
+  const env = shellEnv(shell);
+  return isServer(env) ? t().session.loginAway(envName(env)) : undefined;
+}
+
 function Line({ tab, next }: { tab: TerminalTab; next: SessionChoice }) {
   const account = useView((view) => view.app?.accounts.find(({ id }) => id === next.accountId)?.name);
   const { state, isAsking, ask } = useLoginCheck(tab.id);
+  const away = useLoginAway(tab);
   const { views, afterLogin, loggedIn } = t().session;
   const words = [aboutAgent(next.provider).name, account, views[next.view].toLowerCase()].filter(Boolean);
   return (
     <section className="login-next" aria-label={t().session.login}>
       <p className="login-next__text" aria-live="polite">
-        {afterLogin(words.join(", "))}
+        {[away, afterLogin(words.join(", "))].filter(Boolean).join(" ")}
         {state && <span className="login-next__state">{` ${state}`}</span>}
       </p>
       <button type="button" className="button" disabled={isAsking} onClick={ask}>

@@ -1,7 +1,7 @@
 import { serverOf } from "@shared/env";
 import type { Machine, MachineQuestion, MachineStage, MachineState } from "@shared/machines";
 import { t } from "@shared/texts";
-import type { EnvId, Project } from "@shared/types";
+import type { AppState, EnvId, Project } from "@shared/types";
 import { create } from "zustand";
 import { ask, bridge, changeSettings, settingsNow, showError, useSettings, useView } from "./state";
 
@@ -45,12 +45,21 @@ export function useGoneServer(project: Pick<Project, "env"> | undefined): string
   return isOnline ? undefined : server;
 }
 
+export function isOnServer(projectId: string): boolean {
+  const { projects = [] } = useView.getState().app ?? {};
+  return projects.some(({ id, env }) => id === projectId && serverOf(env) !== null);
+}
+
 /** The tabs of the project have gone with the connection and come back with it. */
 export function isAway(projectId: string): boolean {
   const { projects = [], away = [] } = useView.getState().app ?? {};
   const project = projects.find(({ id }) => id === projectId);
   return project !== undefined && away.includes(serverOf(project.env) ?? "");
 }
+
+/** The projects in which something can begin now. */
+export const inReach = ({ projects, away = [] }: Pick<AppState, "projects" | "away">): Project[] =>
+  projects.filter(({ inactive, env }) => !inactive && !away.includes(serverOf(env) ?? ""));
 
 const stageOf = (machineId: string): MachineStage =>
   useMachines.getState().states.find(({ id }) => id === machineId)?.stage ?? "off";

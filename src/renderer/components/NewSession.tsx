@@ -1,12 +1,13 @@
-import { ownProjects } from "@shared/machines";
 import type { SessionView } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type { AppState, Project } from "@shared/types";
 import { type FormEvent, useState } from "react";
+import { envName } from "../accounts";
 import { useStates } from "../agent-checks";
 import { canWork, firstChoice, keyOfWorker, type Worker, workersIn } from "../choices";
 import { Icon } from "../icons/Icon";
 import { loginFor } from "../login";
+import { inReach, isAway } from "../machines";
 import { openNew } from "../sessions";
 import { showError } from "../state";
 import { ViewChoice } from "./ViewChoice";
@@ -21,8 +22,11 @@ interface Props {
 
 /** Chooses who works in a new session, and whether in a chat or in a terminal. */
 export function NewSession({ app, projectId, onClose }: Props) {
-  const active = ownProjects(app.projects).filter(({ inactive }) => !inactive);
+  const reached = inReach(app);
   const [wanted, setWanted] = useState(projectId ?? app.activeProjectId);
+  // Never another one in its place: that is on another computer.
+  const gone = app.projects.find(({ id, inactive }) => id === wanted && !inactive && isAway(id));
+  const active = gone ? [gone, ...reached] : reached;
   const project = active.find(({ id }) => id === wanted) ?? active[0];
   if (!project) return <p className="remark">{t().project.noneYet}</p>;
   return (
@@ -39,7 +43,11 @@ export function NewSession({ app, projectId, onClose }: Props) {
           </select>
         </label>
       )}
-      <Steps key={project.id} {...{ app, project, onClose }} />
+      {gone ? (
+        <p className="remark">{t().machines.notConnected(envName(gone.env))}</p>
+      ) : (
+        <Steps key={project.id} {...{ app, project, onClose }} />
+      )}
     </>
   );
 }

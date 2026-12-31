@@ -58,6 +58,7 @@ beforeEach(() => {
   });
   own = {
     ...{ projects: [{ ...project, env: "ssh:m" }], tabs: [], activeTabs: {}, activeProjectId: "p", newPlaces: {} },
+    ...{ accounts: [], limits: {}, agentChoices: {} },
     settings: { ...DEFAULT_SETTINGS, machines: [box] },
   } as unknown as AppState;
   const mine = new MachinesDesk(
