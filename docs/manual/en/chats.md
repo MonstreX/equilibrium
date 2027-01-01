@@ -56,6 +56,9 @@ How much the agent may do without asking is chosen below the input field, beside
 The last mode of each table lets the agent change any files and run any commands. The app asks you before it is switched on, and it holds only for this chat. With what a new
 chat begins is set in **Settings** → **Agents and accounts**, at the agent, under **New chats**.
 
+You can switch on **Full access** of Codex while it works: a question that waits for your permission is allowed at once. Questions about something else, for example which of two ways to take, still come. If you
+go back to a stricter mode, Codex follows it from your next message on.
+
 > [!TIP]
 > If you press **Always allow this** for the few harmless commands you see again and again (tests, the linter), the questions that are left are worth reading.
 

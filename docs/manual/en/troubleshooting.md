@@ -95,6 +95,11 @@ The installer and the program are not signed. Download them only from the page o
 From an SSD the app is there in about a second. From a hard disk the first start after you have turned the computer on may take ten seconds and more: Windows and other programs read from the same disk at that time. A small
 window with the logo shows that the app is on its way. Only another disk helps more: remove the app, which keeps your projects and settings, and choose a folder on an SSD when you install it again.
 
+### A project opens slowly for the first time
+
+After a start of the app conversations are read, and terminals and agents are started, only when you open them. A long conversation and a WSL system that does not run yet take a few seconds. The words in the middle of
+the window say what is going on. The second time it is quick.
+
 ### After an update
 
 If the new version did not get into its place, the app says why at its next start; most often another program holds its folder, for example a terminal that is open in it. Close it and update once more.

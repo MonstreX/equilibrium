@@ -4,6 +4,7 @@ import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { useRef, useState } from "react";
 import { envName } from "../accounts";
+import { showProject } from "../active";
 import { unsavedIn } from "../files/edits";
 import { Icon } from "../icons/Icon";
 import { putAside } from "../inactive";
@@ -100,7 +101,7 @@ export function ProjectCard({ project, active }: Props) {
           type="button"
           className="project__select"
           title={isHost(env) ? path : `${envName(env)}: ${path}`}
-          onClick={() => send("setActiveProject", id)}
+          onClick={() => showProject(id)}
           onContextMenu={(event) => {
             event.preventDefault();
             menu.current?.showPopover({ source: event.currentTarget });

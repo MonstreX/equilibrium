@@ -51,6 +51,7 @@ interface ModalProps {
 /** The native dialog keeps the focus inside, closes with Esc and gives the focus back. */
 export function Modal({ title, onClose, look, children }: ModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const isTold = useView(({ errors }) => errors.length > 0);
   // The dialog gives the focus back only if it closes while it is still on the page.
   useLayoutEffect(() => {
     const element = dialog.current;
@@ -66,7 +67,7 @@ export function Modal({ title, onClose, look, children }: ModalProps) {
   };
   return (
     <dialog
-      className={`modal${look ? ` modal--${look}` : ""}`}
+      className={`modal${look ? ` modal--${look}` : ""}${isTold ? " modal--told" : ""}`}
       data-section="interface"
       ref={dialog}
       aria-label={title}

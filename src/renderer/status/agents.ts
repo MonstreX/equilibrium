@@ -1,6 +1,7 @@
 import { agentOf } from "@shared/accounts";
 import { activePane } from "@shared/panes";
 import type { AppState, Tab, TabState } from "@shared/types";
+import { showTab } from "../active";
 import { send, useView } from "../state";
 
 /** The tabs of all projects whose agent is in this state, in the order of the window. */
@@ -29,7 +30,7 @@ export function goToOneOf(tabs: Tab[]): void {
   const open = app?.tabs.find(({ id }) => id === app.activeTabs[app.activeProjectId ?? ""]);
   const next = nextOf(tabs, app && open ? activePane(app.tabs, open).id : undefined);
   if (!next) return;
-  send("setActiveTab", next.projectId, next.id);
+  showTab(next);
   // The first pane has the number of the whole tab, and that alone would leave the user in another pane.
   if (next.kind === "terminal" && next.panes) send("setActivePane", next.id);
 }

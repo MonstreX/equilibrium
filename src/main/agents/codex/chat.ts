@@ -5,7 +5,7 @@ import type { AgentEvents, AgentStart, ChatAgent, ChatMessage, ChatOptions, Chat
 import { askParts, tellLimits } from "../../chat/report";
 import type { Params } from "../rpc";
 import { CodexAside } from "./aside";
-import { answered, type CodexAsk, readAsk, refusal } from "./asks";
+import { ALLOWED, answered, type CodexAsk, isFree, readAsk, refusal } from "./asks";
 import { CodexBackground } from "./background";
 import { Joining } from "./joining";
 import { codexContext, codexLimits } from "./limits";
@@ -169,9 +169,10 @@ class CodexAgent implements ChatAgent {
     return answered(waiting.ask.item, answer);
   }
 
-  /** Codex takes the settings together with the next message. */
+  /** Codex takes the settings together with the next message, and asks by the old rights until then. */
   async configure(options: ChatOptions): Promise<ChatOptions> {
     Object.assign(this.options, options);
+    for (const [id, { ask }] of this.waiting) if (isFree(ask, this.options.permissionMode)) this.settle(id, ALLOWED);
     if (options.model !== undefined) this.showEffort();
     return options;
   }
@@ -405,7 +406,7 @@ class CodexAgent implements ChatAgent {
     for (const item of this.reader.finish(turn, { resetsAt, goesOn: true })) this.events.item(item);
     void this.background.endTurn(this.threadId);
     // Nobody waits for the answers of this turn any more. Subagents may still work and wait for theirs.
-    for (const [id, { from }] of this.waiting) if (from.threadId === this.threadId) this.refuse(id);
+    for (const [id, { from }] of this.waiting) if (from.threadId === this.threadId) this.settle(id);
     this.turnId = undefined;
     this.drop(this.joining.end());
     this.busy = false;
@@ -442,6 +443,10 @@ class CodexAgent implements ChatAgent {
       this.events.item({ id: `ask:${params.turnId}:${requestId}`, type: "notice", level: "error", text: notice });
       return ask ? Promise.resolve(refusal) : undefined;
     }
+    if (isFree(ask, this.options.permissionMode)) {
+      this.events.item(answered(ask.item, ALLOWED));
+      return Promise.resolve(ask.reply(ALLOWED));
+    }
     return new Promise((resolve) => {
       const { threadId, turnId } = params;
       this.waiting.set(ask.item.id, { ask, requestId, from: { threadId, turnId }, resolve });
@@ -452,11 +457,12 @@ class CodexAgent implements ChatAgent {
 
   /** Codex no longer waits for the answer. */
   private withdraw(requestId: unknown): void {
-    for (const [id, waiting] of this.waiting) if (waiting.requestId === requestId) this.refuse(id);
+    for (const [id, waiting] of this.waiting) if (waiting.requestId === requestId) this.settle(id);
   }
 
-  private refuse(id: string): void {
-    const item = this.answer(id, { kind: "deny" });
+  /** An answer that the user has not given at the card. */
+  private settle(id: string, answer: PermissionAnswer = { kind: "deny" }): void {
+    const item = this.answer(id, answer);
     if (item) this.events.item(item);
   }
 
@@ -464,7 +470,7 @@ class CodexAgent implements ChatAgent {
     this.settleOpening();
     this.side.close();
     for (const item of this.reader.finish({ id: "", status: "closed" })) this.events.item(item);
-    for (const id of [...this.waiting.keys()]) this.refuse(id);
+    for (const id of [...this.waiting.keys()]) this.settle(id);
     this.drop(this.joining.end());
     this.server = undefined;
     this.events.ended(this.closing ? undefined : this.problem || errors || t().agents.ended("Codex"));

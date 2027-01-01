@@ -178,7 +178,9 @@ function followLanguage({ app }: View): void {
   if (!app) return;
   setLanguage(app.settings.language);
   setOwnAgents(app.settings.ownAgents);
-  document.documentElement.lang = app.settings.language;
+  const page = document.documentElement;
+  // Also the same value again has the browser work out the styles of every element, and this is called with every news.
+  if (page.lang !== app.settings.language) page.lang = app.settings.language;
 }
 
 /** Draws a part of the window again after a change of the language, if nothing else would. */

@@ -10,6 +10,7 @@ export const work = {
     tryAgain: "Try again",
     chooseOther: "Choose another conversation…",
     opening: "Opening the conversation…",
+    openingLong: "A long conversation takes a few seconds to read.",
     showEarlier: "Show earlier messages",
     loadingEarlier: "Loading earlier messages…",
     agentStopped: "The agent is not running.",
@@ -312,6 +313,8 @@ export const work = {
   },
   terminal: {
     title: "Terminal",
+    starting: "Starting the terminal…",
+    startingLinux: "Windows is starting Linux (WSL). The first time this takes a few seconds.",
     exitCode: (code: string) => `code ${code}`,
     copyOutput: "Copy output",
     states: {

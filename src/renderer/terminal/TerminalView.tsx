@@ -1,8 +1,11 @@
+import { shellEnv } from "@shared/accounts";
+import { distroOf } from "@shared/env";
 import type { Place } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { Settings, TerminalTab, Theme } from "@shared/types";
 import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
+import { Loading } from "../components/Loading";
 import { draggedFiles } from "../files/drag";
 import { useIsAway } from "../machines";
 import { send, showError } from "../state";
@@ -39,6 +42,7 @@ export function TerminalView({ tab, visible, current, place, settings, theme }: 
   const input = useRef<FieldHandle>(null);
   const [session, setSession] = useState<TerminalSession | null>(null);
   const [running, setRunning] = useState(true);
+  const [started, setStarted] = useState(false);
   const [searching, setSearching] = useState(false);
   const [field, setField] = useState<FieldState>(CLOSED);
 
@@ -46,6 +50,7 @@ export function TerminalView({ tab, visible, current, place, settings, theme }: 
     if (!host.current) return;
     const created = new TerminalSession(tabId, projectId, shell, host.current, look.current, {
       running: setRunning,
+      started: setStarted,
       search: () => setSearching(true),
       field: setField,
       insert: (text) => input.current?.insert(text),
@@ -107,6 +112,13 @@ export function TerminalView({ tab, visible, current, place, settings, theme }: 
       )}
       <div className="terminal-view__screen">
         <div className="terminal-view__host" ref={host} />
+        {/* A saved command may have nothing to say, and its bar shows that it runs. */}
+        {running && !started && !isAway && !tab.commandId && (
+          <Loading
+            text={t().terminal.starting}
+            more={distroOf(shellEnv(shell)) === null ? undefined : t().terminal.startingLinux}
+          />
+        )}
         {session && <CommandField ref={input} tabId={tabId} projectId={projectId} session={session} state={field} />}
       </div>
       {!running && !tab.commandId && (

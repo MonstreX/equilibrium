@@ -14,6 +14,7 @@ export const work: typeof en = {
     tryAgain: "Повторить",
     chooseOther: "Выбрать другой разговор…",
     opening: "Открываю разговор…",
+    openingLong: "Длинный разговор читается несколько секунд.",
     showEarlier: "Показать более ранние сообщения",
     loadingEarlier: "Загружаю более ранние сообщения…",
     agentStopped: "Агент не запущен.",
@@ -296,6 +297,8 @@ export const work: typeof en = {
   },
   terminal: {
     title: "Терминал",
+    starting: "Запускаю терминал…",
+    startingLinux: "Windows запускает Linux (WSL). Первый раз это занимает несколько секунд.",
     exitCode: (code) => `код ${code}`,
     copyOutput: "Копировать вывод",
     states: {

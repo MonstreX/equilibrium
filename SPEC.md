@@ -97,7 +97,8 @@ A thin line below the work area; it can be hidden in the settings.
   for an answer, a light that runs round eight small squares works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
   in the background, a pause sign means that nobody works. The hint has the number of agents. Without agents there is no sign:
   commands in terminals do not count.
-- **P5.** Changing the project does not stop its processes.
+- **P5.** Changing the project does not stop its processes. A click shows the project or the tab at once, also while the core is busy. What takes longer says so with the sign of work and words: a conversation
+  that is read, a terminal whose shell has written nothing yet, an agent that starts.
 - **P6.** The order of projects and tabs is changed by dragging and remembered. The element follows the pointer, its neighbours make
   room; dropped above or below the list it becomes the first or the last. A tab can be renamed.
 - **P6a. Groups.** Projects can be put into a group with a name, a sign and a colour. A group is a line that opens, with its projects
@@ -268,7 +269,8 @@ process that was killed.
   one; after its answer those in a row become one line such as "12 actions: 9 commands, 2 edits, 1 reading" with the number of failed
   ones. Questions, plans, waiting and refused permissions are never hidden there.
 - **C4. Permissions:** a card with what exactly the agent wants to do, and the buttons "Allow", "Always for this", "Refuse" with a comment. Without
-  an answer the action is not done.
+  an answer the action is not done. "Full access" of Codex holds at once, also in the middle of an answer: what waits for a permission then is allowed this one time and stays
+  visible as allowed. Questions that only the user can answer are still asked, and side questions (C18a) still get no permissions. A stricter mode of Codex begins with the next message.
 - **C5.** Questions of the agent are shown with their choices.
 - **C6. Input:** pictures from the clipboard, dropped files, `@` to choose a file, `/` for commands and skills.
   - `↑` in an empty field brings back the messages sent in this chat, one after another, `↓` goes back to the empty field. In a text of the user the arrows only move.

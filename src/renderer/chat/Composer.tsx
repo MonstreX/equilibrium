@@ -88,6 +88,8 @@ function useField(tabId: string, text: string) {
   /** Where the caret goes once the changed text is in the field. */
   const caretAfter = useRef<number | null>(null);
   const [token, setToken] = useState<Token | null>(null);
+  /** The frame shows it. */
+  const [typing, setTyping] = useState(false);
   const place = useCallback((caret: number) => {
     field.current?.focus();
     field.current?.setSelectionRange(caret, caret);
@@ -109,7 +111,9 @@ function useField(tabId: string, text: string) {
     const { value, selectionStart } = field.current ?? { value: "", selectionStart: 0 };
     setToken(tokenAt(value, selectionStart));
   };
+  const enter = () => setTyping(true);
   const leave = () => {
+    setTyping(false);
     setToken(null);
     saveDrafts();
   };
@@ -120,7 +124,7 @@ function useField(tabId: string, text: string) {
     caretAfter.current = caret;
     setDraft(tabId, { text: value });
   };
-  return { field, token, setToken, follow, leave, put };
+  return { field, token, typing, setToken, follow, enter, leave, put };
 }
 
 /** Gives the message to the agent, except for `/resume`: that is a matter of the app. */
@@ -219,7 +223,7 @@ interface Props {
 export function Composer({ info, tab, searching }: Props) {
   const { tabId, status, commands } = info;
   const { text, images } = useDraft(tabId);
-  const { field, token, setToken, follow, leave, put } = useField(tabId, text);
+  const { field, token, typing, setToken, follow, enter, leave, put } = useField(tabId, text);
   const [wanted, setMarked] = useState(0);
   const panel = usePanel(tabId, field);
   const others = useOtherTexts(tabId, put);
@@ -278,7 +282,7 @@ export function Composer({ info, tab, searching }: Props) {
     return true;
   };
   return (
-    <section className="composer" aria-label={t().chat.composer} onDrop={onDrop}>
+    <section className={`composer${typing ? " composer--typing" : ""}`} aria-label={t().chat.composer} onDrop={onDrop}>
       <OpenPanel {...{ tab, info, panel, searching }} />
       {choices.length > 0 && <Choices choices={choices} marked={marked} onChoose={choose} />}
       <Shelf tabId={tabId} shelf={tab.shelf} />
@@ -299,6 +303,7 @@ export function Composer({ info, tab, searching }: Props) {
           others.stop();
           follow();
         }}
+        onFocus={enter}
         onBlur={leave}
         onPaste={onPaste}
       />

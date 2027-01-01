@@ -1,6 +1,8 @@
 import { t } from "@shared/texts";
 import type { ChatInfo, ChatTab, Project } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Loading } from "../components/Loading";
+import { Snake } from "../components/Snake";
 import { useIsAway } from "../machines";
 import { bridge, send } from "../state";
 import { ChatSearch, useSearchKey } from "./ChatSearch";
@@ -16,6 +18,18 @@ import { busyOf } from "./Working";
 import { WorkPanel } from "./WorkPanel";
 
 const WORKS: ChatInfo["status"][] = ["working", "attention"];
+
+/** What was said can be read and a message written meanwhile; the agent gets it when it is there. */
+const AgentStarts = () => (
+  <div className="agent-starts">
+    <p className="agent-starts__text" role="status">
+      <span className="loading__sign">
+        <Snake />
+      </span>
+      {t().chat.starting}
+    </p>
+  </div>
+);
 
 export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
   const chat = useChats((view) => view.chats[tab.id]);
@@ -50,10 +64,13 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
       </div>
     );
   }
-  if (!chat) return <p className="hint">{t().chat.opening}</p>;
+  // Nothing is read without the connection, and the line above says so.
+  if (!chat && isAway) return null;
+  if (!chat) return <Loading text={t().chat.opening} more={t().chat.openingLong} />;
   const { info, items } = chat;
   const works = WORKS.includes(info.status);
   const need = neededIn(items);
+  const busy = busyOf(info.status, items);
   const endSearch = () => {
     closeSearch();
     list.current?.closest(".chat")?.querySelector<HTMLElement>(".composer__text")?.focus();
@@ -64,7 +81,7 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
       <LinkedFiles value={base}>
         <Feed
           {...{ list, items, works, live }}
-          busy={busyOf(info.status, items)}
+          busy={busy}
           folder={project.path}
           loadEarlier={info.hasEarlier ? loadEarlier : undefined}
           empty={
@@ -77,6 +94,8 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
           }
         />
       </LinkedFiles>
+      {/* With a message the sign stands beside that. */}
+      {info.status === "starting" && !busy && !isAway && <AgentStarts />}
       <Quote tabId={tab.id} list={list} />
       {need && <Needs {...{ tab, project, need }} />}
       {need !== "install" && (info.status === "error" || (info.status === "closed" && !tab.switchTo)) && (

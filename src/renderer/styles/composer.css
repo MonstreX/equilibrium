@@ -24,7 +24,7 @@
   resize: none;
 }
 
-.composer:has(.composer__text:focus-visible) {
+.composer--typing {
   border-color: var(--color-accent);
 }
 

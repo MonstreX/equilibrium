@@ -185,6 +185,57 @@ it("shows what a subagent asks for, and takes the question back", async () => {
   await expect(answer).resolves.toEqual({ decision: "decline" });
 });
 
+const COMMAND = "item/commandExecution/requestApproval";
+const ALLOWED = { decision: "accept" };
+
+it("lets everything pass as soon as the user gives all rights, also in the middle of a turn", async () => {
+  const agent = begin(false);
+  agent.send(message("one"));
+  await vi.waitFor(() => expect(calls("turn/start")).toHaveLength(1));
+  tell("turn/started", { threadId: "own", turn: { id: "turn" } });
+  const own = { threadId: "own", turnId: "turn" };
+  // A rule for ever is offered, but the mode gives only this one permission.
+  const waiting = server.asked?.(COMMAND, { ...own, command: "ls", proposedExecpolicyAmendment: ["ls"] }, 1);
+  const questions = [{ id: "q", header: "Way", question: "Which?", options: null }];
+  const choice = server.asked?.("item/tool/requestUserInput", { ...own, questions }, 2);
+  expect(status()).toBe("attention");
+  await agent.configure({ permissionMode: "bypassPermissions" });
+  await expect(waiting).resolves.toEqual(ALLOWED);
+  expect(items.at(-1)).toMatchObject({ id: "ask:turn:1", answer: "allowed" });
+  // What only the user can know still waits for them.
+  expect(status()).toBe("attention");
+  agent.answer("ask:turn:2", { kind: "answers", answers: { "Which?": "this" } });
+  await expect(choice).resolves.toEqual({ answers: { q: { answers: ["this"] } } });
+  expect(status()).toBe("working");
+
+  events.info.mockClear();
+  await expect(server.asked?.(COMMAND, { ...own, command: "dir" }, 3)).resolves.toEqual(ALLOWED);
+  const sub = { threadId: "sub", turnId: "sub-turn", itemId: "edit" };
+  await expect(server.asked?.("item/fileChange/requestApproval", sub, 4)).resolves.toEqual(ALLOWED);
+  const permissions = { network: { enabled: true } };
+  await expect(server.asked?.("item/permissions/requestApproval", { ...own, permissions }, 5)).resolves.toEqual({
+    ...{ permissions, scope: "turn" },
+  });
+  expect(items.slice(-3)).toEqual([3, 4, 5].map(() => expect.objectContaining({ answer: "allowed" })));
+  // Nobody is called to the window for them.
+  expect(events.info).not.toHaveBeenCalled();
+});
+
+it("asks again after the user has taken the rights back, and in every other mode", async () => {
+  const agent = begin(false, { permissionMode: "bypassPermissions" });
+  await vi.waitFor(() => expect(calls("thread/start")).toHaveLength(1));
+  for (const [id, permissionMode] of ["default", "readOnly", "acceptEdits"].entries()) {
+    await agent.configure({ permissionMode });
+    const asked = server.asked?.(COMMAND, { threadId: "own", turnId: "turn", command: "ls" }, id);
+    expect(items.at(-1)).not.toHaveProperty("answer");
+    // Another setting is no permission.
+    await agent.configure({ effort: "high" });
+    expect(status()).toBe("attention");
+    agent.answer(`ask:turn:${id}`, { kind: "deny" });
+    await expect(asked).resolves.toEqual({ decision: "decline" });
+  }
+});
+
 it("answers a report that was asked before the conversation is open", async () => {
   const agent = begin(false);
   const report = await agent.report();

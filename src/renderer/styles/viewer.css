@@ -34,7 +34,8 @@
     }
   }
 
-  :is(.answer, .question):is(:hover, :has(.answer__tools > :focus-visible)) & {
+  :is(.answer, .question):hover &,
+  .copy-button:focus-visible + & {
     visibility: visible;
   }
 }

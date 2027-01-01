@@ -3,6 +3,7 @@ import { activePane, panesOf } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { Project, Tab } from "@shared/types";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { showTab } from "../active";
 import { isUnused } from "../chat/store";
 import { signedAccount } from "../choices";
 import { isUnsaved, useEdits } from "../files/edits";
@@ -81,7 +82,7 @@ export function TabLabel({ project, tab, active }: Props) {
         className="tab-label"
         aria-current={active}
         title={`${[tab.title, account?.name].filter(Boolean).join(" · ")}: ${withStatus(tabText(shown, state), status)}`}
-        onClick={() => send("setActiveTab", tab.projectId, tab.id)}
+        onClick={() => showTab(tab)}
         onDoubleClick={rename}
         onKeyDown={onKeyDown}
         onContextMenu={(event) => {

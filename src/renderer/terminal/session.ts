@@ -12,17 +12,18 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
 import { openWeb } from "../browser/links";
-import { onLinux } from "../host";
 import { type TerminalAction, terminalAction } from "../keys";
 import { isAway } from "../machines";
 import { isPicture, readPicture } from "../pictures";
 import { ask, bridge, copyText, send, settingsNow, showError, useView } from "../state";
 import { fontStack, terminalTheme } from "../theme";
 import { Blocks } from "./blocks";
+import { drawsWhole } from "./drawing";
 import { linkFiles } from "./files";
 import { Placing } from "./placing";
 import { type FieldState, Prompt } from "./prompt";
 import { linkServers } from "./servers";
+import { Starting } from "./starting";
 import { cleanPaste, clipboardText, hasSeveralLines, plainText, quotePath, unseenPart } from "./text";
 import { Turns } from "./turns";
 
@@ -31,6 +32,8 @@ const ACK_STEP = 50_000;
 
 export interface SessionListener {
   running(running: boolean): void;
+  /** Whether the shell has written something, or cannot be waited for. */
+  started(started: boolean): void;
   search(): void;
   field(state: FieldState): void;
   /** Text for the input field, which takes the focus as well. */
@@ -49,19 +52,6 @@ function appearance(settings: Settings, theme: Theme) {
     lineHeight: settings.lineHeight,
     theme: terminalTheme(theme),
   };
-}
-
-let isFast: boolean | undefined;
-
-/** On Linux without a graphics card WebGL is there, too, but it leaves rows of the terminal out. */
-function drawsWhole(): boolean {
-  if (!onLinux()) return true;
-  if (isFast === undefined) {
-    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
-    isFast = gl !== null;
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  }
-  return isFast;
 }
 
 /** One terminal on the screen, connected to its shell in the main process. */
@@ -90,6 +80,7 @@ export class TerminalSession {
   private readonly prompt: Prompt;
   private readonly blocks: Blocks;
   private readonly placing: Placing;
+  private readonly starting: Starting;
 
   constructor(
     private readonly tabId: string,
@@ -142,6 +133,8 @@ export class TerminalSession {
     this.placing = new Placing(this.terminal, host, this.prompt);
     this.connectInput();
     this.connectOutput();
+    this.starting = new Starting(this.terminal, listener.started);
+    this.cleanup.push(() => this.starting.dispose());
     this.fit();
     void this.attach();
   }
@@ -317,7 +310,9 @@ export class TerminalSession {
       await isWritten;
     } catch (error) {
       // It is attached when the connection is back.
-      if (!isAway(this.projectId)) showError(error);
+      if (isAway(this.projectId)) return;
+      this.listener.started(true);
+      showError(error);
     }
   }
 
@@ -352,6 +347,7 @@ export class TerminalSession {
       bridge.on("termReset", ({ tabId }) => {
         if (tabId !== this.tabId) return;
         this.terminal.reset();
+        this.starting.again();
         this.shown = 0;
         this.noShell();
         this.placing.reset();

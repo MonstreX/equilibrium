@@ -1,26 +1,38 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Listener = (payload: unknown) => void;
-const { invoke, listeners, answers } = vi.hoisted(() => {
+const { invoke, listeners, answers, page } = vi.hoisted(() => {
   const answers: ((failed?: boolean) => void)[] = [];
   const listeners = new Map<string, (payload: unknown) => void>();
   const invoke = vi.fn(
     (method: string) =>
       new Promise((resolve, reject) => {
-        if (method === "updateSettings")
+        if (["updateSettings", "setActiveProject", "setActiveTab"].includes(method))
           answers.push((failed) => (failed ? reject(new Error("not saved")) : resolve(undefined)));
       }),
   );
   const on = (event: string, listener: (payload: unknown) => void) => listeners.set(event, listener);
   vi.stubGlobal("window", { ade: { invoke, on }, setTimeout, clearTimeout });
-  vi.stubGlobal("document", { documentElement: {} });
-  return { invoke, listeners, answers };
+  const page = {
+    now: "",
+    given: [] as string[],
+    get lang() {
+      return this.now;
+    },
+    set lang(value: string) {
+      this.now = value;
+      this.given.push(value);
+    },
+  };
+  vi.stubGlobal("document", { documentElement: page });
+  return { invoke, listeners, answers, page };
 });
 
+import { showProject, showTab } from "../../src/renderer/active";
 import { changeSettings, connectState, settingsNow, useView } from "../../src/renderer/state";
 import { keepSizes } from "../../src/renderer/terminal/pane-actions";
 import { DEFAULT_SETTINGS } from "../../src/shared/defaults";
-import type { AppState, Settings } from "../../src/shared/types";
+import type { AppState, Settings, TerminalTab } from "../../src/shared/types";
 
 const tell = (settings: Partial<Settings>) =>
   (listeners.get("state") as Listener)({
@@ -50,6 +62,67 @@ it("keeps a change that the core has not got yet when an older state comes", asy
     tell({ leftHidden: true });
     expect(settingsNow()).toMatchObject({ rightHidden: false, leftHidden: true });
   });
+});
+
+describe("a click on a project or a tab", () => {
+  const terminal = (id: string, more: Partial<TerminalTab> = {}) =>
+    ({ id, projectId: "two", kind: "terminal", title: id, shell: "cmd", ...more }) as TerminalTab;
+  const tabs = [terminal("a"), terminal("b", { activePane: "b" }), terminal("pane", { paneOf: "b" })];
+  const news = (more: Partial<AppState> = {}) =>
+    (listeners.get("state") as Listener)({
+      ...{ projects: [], tabs, settings: DEFAULT_SETTINGS, activeProjectId: "one", activeTabs: { one: "x", two: "a" } },
+      ...more,
+    });
+  const shown = () => {
+    const { activeProjectId, activeTabs } = useView.getState().app as AppState;
+    return [activeProjectId, activeTabs.two];
+  };
+  beforeEach(() => news());
+
+  it("shows it before the core has answered, and goes back if the core refuses", async () => {
+    showProject("two");
+    expect(shown()).toEqual(["two", "a"]);
+    // The core is busy with something else and does not know of the click.
+    news();
+    expect(shown()).toEqual(["two", "a"]);
+    answers[0](true);
+    await vi.waitFor(() => expect(useView.getState().errors).toEqual(["not saved"]));
+    expect(shown()).toEqual(["one", "a"]);
+  });
+
+  it("goes to the pane of a tab that is split, and to the last of several clicks", () => {
+    showProject("two");
+    showTab(tabs[2]);
+    expect(shown()).toEqual(["two", "b"]);
+    expect(useView.getState().app?.tabs[1]).toMatchObject({ activePane: "pane" });
+    showTab(tabs[0]);
+    news();
+    expect(shown()).toEqual(["two", "a"]);
+    expect(invoke.mock.calls.slice(-3)).toEqual([
+      ["setActiveProject", "two"],
+      ["setActiveTab", "two", "pane"],
+      ["setActiveTab", "two", "a"],
+    ]);
+    for (const answer of answers) answer();
+  });
+
+  it("does not show a tab that has been closed meanwhile", async () => {
+    showTab(tabs[0]);
+    news({ tabs: tabs.slice(1), activeTabs: { two: "b" } });
+    expect(shown()).toEqual(["one", "b"]);
+    answers[0]();
+    await Promise.resolve();
+  });
+});
+
+it("names the language of the page only when it changes, as the browser goes through the whole page then", () => {
+  tell({ language: "en" });
+  page.given.length = 0;
+  for (const uiFontSize of [15, 16, 17]) tell({ language: "en", uiFontSize });
+  expect(page.given).toEqual([]);
+  tell({ language: "ru" });
+  tell({ language: "ru" });
+  expect(page.given).toEqual(["ru"]);
 });
 
 it("does not hold on to a change that the core has refused", async () => {

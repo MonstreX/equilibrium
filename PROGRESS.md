@@ -15,7 +15,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 
 After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017), which `npm run release` makes beside the zip; projects of a server that is not connected can be removed and made inactive, and the attempts to
 connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars; a light round small squares as the sign of work;
-a quicker start from a hard disk and a splash in Windows (U9, ADR-0018).
+a quicker start from a hard disk and a splash in Windows (U9, ADR-0018); full access of Codex holds at once (C4); long conversations no longer hold up typing; words while something is opened (P5).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
@@ -81,6 +81,9 @@ The same error in `project-sign` (2026-12-30) came from WSL: its own relay, `/in
 
 ## Learnt on the way
 
+- A long conversation has 20,000 elements, and to work out all their styles takes 100 ms. Two things did so again and again: a rule with `:has` that could begin at any element, such as `.modal:has(> .toasts > .toast)`, and
+  writing `lang` of the page with the value it has already. `long-chat.e2e.ts` counts the elements. The browser tells the reason in a trace with `disabled-by-default-devtools.timeline.invalidationTracking`.
+- Codex takes other rights only with `turn/start`. Until then it asks by the old ones, so the app answers by itself after the user has chosen full access.
 - `cpSync` of Node 22 on Windows spoils letters outside of ASCII in the paths and says nothing: the files get into another folder. The `tar.exe` of Windows cannot open such a path: it gets the
   archive as its input and the folder as the current one.
 
@@ -111,7 +114,7 @@ The same error in `project-sign` (2026-12-30) came from WSL: its own relay, `/in
 - Files of a tab are not written anew if their content is the same, only their time is renewed (`renewFile` in `accounts/status.ts`): an agent started at that moment would find an
   empty file and take the main account, and `ade.bash` compares the time.
 - Under Wayland Electron 45 does not send `ready-to-show`: on Linux the window is also shown half a second after its page is loaded (`src/main/first-show.ts`).
-- Without a graphics card WebGL draws the terminal with gaps; the page draws it itself there (`drawsWhole` in `terminal/session.ts`).
+- Without a graphics card WebGL draws the terminal with gaps; the page draws it itself there (`terminal/drawing.ts`).
 - On Linux a keeper (`KEEPER`, plain `sh`) lives beside the core: when the core dies, even killed, its input ends, and it stops everything with the marks of the tabs. `node-pty` has no
   `_agent` there; `onExit` tells the end of a shell.
 - OpenCode is tried apart from the user's own by `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` and `USERPROFILE`; `opencode debug paths` shows whether it is.

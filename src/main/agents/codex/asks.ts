@@ -169,6 +169,13 @@ export function readAsk(
 
 export const refusal = REFUSED;
 
+/** Only this time: a lasting rule would outlive the mode. */
+export const ALLOWED: PermissionAnswer = { kind: "allow" };
+
+/** With all rights nobody is asked for a permission. What only the user can know is still asked. */
+export const isFree = ({ item }: CodexAsk, mode: string | undefined): boolean =>
+  mode === "bypassPermissions" && item.type === "permission";
+
 /** Answers as they stay in the chat: a password is not among them. */
 function shownAnswers(questions: ChatQuestion[], answers: Record<string, string>): Record<string, string> {
   const secrets = questions.filter(({ secret, question }) => secret && answers[question]);
