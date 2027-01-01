@@ -114,6 +114,7 @@ export class App {
       changed: () => this.own && this.showState(this.own),
       own: (method, args) => this.background.call(method, args),
       tell: (machineId, projects) => this.background.tell("followMachine", machineId, projects),
+      leave: (machineId, isLeft) => this.background.tell("leaveMachine", machineId, isLeft),
       pages: {
         perform: (order) => this.pages.perform(order),
         cancel: (orderId) => this.pages.cancel(orderId),

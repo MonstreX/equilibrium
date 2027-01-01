@@ -63,6 +63,10 @@ Look into the output of the server first: is it running, and on which port? If s
 The window says why, and below it stand the words of `ssh` itself. Try the same address with `ssh` in an ordinary terminal: if it does not work there either, the cause is outside of the app. Options such as a jump host belong into `~/.ssh/config`; enter the name from
 there as the address.
 
+### The app tries to connect all the time
+
+Press **Stop trying** in the menu of the project, see [Projects on a server](servers.md#when-the-server-cannot-be-reached-for-long).
+
 ### The key of the server has changed
 
 Either the server was set up anew, or somebody stands between you and it. Ask whoever runs it. Only if you know the reason, run the command that the window shows and connect again.

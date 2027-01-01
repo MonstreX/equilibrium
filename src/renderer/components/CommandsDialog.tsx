@@ -1,13 +1,20 @@
-import { offeredShells } from "@shared/accounts";
-import { usualShell } from "@shared/env";
+import { offeredShells, shellEnv } from "@shared/accounts";
+import { isServer, usualShell } from "@shared/env";
 import { t } from "@shared/texts";
 import type { SavedCommand, ShellInfo } from "@shared/types";
 import { type FormEvent, useEffect, useState } from "react";
+import { envName } from "../accounts";
 import { ask, bridge, showError, useView } from "../state";
 import { Modal } from "./Dialogs";
 import { IconButton } from "./IconButton";
 
 const EMPTY = { name: "", command: "", cwd: "" };
+
+/** For one that is not in the list: its system is hidden or not there now. */
+function wordsOf(shell: string): string {
+  const env = shellEnv(shell);
+  return isServer(env) ? shell.replace(env, envName(env)) : shell.replace(/^wsl:/, "");
+}
 
 /** The saved commands of a project: `npm run dev` with its shell and folder. */
 export function CommandsDialog({ projectId, onClose }: { projectId: string; onClose(): void }) {
@@ -34,7 +41,7 @@ export function CommandsDialog({ projectId, onClose }: { projectId: string; onCl
     });
     if (agreed) await keep(commands.filter(({ id }) => id !== command.id));
   };
-  const nameOf = (shell: string) => shells.find(({ id }) => id === shell)?.name ?? shell;
+  const nameOf = (shell: string) => shells.find(({ id }) => id === shell)?.name ?? wordsOf(shell);
 
   return (
     <Modal title={t().commands.title(project.name)} onClose={onClose}>
@@ -108,8 +115,8 @@ function CommandForm({ command, shells, shell, onSave, onCancel }: FormProps) {
           value={values.shell}
           onChange={(event) => change({ shell: event.target.value })}
         >
-          {/* A system that is hidden in the menu or not there now, or cmd in a project of WSL. */}
-          {!known && <option value={values.shell}>{values.shell.replace(/^wsl:/, "")}</option>}
+          {/* Also cmd in a project of WSL. */}
+          {!known && <option value={values.shell}>{wordsOf(values.shell)}</option>}
           {shells.map(({ id, name }) => (
             <option key={id} value={id}>
               {name}

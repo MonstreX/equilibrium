@@ -61,6 +61,12 @@ export function useGoneServer(project: Pick<Project, "env"> | undefined): string
   return isThere ? undefined : server;
 }
 
+/** The same at this moment: the server cannot hear what is wanted of the project. */
+export function isUnheard({ env }: Pick<Project, "env">): boolean {
+  const server = serverOf(env);
+  return server !== null && !isOnline(useMachines.getState().states, server);
+}
+
 /** The server of the project a tab belongs to, or nothing if it is on this computer. */
 export function serverOfTab(tabId: string, app = useView.getState().app): string | null {
   const { projects = [], tabs = [] } = app ?? {};

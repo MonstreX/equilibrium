@@ -1,4 +1,5 @@
 import { NO_PROJECT, shellEnv } from "@shared/accounts";
+import type { HandOverTo, PastConversation } from "@shared/api";
 import { serverOf } from "@shared/env";
 import { paneIds } from "@shared/panes";
 import type { AppState, Tab, TerminalTab } from "@shared/types";
@@ -94,6 +95,12 @@ export function joined(own: AppState, machines: ReadonlyMap<string, Told>, parte
 export function machineOfProject({ projects }: Pick<AppState, "projects">, projectId: unknown): string | undefined {
   const project = projects.find(({ id }) => id === projectId);
   return (project && serverOf(project.env)) ?? undefined;
+}
+
+/** The file with what was said is written beside the project, and an agent on another computer could not read it. */
+export function isBetweenComputers(state: Pick<AppState, "projects">, [past, to]: unknown[]): boolean {
+  const from = serverOf((past as PastConversation).env) ?? undefined;
+  return from !== machineOfProject(state, (to as HandOverTo).projectId);
 }
 
 export function machineOfTab(state: Pick<AppState, "projects" | "tabs">, tabId: unknown): string | undefined {

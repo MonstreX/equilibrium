@@ -1,5 +1,6 @@
+import { DEFAULT_SETTINGS } from "@shared/defaults";
 import { serverOf } from "@shared/env";
-import type { Account, EnvId, Project, SavedCommand, ShellInfo, TerminalTab } from "@shared/types";
+import type { Account, EnvId, Project, SavedCommand, Settings, ShellInfo, TerminalTab } from "@shared/types";
 
 /**
  * A server is `ssh:<id>` for the window and `linux` for its own core (ADR-0015). Only here one becomes the other, field by
@@ -102,3 +103,10 @@ const NAMING: Record<string, (machineId: string, args: unknown[]) => unknown[]> 
 
 export const argsThere = (machineId: string, method: string, args: unknown[]): unknown[] =>
   Object.hasOwn(NAMING, method) ? NAMING[method](machineId, args) : args;
+
+/** The settings that every core needs. Those of this computer mean nothing on another one. */
+export function settingsThere(settings: Settings): Partial<Settings> {
+  const { machines, machinesStop, hiddenDistros, editor, ...shared } = settings;
+  // An older version may have left something in the file that no core knows any more.
+  return Object.fromEntries(Object.entries(shared).filter(([name]) => Object.hasOwn(DEFAULT_SETTINGS, name)));
+}

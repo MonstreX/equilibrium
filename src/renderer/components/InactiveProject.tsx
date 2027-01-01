@@ -4,6 +4,7 @@ import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { envName } from "../accounts";
 import { detailsOf, fitting } from "../inactive";
+import { useIsAway } from "../machines";
 import { send, useView } from "../state";
 import { HoverPreview, useHover } from "./HoverPreview";
 import { ProjectIcon } from "./ProjectIcon";
@@ -14,10 +15,11 @@ function Preview({ project }: { project: Project }) {
   const all = useView((view) => view.app?.tabs) ?? [];
   const { shown, left, isDense } = fitting(all.filter((tab) => tab.projectId === project.id && isInBar(tab)));
   const { env, path } = project;
+  const isAway = useIsAway(project.id);
   return (
     <>
       <p className="preview__path">{isHost(env) ? path : `${envName(env)}: ${path}`}</p>
-      {shown.length === 0 && <p className="preview__none">{t().project.preview.none}</p>}
+      {shown.length === 0 && <p className="preview__none">{isAway ? t().servers.gone : t().project.preview.none}</p>}
       <ul className={isDense ? "preview__tabs preview__tabs--dense" : "preview__tabs"}>
         {shown.map((tab) => (
           <li key={tab.id} className="preview__tab">

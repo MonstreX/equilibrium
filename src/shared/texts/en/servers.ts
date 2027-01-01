@@ -113,6 +113,13 @@ export const servers = {
     parted: (name: string) =>
       `The connection to ${name} is broken and is being restored. Agents and programs there go on working.`,
     connectNow: "Try now",
+    stopTrying: "Stop trying",
+    connectServer: "Connect the server",
+    disconnectServer: "Disconnect the server",
+    removeLater:
+      "The server is not connected. The project leaves the list now, and its terminals and agents on the server are ended at the next connection. Files and conversations stay on the server.",
+    inactiveLater:
+      "The server is not connected. The project becomes inactive now, and what runs in it on the server is ended at the next connection. The tabs and the conversations stay.",
     goesOn: "Go on until they have finished",
     stops: "End with the app",
     none: "No servers yet.",

@@ -59,6 +59,16 @@ The agents and terminals go on: they run on the server. A line above the tabs sa
 
 As soon as the connection is back, everything that has happened meanwhile is there. After a sleep of your computer it is the same.
 
+## When the server cannot be reached for long
+
+The app tries again and again. **Stop trying** above the tabs, in their place or in the menu of the project ends that. The server then stays alone, also after a restart of the app, until you press **Connect**. In **Settings** → **Servers** the button **Disconnect** does the same.
+
+The app connects by itself only servers with active projects. So you can also make all projects of a server inactive.
+
+Everything in the menu of the project works without a connection, too: name and icon, commands, **Make inactive** and **Remove from the list…** You see the change at once, and the server takes it over at the next connection. What runs in a project you have removed or made inactive ends then. Until then it goes on.
+
+You need a server only now and then? **Disconnect the server** in the menu of its project leaves it alone, and **Connect the server** brings it back. This holds for all projects of the server. Agents there go on working.
+
 ## When you close the app
 
 **Settings** → **Servers** → **Agents on servers when the app is closed**:

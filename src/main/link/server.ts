@@ -32,6 +32,8 @@ export interface Control {
   setWindow(size: AppState["window"]): void;
   /** A server has these projects (ADR-0015). */
   followMachine(machineId: string, projects: Project[]): void;
+  /** The user has disconnected a server, or wants it again. */
+  leaveMachine(machineId: string, isLeft: boolean): void;
   /** The page has crashed; everything it knew is gone. */
   windowLost(): void;
   /** Windows asks whether it may shut down, and may still be refused. */

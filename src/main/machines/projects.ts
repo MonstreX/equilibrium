@@ -1,24 +1,17 @@
 import { agentOf, NO_PROJECT } from "@shared/accounts";
-import type { Api, Events, HandOverTo, PastConversation } from "@shared/api";
-import { DEFAULT_SETTINGS } from "@shared/defaults";
+import type { Api, Events, PastConversation } from "@shared/api";
 import { serverOf } from "@shared/env";
 import { t } from "@shared/texts";
-import type { AppState, EnvId, Project, Settings, ShellInfo, TabState } from "@shared/types";
+import type { AppState, EnvId, Project, ShellInfo, TabState } from "@shared/types";
 import { z } from "zod";
 import type { Reply } from "../ipc/dispatch";
 import { search } from "./agents";
 import { ANSWERS, namedHere } from "./answers";
-import { joined, machineOfAccount, machineOfProject, machineOfTab } from "./joined";
-import { argsThere, envHere, projectHere, shellInfoHere } from "./names";
+import { isBetweenComputers, joined, machineOfAccount, machineOfProject, machineOfTab } from "./joined";
+import { argsThere, envHere, projectHere, settingsThere, shellInfoHere } from "./names";
 import { isToldEvent, readProject, readShells, readTold, type Told, toldEvents, toldProblem, toldStates } from "./told";
 import { type CoreMethod, NEVER_ON_SERVER, QUIET, SHOWING, type ThereMethod, WAYS, worksThere } from "./ways";
-
-/** The settings that every core needs. Those of this computer mean nothing on another one. */
-function sharedSettings(settings: Settings): Partial<Settings> {
-  const { machines, machinesStop, hiddenDistros, editor, ...shared } = settings;
-  // An older version may have left something in the file that no core knows any more.
-  return Object.fromEntries(Object.entries(shared).filter(([name]) => Object.hasOwn(DEFAULT_SETTINGS, name)));
-}
+import { fulfil, isWish } from "./wishes";
 
 export interface Ways {
   /** A call to the own core. */
@@ -67,7 +60,7 @@ export class MachineProjects {
 
   /** The state for the page. To be called with everything the own core says. */
   follow(own: AppState): AppState {
-    const settings = JSON.stringify(sharedSettings(own.settings));
+    const settings = JSON.stringify(settingsThere(own.settings));
     if (settings !== this.settings) {
       this.settings = settings;
       for (const machineId of this.connected()) this.share(machineId);
@@ -116,6 +109,7 @@ export class MachineProjects {
       void this.ways.there(machineId, "setActiveTab", [projectId, tabId]).then(() => this.turned.delete(projectId));
     }
     this.share(machineId);
+    void this.fulfil(machineId);
     void this.findShells(machineId);
     void this.ways.there(machineId, "getTabStates", []).then((reply) => {
       const states = toldStates.safeParse(reply.ok ? reply.value : undefined);
@@ -133,6 +127,17 @@ export class MachineProjects {
         this.tabStates.delete(tabId);
       }
     });
+  }
+
+  private async fulfil(machineId: string): Promise<void> {
+    const projects = this.told.get(machineId)?.projects ?? [];
+    const call = (method: string, args: unknown[]) => this.ways.there(machineId, method, args);
+    for (const problem of await fulfil(this.state ?? {}, { machineId, projects, call }))
+      this.complain(machineId, problem);
+  }
+
+  private complain(machineId: string, problem: string): void {
+    this.ways.receive("problem", { message: `${this.nameOf(machineId)}: ${problem}` });
   }
 
   /** The connection is cut and is being restored. What the user sees stays, as it was last. */
@@ -170,8 +175,7 @@ export class MachineProjects {
     if (event === "state") this.take(machineId, payload);
     if (event === "problem") {
       const problem = toldProblem.safeParse(payload);
-      if (!problem.success) return;
-      this.ways.receive("problem", { message: `${this.nameOf(machineId)}: ${problem.data.message}` });
+      if (problem.success) this.complain(machineId, problem.data.message);
     }
     if (!isToldEvent(event) || !this.state) return;
     const parsed = toldEvents[event].safeParse(payload);
@@ -194,7 +198,8 @@ export class MachineProjects {
     if (!isCore(method)) return this.ways.own(method, args);
     const ofAll = this.callAll(method, args);
     if (ofAll) return ofAll;
-    if (method === "handOver" && this.isBetweenComputers(args)) return failed(t().machines.notBetween);
+    if (method === "handOver" && this.state && isBetweenComputers(this.state, args))
+      return failed(t().machines.notBetween);
     const machineId = this.ownerOf(method, args);
     this.remember(method, args, machineId);
     return machineId === undefined ? this.callOwn(method, args) : this.callThere(machineId, method, args);
@@ -219,11 +224,28 @@ export class MachineProjects {
   }
 
   private async callThere(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
-    if (!this.connected().includes(machineId)) {
+    const isConnected = this.connected().includes(machineId);
+    const kept = isWish(method, args, this.state, isConnected) && (await this.keep(machineId, method, args));
+    if (kept && (!kept.ok || !isConnected)) return kept;
+    if (!isConnected) {
       if (QUIET.has(method)) return { ok: true, value: undefined };
-      if (method === "setActiveTab" && this.turnTo(machineId, args)) return this.show(args[0]);
+      if (method === "setActiveTab" && this.turnTo(machineId, args)) return this.activate(args[0]);
     }
     return this.askThere(machineId, method, args);
+  }
+
+  /** Has the own core hold to what the user wants of a project. */
+  private async keep(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
+    const wasConnected = this.connected().includes(machineId);
+    // With the connection it would come after the wish and bring the project back.
+    if (method === "setProjectInactive" && args[1] === true) this.turned.delete(String(args[0]));
+    const kept = await this.ways.own(method, args);
+    // The own core has to hear what the server tells next, also if that is the same as before.
+    this.sent.delete(machineId);
+    const isBack = !wasConnected && this.connected().includes(machineId);
+    // It may have been told before the own core knew of this wish. To hear of it twice does no harm.
+    if (kept.ok && isBack) void this.ways.there(machineId, method, argsThere(machineId, method, args));
+    return kept;
   }
 
   private async askThere(machineId: string, method: CoreMethod, args: unknown[]): Promise<Reply> {
@@ -276,14 +298,6 @@ export class MachineProjects {
     const name = method === "handOver" ? (first as PastConversation).sessionId : String(first);
     if (machineId === undefined || method === "lookAway") this.begun.delete(name);
     else this.begun.set(name, machineId);
-  }
-
-  /** The file with what was said is written beside the project, and an agent on another computer could not read it. */
-  private isBetweenComputers([past, to]: unknown[]): boolean {
-    const { state } = this;
-    if (!state) return false;
-    const from = serverOf((past as PastConversation).env) ?? undefined;
-    return from !== machineOfProject(state, (to as HandOverTo).projectId);
   }
 
   /** To look at another tab the user needs no connection. The server hears of it later. */
@@ -473,8 +487,7 @@ export class MachineProjects {
 
   private share(machineId: string): void {
     void this.ways.there(machineId, "updateSettings", [JSON.parse(this.settings || "{}")]).then((reply) => {
-      if (reply.ok) return;
-      this.ways.receive("problem", { message: `${this.nameOf(machineId)}: ${reply.error}` });
+      if (!reply.ok) this.complain(machineId, reply.error);
     });
   }
 

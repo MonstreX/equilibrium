@@ -41,6 +41,8 @@ export interface DeskEvents {
   /** The way to the own core. */
   own(method: string, args: unknown[]): Promise<Reply>;
   tell(machineId: string, projects: Project[]): void;
+  /** The user has disconnected a server, or wants it again. The own core keeps that for the next start. */
+  leave(machineId: string, isLeft: boolean): void;
   /** The pages of the built-in browser, for the agents on the servers. */
   pages: {
     perform(order: Order): unknown;
@@ -62,6 +64,10 @@ async function sumOf(file: string): Promise<string> {
 /** After a cut the app comes back through these by itself. */
 const RESTORING = new Set<MachineStage>(["waiting", "connecting", "installing"]);
 
+/** Servers with a project the user works in. The app joins no others by itself. */
+const inUse = ({ projects }: AppState): Set<string> =>
+  new Set(projects.filter(({ inactive }) => !inactive).flatMap(({ env }) => serverOf(env) ?? []));
+
 const isSameWay = (a: About, b: About): boolean =>
   a.address === b.address && a.login === b.login && a.keyFile === b.keyFile;
 
@@ -76,7 +82,10 @@ export class MachinesDesk {
   private readonly nodes: NodeFiles;
   private asked: MachineQuestion[] = [];
   private stopsWithApp = false;
-  private hasBegun = false;
+  private used: ReadonlySet<string> = new Set();
+  /** Servers that have had a project since the start of the app, also one that is put aside. */
+  private readonly known = new Set<string>();
+  private isClosing = false;
   private listed: About[] = [];
   private readonly projects: MachineProjects;
   private readonly browser: MachineBrowser;
@@ -112,10 +121,7 @@ export class MachinesDesk {
   /** Takes what the own core says and returns the state for the page, with everything on the machines. */
   follow(own: AppState): AppState {
     this.compare(own);
-    if (!this.hasBegun) {
-      this.hasBegun = true;
-      this.begin(own).catch((error: Error) => this.events.receive("problem", { message: error.message }));
-    }
+    if (!this.isClosing) this.attend(own);
     const state = this.projects.follow(own);
     return { ...state, tabs: this.logins.follow(state.tabs) };
   }
@@ -173,10 +179,23 @@ export class MachinesDesk {
     return id === undefined ? null : { port: this.machines.get(id)?.socks };
   }
 
-  /** The app has started: machines with projects are joined by themselves. */
-  private async begin({ projects, settings }: AppState): Promise<void> {
-    const used = new Set(projects.map(({ env }) => serverOf(env)));
-    const machines = settings.machines.filter(({ id }) => used.has(id));
+  /** Joins the servers the user has begun to work with, which at the start are all in use, and gives up those nobody needs now. */
+  private attend(own: AppState): void {
+    const { used: before } = this;
+    this.used = inUse(own);
+    for (const id of own.projects.flatMap(({ env }) => serverOf(env) ?? [])) this.known.add(id);
+    const news = own.settings.machines.filter(({ id }) => this.used.has(id) && !before.has(id));
+    const wanted = news.filter(({ id }) => !own.disconnected?.includes(id));
+    this.begin(wanted).catch((error: Error) => this.events.receive("problem", { message: error.message }));
+    for (const id of this.machines.keys()) this.leaveUnused(id);
+  }
+
+  /** One without any project is only being added, or its folders are looked at. */
+  private leaveUnused(id: string): void {
+    if (this.known.has(id) && !this.used.has(id)) this.machines.get(id)?.rest();
+  }
+
+  private async begin(machines: About[]): Promise<void> {
     if (machines.length === 0) return;
     const tools = await this.tools();
     for (const about of machines) (this.machines.get(about.id) ?? this.add(about, tools)).rejoin();
@@ -221,11 +240,15 @@ export class MachinesDesk {
         if (own.ok) this.compare(own.value as AppState);
         const about = this.listed.find((one) => one.id === id);
         if (!about) return;
+        this.events.leave(id, false);
         const tools = await this.tools();
         // Asked for twice, it is the same machine.
         (this.machines.get(id) ?? this.add(about, tools)).connect();
       },
-      disconnectMachine: (id) => this.machines.get(id)?.disconnect(),
+      disconnectMachine: (id) => {
+        this.events.leave(id, true);
+        this.machines.get(id)?.disconnect();
+      },
       stopMachine: async (id) => {
         const machine = this.machines.get(id);
         await machine?.quit(STOP_MS);
@@ -264,6 +287,7 @@ export class MachinesDesk {
   async close(): Promise<string[]> {
     const machines = [...this.machines.values()];
     const left: string[] = [];
+    this.isClosing = true;
     this.questions.refuseAll();
     this.logins.close();
     if (this.stopsWithApp) {
@@ -311,6 +335,7 @@ export class MachinesDesk {
         this.passesNothing(machine);
         this.events.states(this.states());
         this.giveBack(id);
+        if (stage === "waiting") this.leaveUnused(id);
       },
       progressed: () => {
         if (isCurrent()) this.events.states(this.states());

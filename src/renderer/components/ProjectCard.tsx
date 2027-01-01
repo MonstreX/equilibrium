@@ -1,4 +1,4 @@
-import { isHost, isServer } from "@shared/env";
+import { isHost, isServer, serverOf } from "@shared/env";
 import { activePane } from "@shared/panes";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
@@ -7,7 +7,7 @@ import { envName } from "../accounts";
 import { unsavedIn } from "../files/edits";
 import { Icon } from "../icons/Icon";
 import { putAside } from "../inactive";
-import { useGoneServer } from "../machines";
+import { isResting, isUnheard, useGoneServer, usePlace } from "../machines";
 import { splitPath } from "../paths";
 import { ask, send, showError, useView } from "../state";
 import { CommandsDialog } from "./CommandsDialog";
@@ -43,6 +43,26 @@ function Place({ project: { env, path }, isGone }: { project: Project; isGone: b
   );
 }
 
+/** The server of the project, which the user connects and leaves alone as they need it. */
+function ServerItems({ machineId }: { machineId: string }) {
+  const { stage } = usePlace(machineId);
+  const words = t().servers;
+  return (
+    <MenuGroup>
+      {(isResting(stage) || stage === "waiting") && (
+        <MenuItem icon="play" onSelect={() => send("connectMachine", machineId)}>
+          {isResting(stage) ? words.connectServer : words.connectNow}
+        </MenuItem>
+      )}
+      {!isResting(stage) && (
+        <MenuItem icon="pause" onSelect={() => send("disconnectMachine", machineId)}>
+          {stage === "online" ? words.disconnectServer : words.stopTrying}
+        </MenuItem>
+      )}
+    </MenuGroup>
+  );
+}
+
 /** The card of a project: what it is and how much its active tab has used. The tabs are only in the bar. */
 export function ProjectCard({ project, active }: Props) {
   const shown = useView(({ app }) => {
@@ -53,6 +73,7 @@ export function ProjectCard({ project, active }: Props) {
   const [commanding, setCommanding] = useState(false);
   const [grouping, setGrouping] = useState(false);
   const { id, name, path, env } = project;
+  const server = serverOf(env);
   const gone = useGoneServer(project);
   const switching = useView((view) => view.switching.includes(id));
   const menu = useRef<HTMLDivElement>(null);
@@ -62,7 +83,7 @@ export function ProjectCard({ project, active }: Props) {
     const loss = unsaved.length > 0 ? t().project.unsaved(unsaved.join(", ")) : "";
     const agreed = await ask({
       title: t().project.removeTitle(name),
-      text: t().project.removeText + loss,
+      text: (isUnheard(project) ? t().servers.removeLater : t().project.removeText) + loss,
       action: t().words.remove,
     });
     if (agreed) send("removeProject", id);
@@ -97,37 +118,26 @@ export function ProjectCard({ project, active }: Props) {
           {!switching && shown && <TabUsage tab={shown} look="row" />}
         </button>
         <Menu label={t().project.actions(name)} icon={<Icon name="more" />} listRef={menu}>
-          {/* Only the core on the server can change it. */}
-          {gone && (
-            <MenuGroup>
-              <MenuItem icon="server" onSelect={() => send("connectMachine", gone)}>
-                {t().servers.connect}
-              </MenuItem>
-            </MenuGroup>
-          )}
-          {!gone && (
-            <MenuGroup>
-              <MenuItem icon="edit" onSelect={() => setEditing(true)}>
-                {t().project.looks}
-              </MenuItem>
-              <MenuItem icon="command" onSelect={() => setCommanding(true)}>
-                {t().project.commands}
-              </MenuItem>
-            </MenuGroup>
-          )}
+          {server !== null && <ServerItems machineId={server} />}
+          <MenuGroup>
+            <MenuItem icon="edit" onSelect={() => setEditing(true)}>
+              {t().project.looks}
+            </MenuItem>
+            <MenuItem icon="command" onSelect={() => setCommanding(true)}>
+              {t().project.commands}
+            </MenuItem>
+          </MenuGroup>
           <MenuGroup>
             <GroupItems project={project} onNew={() => setGrouping(true)} />
           </MenuGroup>
-          {!gone && (
-            <MenuGroup>
-              <MenuItem icon="archive" onSelect={() => putAside(project).catch(showError)}>
-                {t().project.makeInactive}
-              </MenuItem>
-              <MenuItem icon="trash" onSelect={() => void remove()}>
-                {t().project.remove}
-              </MenuItem>
-            </MenuGroup>
-          )}
+          <MenuGroup>
+            <MenuItem icon="archive" onSelect={() => putAside(project).catch(showError)}>
+              {t().project.makeInactive}
+            </MenuItem>
+            <MenuItem icon="trash" onSelect={() => void remove()}>
+              {t().project.remove}
+            </MenuItem>
+          </MenuGroup>
         </Menu>
       </div>
       {commanding && <CommandsDialog projectId={id} onClose={() => setCommanding(false)} />}

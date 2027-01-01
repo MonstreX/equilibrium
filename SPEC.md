@@ -141,7 +141,8 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
   user has there. The card, the status bar and the hints name the server. Codex logs in there with a code or, if the user chooses that beside the login, through the browser of this computer.
 - **R4.** What needs a program or a folder of this computer is not offered there: opening in an editor, showing in the file manager.
 - **R5. Without a connection** the agents go on. The projects stay in the list with a sign. While the app connects again, the tabs stay on the screen to be read, with a line that says so; nothing can be sent. It
-  connects by itself if no question is needed for it, otherwise by a click. After that everything is there, nothing twice, and nothing that was typed is lost.
+  connects by itself if no question is needed for it, otherwise by a click. The user can stop that, and then the server stays alone until they connect it, also after a restart of the app. A server without an active
+  project is not connected by itself. The menu of a project connects its server and disconnects it at any time. Without a connection it offers all that it does for other projects: looks, commands, removing and making inactive, the last two after a question that says what that ends. The server does it at the next connection. After that everything is there, nothing twice, and nothing that was typed is lost.
 - **R6. After the end of the app** the agents on a server go on until their work is done. A setting ends them with the app instead.
 - **R7.** Several servers at a time. A server belongs to one window at a time; another one can take it over, and the first one says so.
 - **R8.** Work on a server is never ended without a question, also not by an update of the app: it waits for the end of the work, and a button ends it at once.

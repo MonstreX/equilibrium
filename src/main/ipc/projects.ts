@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { FIRST_AGENT, usualAgent } from "@shared/agents";
 import { distroOf, inOneCase, isHost, isWindows } from "@shared/env";
+import type { ProjectLooks } from "@shared/machines";
 import { folderIn, type NewProject } from "@shared/new-project";
 import { t } from "@shared/texts";
 import type { EnvId, Project } from "@shared/types";
@@ -158,16 +159,15 @@ export function activate(store: Store, projectId: string): void {
   });
 }
 
-export function updateProject(
-  store: Store,
-  id: string,
-  patch: Partial<Pick<Project, "name" | "color" | "icon" | "commands" | "allowedSites">>,
-): void {
+/** An empty string instead of an icon removes it. */
+export function changeLooks(project: Project, looks: ProjectLooks): void {
+  Object.assign(project, looks);
+  if (!project.icon) delete project.icon;
+}
+
+export function updateProject(store: Store, id: string, patch: ProjectLooks): void {
   const project = store.project(id);
-  store.update(() => {
-    Object.assign(project, patch);
-    if (!project.icon) delete project.icon;
-  });
+  store.update(() => changeLooks(project, patch));
 }
 
 /** Folders inside `path` of an environment, for choosing a project's folder. An empty path means the home folder. */

@@ -7,12 +7,13 @@ const invoke = vi.hoisted(() => {
 });
 
 import { detailsOf, fitting, putAside } from "../../src/renderer/inactive";
+import { useMachines } from "../../src/renderer/machines";
 import { useView } from "../../src/renderer/state";
 import { restingTabs } from "../../src/shared/inactive";
 import { setLanguage } from "../../src/shared/texts";
 import type { AppState, Project, Tab } from "../../src/shared/types";
 
-const project = { id: "p", name: "Shop", path: "E:\\shop" } as Project;
+const project = { id: "p", name: "Shop", path: "E:\\shop", env: "win" } as Project;
 const tabs = [
   { id: "chat", projectId: "p", kind: "chat", title: "Prices" },
   { id: "shell", projectId: "p", kind: "terminal", title: "Server", panes: { first: "shell", second: "pane" } },
@@ -43,6 +44,18 @@ it("asks before it stops what works in the project, and only then", async () => 
   useView.getState().question?.answer(true);
   await agreed;
   expect(invoke).toHaveBeenCalledTimes(1);
+});
+
+it("always asks if the server of the project is not connected, as nobody knows what works there", async () => {
+  const away: Project = { ...project, env: "ssh:a" };
+  useMachines.setState({ states: [{ id: "a", stage: "waiting" }] });
+  const agreed = putAside(away);
+  expect(useView.getState().question).toMatchObject({ text: expect.stringContaining("is not connected") });
+  useView.getState().question?.answer(true);
+  await agreed;
+  useMachines.setState({ states: [{ id: "a", stage: "online" }] });
+  await putAside(away);
+  expect(invoke.mock.calls).toEqual(Array(2).fill(["setProjectInactive", "p", true]));
 });
 
 it("tells what is in a tab without opening it", () => {

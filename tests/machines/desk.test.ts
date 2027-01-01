@@ -84,6 +84,9 @@ beforeEach(() => {
       changed: () => desk === mine && show(),
       own: async (method) => ({ ok: true, value: method === "getState" ? own : null }),
       tell: () => undefined,
+      leave: (id, isLeft) => {
+        own = { ...own, disconnected: isLeft ? [id] : [] };
+      },
       pages,
       hangs: async () => "end",
     },
@@ -158,6 +161,58 @@ describe("the servers of the settings", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(states).toEqual([{ id: "m", stage: "online" }]);
     expect(shown.tabs.map(({ id }) => id)).toEqual(["t"]);
+  });
+});
+
+describe("a server nobody needs now", () => {
+  const rest = (inactive: boolean) => {
+    own = { ...own, projects: own.projects.map((one) => ({ ...one, inactive })) };
+    show();
+  };
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it("is not joined at the start, but with the return of its project", async () => {
+    rest(true);
+    await pause();
+    expect(connections).toHaveLength(0);
+    rest(false);
+    (await connection(1)).ready(true, there);
+    await stage("online");
+  });
+
+  it("is given up while the app still tries, and the user may connect it all the same", async () => {
+    show();
+    (await connection(1)).end(255);
+    await stage("waiting");
+    rest(true);
+    expect(states[0]?.stage).toBe("off");
+    await pause();
+    expect(connections).toHaveLength(1);
+    await desk.handlers().connectMachine("m");
+    const ssh = await connection(2);
+    show();
+    ssh.ready(true, there);
+    await stage("online");
+    // After a cut nobody waits for it.
+    ssh.end(255);
+    await stage("off");
+    expect(shown.parted).toEqual([]);
+  });
+
+  it("stays alone after the user has disconnected it, also at the next start, until they connect it", async () => {
+    show();
+    const first = await connection(1);
+    desk.handlers().disconnectMachine("m");
+    await stage("off");
+    expect(first.kill).toHaveBeenCalled();
+    expect(own.disconnected).toEqual(["m"]);
+    rest(true);
+    rest(false);
+    await pause();
+    expect(connections).toHaveLength(1);
+    await desk.handlers().connectMachine("m");
+    await connection(2);
+    expect(own.disconnected).toEqual([]);
   });
 });
 

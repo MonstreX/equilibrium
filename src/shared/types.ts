@@ -1,5 +1,6 @@
 import type { ProviderId } from "./agents";
 import type { ProjectGroup } from "./groups";
+import type { Wished } from "./machines";
 import type { AfterLogin, Chain, ChatPart, PastUse, Recent, SessionWorker } from "./session-choice";
 import type { Settings } from "./settings";
 
@@ -230,6 +231,10 @@ export interface AppState {
   chains: Chain[];
   /** What the agents have told last of their choices, so that there is a choice also while none of them runs. */
   agentChoices: Partial<Record<ProviderId, AgentChoices>>;
+  /** What the user has wanted of projects whose server could not hear it, by the project. */
+  wishes?: Record<string, Wished>;
+  /** Servers the user has disconnected. The app does not join them by itself. */
+  disconnected?: string[];
   /** Only for the page: servers with projects that are not connected, so their tabs are missing here but not closed. */
   away?: string[];
   /** The same for servers whose connection is being restored. Their tabs are here as they were; nothing in them can be done. */

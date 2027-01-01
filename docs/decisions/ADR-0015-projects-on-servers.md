@@ -36,6 +36,10 @@ programs: a call that went the wrong way fails instead of doing its work on the 
 
 **What stays here:** settings (sent to every core), the list of servers, groups and order of the projects, and the last known looks of the projects of a server, so that they are shown without a connection too.
 
+**Without a connection** the user can still change the looks and commands of a project, take it out of the list, put it aside or bring it back. The core here does that to its list at once and keeps it as a wish (`wishes` in the state), which holds against
+what the server tells until the server has done it; the last wish for a project counts. That the user has disconnected a server is kept, too (`disconnected`). The app connects by itself only servers with an active
+project that the user has not disconnected.
+
 **A server is trusted less than the own core.** What it sends is checked for form, size and owner. It reaches neither clipboard, files, programs nor settings of this computer.
 
 **During a cut** the window keeps what it has shown, says that the connection is being restored and takes no input for it. After the return every terminal and chat is read anew, because the core forgets a window

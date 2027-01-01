@@ -1,10 +1,17 @@
 import { t } from "@shared/texts";
-import { usePlace } from "../machines";
+import { isResting, usePlace } from "../machines";
 import { send } from "../state";
 import { ServerStage } from "./ServerDialogs";
 
-/** Stages in which the app does something by itself, so there is nothing to click. */
+/** Stages in which the app does something already. */
 const BUSY = new Set(["connecting", "installing", "busy"]);
+
+/** The server stays alone until the user connects it again, also after a restart of the app. */
+const StopTrying = ({ machineId }: { machineId: string }) => (
+  <button type="button" className="button" onClick={() => send("disconnectMachine", machineId)}>
+    {t().servers.stopTrying}
+  </button>
+);
 
 /** Above the tabs of a project whose server is being connected again: they are as they were, and only to be read. */
 export function MachineParted({ machineId }: { machineId: string }) {
@@ -19,6 +26,7 @@ export function MachineParted({ machineId }: { machineId: string }) {
           {t().servers.connectNow}
         </button>
       )}
+      <StopTrying machineId={machineId} />
     </section>
   );
 }
@@ -33,9 +41,10 @@ export function MachineGone({ machineId }: { machineId: string }) {
         <ServerStage id={machineId} />
         {!BUSY.has(stage) && (
           <button type="button" className="button button--main" onClick={() => send("connectMachine", machineId)}>
-            {t().servers.connect}
+            {isResting(stage) ? t().servers.connect : t().servers.connectNow}
           </button>
         )}
+        {!isResting(stage) && <StopTrying machineId={machineId} />}
       </div>
     </div>
   );

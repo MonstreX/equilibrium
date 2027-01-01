@@ -252,6 +252,65 @@ describe("a connection that breaks", () => {
     expect(connections).toHaveLength(2);
   });
 
+  it("is not tried again when nobody needs the machine, but what the user has asked for goes on", async () => {
+    machine.rejoin();
+    const own = await connection(1);
+    machine.rest();
+    expect(own.kill).toHaveBeenCalled();
+    await reach("off");
+    machine.connect();
+    const ssh = await connection(2);
+    ssh.ready();
+    await reach("online");
+    machine.rest();
+    expect(machine.stage).toBe("online");
+    ssh.end(255);
+    await reach("waiting");
+    machine.rest();
+    expect(machine.stage).toBe("off");
+    machine.connect();
+    const asked = await connection(connections.length + 1);
+    machine.rest();
+    expect(asked.kill).not.toHaveBeenCalled();
+  });
+
+  it("is tried again when the machine is needed once more before the end of the one given up", async () => {
+    machine.rejoin();
+    await connection(1);
+    machine.rest();
+    machine.rejoin();
+    (await connection(2)).ready();
+    await reach("online");
+    // Not if the user has disconnected it after that.
+    machine.disconnect();
+    machine.rejoin();
+    machine.disconnect();
+    await reach("off");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(connections).toHaveLength(2);
+  });
+
+  it("is not given up when the user wants to replace or end the core there", async () => {
+    machine.rejoin();
+    const ssh = await connection(1);
+    ssh.login();
+    ssh.say({ busy: true });
+    await reach("busy");
+    machine.replace();
+    machine.rest();
+    ssh.say({ ready: { kept: false, state: {} } });
+    await reach("online");
+    ssh.end(255);
+    await reach("waiting");
+    const ended = machine.quit(3000);
+    machine.rest();
+    (await connection(2)).ready(true);
+    await reach("online");
+    last().say({ over: "lost" });
+    last().end(0);
+    await ended;
+  });
+
   it("is not tried again when the machine refuses the login", async () => {
     (await goOnline()).end(255);
     (await connection(2)).stderr.write("me@server: Permission denied (publickey).");

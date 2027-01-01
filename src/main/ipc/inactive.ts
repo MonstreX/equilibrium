@@ -4,6 +4,7 @@ import type { Server } from "../link/server";
 import type { Store } from "../store";
 import { restCommands } from "./commands";
 import type { CoreHandlers } from "./dispatch";
+import { keepWish } from "./machine-projects";
 import { neighbourOf } from "./tabs";
 
 type Send = Server["emit"];
@@ -77,6 +78,11 @@ export class InactiveProjects {
   }
 
   handlers(): Pick<CoreHandlers, "setProjectInactive"> {
-    return { setProjectInactive: (id, inactive) => (inactive ? this.putAside(id) : this.bringBack(id)) };
+    return {
+      setProjectInactive: async (id, inactive) => {
+        if (keepWish(this.store, id, inactive ? "rest" : "return")) return;
+        await (inactive ? this.putAside(id) : this.bringBack(id));
+      },
+    };
   }
 }

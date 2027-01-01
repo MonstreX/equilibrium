@@ -31,7 +31,7 @@ import type { EditDesk } from "./edits";
 import type { FileDesk } from "./files";
 import { groupHandlers } from "./groups";
 import { InactiveProjects } from "./inactive";
-import { forgetMachines } from "./machine-projects";
+import { forgetMachines, keepLooks, keepWish } from "./machine-projects";
 import { removePane, removeWholeTab, resizePanes, setActivePane, splitPane } from "./panes";
 import { pathsForTab } from "./paths";
 import { activate, addProject, createProject, listEnvDirs, updateProject } from "./projects";
@@ -289,8 +289,11 @@ export function createHandlers(parts: Parts): CoreHandlers {
       const project = await createProject(store, input, tell);
       return project && shown(project);
     },
-    updateProject: (id, patch) => updateProject(store, id, patch),
+    updateProject: (id, patch) => {
+      if (!keepLooks(store, id, patch)) updateProject(store, id, patch);
+    },
     removeProject: async (id) => {
+      if (keepWish(store, id, "remove")) return;
       // The project goes first: nothing new can be started in it while its processes are ending.
       rememberPast(
         store,

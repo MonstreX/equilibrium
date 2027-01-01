@@ -108,6 +108,10 @@ export class Machine {
   /** A core was there and has not ended as far as this window knows. It may be from before the start of the app. */
   mayRun = false;
   private isAsking = false;
+  /** The present attempt is one of the app itself. */
+  private isOwnWish = false;
+  /** It is needed again before the connection that was given up has ended. */
+  private comesBack = false;
   /** When the user has answered last. */
   private answered = 0;
   /** The user has typed a password or a phrase since they have asked for the connection. */
@@ -145,15 +149,23 @@ export class Machine {
 
   /** The app asks for it by itself, so nobody is asked for anything, and it tries for as long as it takes. */
   rejoin(): void {
+    this.comesBack = this.session?.final?.stage === "off";
     if (this.stage !== "off") return;
     this.mayRun = true;
     this.failures = 1;
     this.begin(false);
   }
 
+  /** Nobody needs the server now, so the app tries no more by itself. What the user has asked for goes on. */
+  rest(): void {
+    const isTrying = this.isOwnWish && (this.stage === "connecting" || this.stage === "installing");
+    if (this.stage === "waiting" || isTrying) this.disconnect();
+  }
+
   /** The core on the machine goes on. */
   disconnect(): void {
     clearTimeout(this.timer);
+    this.comesBack = false;
     this.attempt++;
     const { session } = this;
     if (!session) {
@@ -168,6 +180,7 @@ export class Machine {
   replace(): void {
     if (this.stage !== "busy") return;
     this.session?.wire?.send({ decision: "end" });
+    this.isOwnWish = false;
     this.progress = { step: "start" };
     this.turn("connecting");
   }
@@ -210,6 +223,7 @@ export class Machine {
       this.begin(false);
     }
     if (!BUSY.has(this.stage)) return;
+    this.isOwnWish = false;
     let late: NodeJS.Timeout | undefined;
     const limit = (time: number) => {
       late = setTimeout(() => {
@@ -249,6 +263,7 @@ export class Machine {
 
   private begin(mayAsk: boolean): void {
     this.attempt++;
+    this.isOwnWish = !mayAsk;
     this.progress = { step: "login" };
     this.turn("connecting");
     this.run(mayAsk, this.attempt).catch((error: Error) => this.turn("failed", error.message));
@@ -422,13 +437,15 @@ export class Machine {
     const final = session.final ?? this.reasonToStop(session, code);
     if (final) {
       this.turn(final.stage, final.problem);
+      if (this.comesBack) this.rejoin();
       return;
     }
     const { again } = this.times;
     const wait = again[Math.min(this.failures, again.length - 1)];
     this.failures++;
-    this.turn("waiting", errors.trim() || t().machines.connectionLost);
+    // Whoever hears of it may want no other attempt.
     this.timer = setTimeout(() => this.begin(false), wait);
+    this.turn("waiting", errors.trim() || t().machines.connectionLost);
   }
 
   /** Why another attempt would not help; the user has to change something first. */

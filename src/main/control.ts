@@ -1,7 +1,7 @@
 import type { AgentWatch } from "./ipc/agent-watch";
 import type { BrowserDesk } from "./ipc/browser";
 import type { FileDesk } from "./ipc/files";
-import { followMachine } from "./ipc/machine-projects";
+import { followMachine, leaveMachine } from "./ipc/machine-projects";
 import type { Control } from "./link/server";
 import type { Store } from "./store";
 import type { Terminals } from "./terminal/terminals";
@@ -44,6 +44,7 @@ export function createControl(
         state.window = size;
       }),
     followMachine: (machineId, projects) => followMachine(store, machineId, projects),
+    leaveMachine: (machineId, isLeft) => leaveMachine(store, machineId, isLeft),
     windowLost: () => terminals.windowLost(),
     mayEnd: () => {
       agents.pause();

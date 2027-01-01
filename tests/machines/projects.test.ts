@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Reply } from "../../src/main/ipc/dispatch";
-import { followMachine, forgetMachines } from "../../src/main/ipc/machine-projects";
+import { followMachine, forgetMachines, keepLooks, keepWish, leaveMachine } from "../../src/main/ipc/machine-projects";
 import { MachineProjects } from "../../src/main/machines/projects";
 import { DEFAULT_SETTINGS } from "../../src/shared/defaults";
 import type { AppState, FileTab, Project, TerminalTab } from "../../src/shared/types";
@@ -37,6 +37,9 @@ const callOwn = vi.fn((method: string, args: unknown[]): Reply => {
   calls.push(`own ${method} ${JSON.stringify(args)}`);
   if (method === "setActiveProject") own.activeProjectId = args[0] as string;
   if (method === "getState") return { ok: true, value: own };
+  if (method === "updateProject") keepLooks(store, args[0] as string, args[1] as Partial<Project>);
+  if (method === "removeProject") keepWish(store, args[0] as string, "remove");
+  if (method === "setProjectInactive") keepWish(store, args[0] as string, args[1] ? "rest" : "return");
   if (method === "listShells") return { ok: true, value: [{ id: "cmd", name: "cmd", env: "win" }] };
   return { ok: true, value: method === "getTabStates" ? { o1: "idle" } : null };
 });
@@ -233,6 +236,157 @@ describe("a machine", () => {
   it("is named when it has a problem to tell", () => {
     projects.receive("a", "problem", { message: "The disk is full." });
     expect(received).toHaveBeenCalledWith("problem", { message: "A: The disk is full." });
+  });
+});
+
+describe("a wish for a project whose server is not connected", () => {
+  const list = () => own.projects.map(({ id, inactive }) => (inactive ? `(${id})` : id));
+  const told = (...all: Project[]) => projects.receive("a", "state", state(all));
+  const toServer = () => calls.filter((call) => /^a (remove|setProjectI|updateP)/.test(call));
+  beforeEach(() => {
+    projects.ready("a", state([project("p"), project("q")]));
+    projects.gone("a");
+    calls.length = 0;
+  });
+
+  it("takes the project out of the list at once, and the server removes it when it is back", async () => {
+    own.activeProjectId = "p";
+    show();
+    expect(await projects.call("removeProject", ["p"])).toMatchObject({ ok: true });
+    expect(list()).toEqual(["o", "q"]);
+    expect(own.activeProjectId).toBe("q");
+    expect(toServer()).toEqual([]);
+    show();
+    projects.ready("a", state([project("p"), project("q")]));
+    // It has not heard of it yet, and does not bring the project back.
+    expect(list()).toEqual(["o", "q"]);
+    expect(toServer()).toEqual(['a removeProject ["p"]']);
+    told(project("q"));
+    expect(own.wishes).toEqual({});
+    // The folder was added there anew, perhaps from another computer.
+    told(project("q"), project("p"));
+    expect(list()).toEqual(["o", "q", "p"]);
+  });
+
+  it("is the same while the connection is being restored", async () => {
+    projects.ready("a", state([project("p"), project("q")]));
+    projects.part("a");
+    await projects.call("removeProject", ["p"]);
+    expect(list()).toEqual(["o", "q"]);
+    // The page is loaded anew, and what the server has told before is all there is.
+    await projects.call("getState", []);
+    expect(list()).toEqual(["o", "q"]);
+  });
+
+  it("puts it aside and brings it back, and only the last one counts", async () => {
+    await projects.call("setProjectInactive", ["p", true]);
+    show();
+    expect(list()).toEqual(["o", "(p)", "q"]);
+    // As with a click on it.
+    await projects.call("setActiveProject", ["p"]);
+    expect(list()).toEqual(["o", "p", "q"]);
+    expect(own.activeProjectId).toBe("p");
+    await projects.call("setProjectInactive", ["q", true]);
+    show();
+    projects.ready("a", state([project("p"), project("q")]));
+    expect(toServer()).toEqual(['a setProjectInactive ["q",true]']);
+    expect(list()).toEqual(["o", "p", "(q)"]);
+    show();
+    // Before the server has done it, the user wants the opposite. The server may tell of both at once.
+    await projects.call("setProjectInactive", ["q", false]);
+    told(project("p"), project("q"));
+    expect(list()).toEqual(["o", "p", "q"]);
+    expect(toServer().at(-1)).toBe('a setProjectInactive ["q",false]');
+    expect(own.wishes).toEqual({});
+  });
+
+  it("changes its looks and commands, each in the names of its side, together with the other wishes", async () => {
+    const command = { id: "c", name: "dev", command: "npm run dev", shell: "ssh:a" };
+    await projects.call("updateProject", ["p", { name: "Shop", icon: "" }]);
+    await projects.call("updateProject", ["p", { commands: [command] }]);
+    await projects.call("setProjectInactive", ["p", true]);
+    show();
+    expect(shown.projects.find(({ id }) => id === "p")).toMatchObject({ name: "Shop", commands: [command] });
+    projects.ready("a", state([project("p"), project("q")]));
+    const there = { name: "Shop", commands: [{ ...command, shell: "linux" }] };
+    expect(toServer()).toEqual([
+      `a updateProject ${JSON.stringify(["p", { name: "Shop", icon: "", commands: there.commands }])}`,
+      'a setProjectInactive ["p",true]',
+    ]);
+    // It does one after the other.
+    told(project("p", there), project("q"));
+    expect(list()).toEqual(["o", "(p)", "q"]);
+    expect(own.wishes).toEqual({ p: { server: "a", wish: "rest" } });
+    told(project("p", { ...there, inactive: true }), project("q"));
+    expect(own.wishes).toEqual({});
+    expect(own.projects.find(({ id }) => id === "p")?.name).toBe("Shop");
+  });
+
+  it("reaches a server that comes back while the own core still takes it in", async () => {
+    callOwn.mockImplementationOnce(() => {
+      projects.ready("a", state([project("p"), project("q")]));
+      keepWish(store, "p", "remove");
+      return { ok: true, value: null };
+    });
+    await projects.call("removeProject", ["p"]);
+    expect(toServer()).toEqual(['a removeProject ["p"]']);
+  });
+
+  it("is not undone by the tab the user has turned to before", async () => {
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    projects.part("a");
+    await projects.call("setActiveTab", ["p", "f"]);
+    await projects.call("setProjectInactive", ["p", true]);
+    show();
+    calls.length = 0;
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    expect(toServer()).toEqual(['a setProjectInactive ["p",true]']);
+    expect(calls.filter((call) => call.startsWith("a setActiveTab"))).toEqual([]);
+  });
+
+  it("gives way to the next one: a tab that is opened brings its project back", async () => {
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    projects.part("a");
+    await projects.call("setProjectInactive", ["p", true]);
+    show();
+    calls.length = 0;
+    await projects.call("setActiveTab", ["p", "f"]);
+    expect(own).toMatchObject({ activeProjectId: "p", wishes: { p: { wish: "return" } } });
+    expect(list()).toContain("p");
+    show();
+    projects.ready("a", state([project("p")], [terminal("t", "p"), file("f", "p")], { p: "t" }));
+    expect(toServer()).toEqual([]);
+    expect(calls).toContain('a setActiveTab ["p","f"]');
+    expect(own.wishes).toEqual({});
+  });
+
+  it("stays when the server cannot do it, and the user hears of that", async () => {
+    await projects.call("removeProject", ["p"]);
+    show();
+    answer = (_id, method) => (method === "removeProject" ? { ok: false, error: "No." } : { ok: true, value: {} });
+    projects.ready("a", state([project("p"), project("q")]));
+    await vi.waitUntil(() => received.mock.calls.length > 0);
+    expect(received).toHaveBeenCalledWith("problem", { message: "A: No." });
+    told(project("p"), project("q", { name: "new" }));
+    expect(list()).toEqual(["o", "q"]);
+  });
+
+  it("is forgotten with the server, as is that the user has disconnected it", () => {
+    keepWish(store, "p", "rest");
+    leaveMachine(store, "a", true);
+    leaveMachine(store, "b", true);
+    leaveMachine(store, "gone", true);
+    expect(own.disconnected).toEqual(["a", "b"]);
+    own.settings = { ...own.settings, machines: [machine("b")] };
+    forgetMachines(own);
+    expect(own).toMatchObject({ wishes: {}, disconnected: ["b"] });
+    leaveMachine(store, "b", false);
+    expect(own.disconnected).toEqual([]);
+  });
+
+  it("is none for a project of this computer", () => {
+    expect(keepWish(store, "o", "remove")).toBe(false);
+    expect(list()).toContain("o");
   });
 });
 

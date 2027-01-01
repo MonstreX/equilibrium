@@ -1,5 +1,5 @@
 import { isServer, serverOf } from "./env";
-import type { EnvId } from "./types";
+import type { EnvId, Project } from "./types";
 
 /** How `ssh` proves who the user is. `auto`: with everything it has, and then it asks. */
 export type Login = "auto" | "key" | "password";
@@ -23,6 +23,24 @@ export const ownProjects = <T extends { env: EnvId }>(projects: T[]): T[] =>
 /** Those on the same computer as this environment: the work of a conversation can only go to one of them. */
 export const projectsBeside = <T extends { env: EnvId }>(projects: T[], env: EnvId): T[] =>
   projects.filter((one) => serverOf(one.env) === serverOf(env));
+
+/** What can be wanted of a project also without a connection to its server: out of the list, put aside, or back from there. */
+export type ProjectWish = "remove" | "rest" | "return";
+
+/** What the user can change of the looks of a project, and its commands. */
+export type ProjectLooks = Partial<Pick<Project, "name" | "color" | "icon" | "commands" | "allowedSites">>;
+
+/** What is wanted of one project of a server, all of it together. */
+export interface Wished {
+  server: string;
+  wish?: ProjectWish;
+  looks?: ProjectLooks;
+}
+
+/** `project`: as its server has told it last, if it is there. */
+export function isFulfilled(wish: ProjectWish, project: Pick<Project, "inactive"> | undefined): boolean {
+  return !project || (wish !== "remove" && (project.inactive ?? false) === (wish === "rest"));
+}
 
 export type MachineStage =
   | "off"
