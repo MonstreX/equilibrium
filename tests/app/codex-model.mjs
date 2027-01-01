@@ -1,6 +1,6 @@
 // Stands in for the model behind the real Codex. The first word of a message says what the model does:
 // `run <command>` asks for a command, `leave <command>` does not wait for its end, `browse <tool> <json>` uses the
-// browser of the app, `plan <steps>` tells its steps, `spawn <message>` gives the message to a subagent and ends,
+// browser of the app, `show <tool> <json>` shows something in the chat, `plan <steps>` tells its steps, `spawn <message>` gives the message to a subagent and ends,
 // `slow` answers for a long time, anything else comes back as an echo.
 import { createServer } from "node:http";
 
@@ -46,9 +46,9 @@ function command(id, tools, text, more = {}) {
 }
 
 /** Tools of other servers come in groups. */
-function browser(id, tools, text) {
+function ofServer(server, id, tools, text) {
   const [, name, args] = text.match(/^(\w+) (.*)$/s);
-  const group = tools.find((tool) => /ade.browser/.test(tool.name ?? ""));
+  const group = tools.find((tool) => server.test(tool.name ?? ""));
   const call = { id: `fc_${id}`, call_id: `call_${id}`, namespace: group?.name, name, arguments: args };
   return [{ type: "response.output_item.done", output_index: 0, item: { type: "function_call", ...call } }];
 }
@@ -87,7 +87,8 @@ function eventsFor(id, { input = [], tools = [] }) {
   if (text.startsWith("run ")) return command(id, tools, text.slice("run ".length));
   // Codex does not wait for the end of it.
   if (text.startsWith("leave ")) return command(id, tools, text.slice("leave ".length), { yield_time_ms: 300 });
-  if (text.startsWith("browse ")) return browser(id, tools, text.slice("browse ".length));
+  if (text.startsWith("browse ")) return ofServer(/ade.browser/, id, tools, text.slice("browse ".length));
+  if (text.startsWith("show ")) return ofServer(/ade.chat/, id, tools, `show_${text.slice("show ".length)}`);
   if (text.startsWith("plan ")) return plan(id, text.slice("plan ".length));
   if (text.startsWith("spawn ")) return subagent(id, text.slice("spawn ".length));
   return answer(id, `echo: ${text}`);

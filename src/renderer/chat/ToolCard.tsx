@@ -1,3 +1,4 @@
+import { shownBy } from "@shared/pictures";
 import { t } from "@shared/texts";
 import { useContext, useMemo } from "react";
 import { CodeLine } from "../code/CodeLine";
@@ -14,6 +15,8 @@ import { LinkedFiles } from "./links";
 import { CopyButton, Markdown } from "./Markdown";
 import { openLinked } from "./open";
 import { commandLanguage, readOutput } from "./output";
+import { ShownPicture, WithPictures } from "./PictureViews";
+import { ShownPage } from "./ShownPage";
 import { describeTool, otherInput, type ToolItem, toolDiffs, toolFile, toolKind } from "./tools";
 
 const MARKS: Record<ToolItem["status"], string> = { running: "●", done: "✓", error: "!" };
@@ -92,14 +95,23 @@ interface Props {
   onOpen?(): void;
 }
 
-/** An action of the agent, folded into one line. */
-export function ToolCard({ item, folder, nested, onOpen }: Props) {
+/** An action of the agent. What one shows to the user stands in the place of its card, unless the user does not want that. */
+export function ToolCard(props: Props) {
+  const { agentShows } = useSettings();
+  const shown = agentShows ? shownBy(props.item) : undefined;
+  if (shown === "page") return <ShownPage item={props.item} />;
+  if (shown === "picture") return <ShownPicture item={props.item} />;
+  return <Card {...props} />;
+}
+
+/** An action folded into one line. */
+function Card({ item, folder, nested, onOpen }: Props) {
   const base = useContext(LinkedFiles);
   const { openEdits } = useSettings();
   const { open, onToggle } = useFold(openEdits && toolKind(item.name) === "edit", onOpen);
   const { title, detail } = describeTool(item.name, item.input, folder);
   const file = toolFile(item.input);
-  return (
+  const card = (
     <details className="tool-card" open={open} onToggle={onToggle}>
       <summary className="tool-card__line">
         <Chevron />
@@ -130,5 +142,10 @@ export function ToolCard({ item, folder, nested, onOpen }: Props) {
         </div>
       )}
     </details>
+  );
+  return (
+    <WithPictures item={item} name={detail || title}>
+      {card}
+    </WithPictures>
   );
 }

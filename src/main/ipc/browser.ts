@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { shellEnv } from "@shared/accounts";
 import { aboutAgent } from "@shared/agents";
 import type { BrowserAgentsState } from "@shared/api";
@@ -10,8 +11,9 @@ import { Bridge, type BridgePaths } from "../browser/bridge";
 import { Control } from "../browser/control";
 import type { Order } from "../browser/orders";
 import { Remote } from "../browser/remote";
+import { SERVER_NAME } from "../browser/tools";
 import { Typed } from "../browser/typed";
-import type { BrowserAccess } from "../chat/agent";
+import type { ToolServer } from "../chat/agent";
 import type { Store } from "../store";
 import type { CoreHandlers } from "./dispatch";
 import { addTab, freeTitle } from "./tabs";
@@ -45,6 +47,8 @@ export class BrowserDesk {
   /** What the user has typed in a terminal since the last Enter, and the terminals whose agent asks something. */
   private readonly typed = new Map<string, Typed>();
   private readonly asking = new Set<string>();
+  /** Tools of others for the agents of chats, by the tab and the name of the server. */
+  private readonly lent = new Map<string, Map<string, () => McpServer>>();
   /** The user knows that Codex in terminals has no browser here. */
   private told = false;
 
@@ -62,7 +66,9 @@ export class BrowserDesk {
       waits: (agentId, waits) => events.waits(agentId, waits),
     });
     this.agents = new BrowserAgents(store, this.remote, this.control, (projectId) => this.tabFor(projectId));
-    this.bridge = new Bridge(paths, (agentId) => this.agents.server(agentId));
+    this.bridge = new Bridge(paths, (agentId, name) => {
+      return this.lent.get(agentId)?.get(name)?.() ?? this.agents.server(agentId);
+    });
   }
 
   start(): Promise<void> {
@@ -74,11 +80,22 @@ export class BrowserDesk {
   }
 
   /** The tools for the agent of a chat, unless the user does not want them. */
-  accessFor(agentId: string): BrowserAccess | undefined {
+  accessFor(agentId: string): ToolServer | undefined {
     if (!this.store.state.settings.agentBrowser) return undefined;
     const options = this.prepare(agentId, this.store.project(this.store.tab(agentId).projectId).env);
     const server = () => this.agents.server(agentId);
-    return { server, codexOptions: options ? [options.chat] : [], program: options?.program };
+    return { name: SERVER_NAME, server, codexOptions: options ? [options.chat] : [], program: options?.program };
+  }
+
+  /** Other tools for the agent of a chat, which reach it in the same way. */
+  lend(agentId: string, name: string, server: () => McpServer): ToolServer {
+    const { chat, program } = this.bridge.lend(
+      agentId,
+      this.store.project(this.store.tab(agentId).projectId).env,
+      name,
+    );
+    this.lent.set(agentId, (this.lent.get(agentId) ?? new Map()).set(name, server));
+    return { name, server, codexOptions: [chat], program };
   }
 
   /** Tells the shells of a terminal about the browser; they pass it on to the agents that are started there. */
@@ -136,6 +153,7 @@ export class BrowserDesk {
     this.control.forget(tabId);
     this.bridge.forget(tabId);
     this.prepared.delete(tabId);
+    this.lent.delete(tabId);
     this.typed.delete(tabId);
     this.asking.delete(tabId);
   }

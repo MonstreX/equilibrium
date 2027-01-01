@@ -3,7 +3,7 @@ import { usualAgent } from "@shared/agents";
 import type { ProviderId, Tab } from "@shared/types";
 import { useEffect, useState } from "react";
 import { isOld, usageHint, usageParts } from "../limits";
-import { useSettings, useView } from "../state";
+import { send, useSettings, useView } from "../state";
 import { ProviderIcon } from "./ProviderIcon";
 
 /** Limits grow old and are reset while nothing else changes. */
@@ -66,6 +66,14 @@ export function UsageView({ accountId, context, look, provider, withoutBars }: P
   );
 }
 
+/** An agent in a chat seldom tells its limits by itself, in a terminal it does so all the time. The core asks only if they are old. */
+function useFreshLimits(accountId: string | undefined): void {
+  const now = useNow();
+  useEffect(() => {
+    if (accountId && now && !document.hidden) send("refreshLimits", [accountId]);
+  }, [accountId, now]);
+}
+
 const PLACES = { row: "usageInProjects", mini: "usageInTabs", line: "usageInChat" } as const;
 
 /** The limits of the account a tab works under and the context of its agent, if the user wants them here. */
@@ -78,6 +86,7 @@ export function TabUsage({ tab, look }: { tab: Tab; look: "mini" | "row" | "line
     return look === "row" && project ? accountOf(app, project, usualAgent(project, app.settings))?.id : undefined;
   });
   const withoutBars = !useSettings()[PLACES[look]];
+  useFreshLimits(look === "line" && !withoutBars ? accountId : undefined);
   const shown = { accountId, look, withoutBars };
   if (tab.kind !== "terminal" && tab.kind !== "chat") return look === "row" ? <UsageView {...shown} /> : null;
   return <UsageView {...shown} context={tab.context} provider={agentOf(tab)} />;

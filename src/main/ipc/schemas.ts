@@ -6,6 +6,7 @@ import { isWindows } from "@shared/env";
 import { GROUP_ICONS } from "@shared/groups";
 import { LOGINS, targetOf } from "@shared/machines";
 import { isFolderName } from "@shared/new-project";
+import type { PictureAsk } from "@shared/pictures";
 import { SIZES } from "@shared/sections";
 import { LONGEST_QUERY } from "@shared/sessions";
 import type { EnvId } from "@shared/types";
@@ -72,6 +73,11 @@ const switchOptions = z.strictObject({
 const switchHow = switchOptions.omit({ tabId: true }).extend({ later: z.boolean().optional() });
 const worker = z.strictObject({ provider, accountId: id.optional() });
 const afterLogin = worker.extend({ view: z.enum(["chat", "terminal"]), tabId: id.optional() });
+const itemId = z.string().min(1).max(1000);
+const picture = z.union([
+  z.strictObject({ item: itemId, index: z.int().min(0) }),
+  z.strictObject({ item: itemId, path: path.min(1) }),
+]) satisfies z.ZodType<PictureAsk>;
 const image = z.strictObject({
   mediaType: z.enum(["image/png", "image/jpeg", "image/gif", "image/webp"]),
   base64: z.base64().max(64 * 1024 * 1024),
@@ -172,6 +178,7 @@ const settings = z.strictObject({
   wrapLines: z.boolean(),
   markdownSource: z.boolean(),
   agentBrowser: z.boolean(),
+  agentShows: z.boolean(),
   localLinks: z.boolean(),
   editor: z.string().max(4096).regex(programOn(host.env)),
   notifyAttention: z.boolean(),
@@ -303,6 +310,7 @@ export const schemas = {
   ]),
   chatOpen: z.tuple([id]),
   chatEarlier: z.tuple([id]),
+  chatPicture: z.tuple([id, picture]),
   chatSend: z.tuple([id, message]),
   chatDraft: z.tuple([id, z.string().max(1_000_000)]),
   chatShelf: z.tuple([id, z.string().max(1_000_000)]),
@@ -350,6 +358,8 @@ export const schemas = {
   checkSession: z.tuple([session.safeExtend({ folder })]),
   lookInto: z.tuple([z.uuid(), session.safeExtend({ folder })]),
   lookEarlier: z.tuple([z.uuid()]),
+  lookPicture: z.tuple([z.uuid(), picture]),
+  webPicture: z.tuple([address]),
   lookAway: z.tuple([z.uuid()]),
   handOver: z.tuple([
     session.safeExtend({ projectId: id.optional(), folder, title: text }),

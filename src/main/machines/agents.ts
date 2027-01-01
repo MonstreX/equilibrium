@@ -145,6 +145,7 @@ const chatItem = z.discriminatedUnion("type", [
     input,
     status: z.enum(["running", "done", "error"]),
     result: long.optional(),
+    pictures: z.int().min(1).max(1000).optional(),
     parentId: text.optional(),
   }),
   z.object({

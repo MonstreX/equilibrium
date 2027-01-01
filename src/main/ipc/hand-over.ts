@@ -2,7 +2,7 @@ import { accountOf, accountsOf } from "@shared/accounts";
 import type { Api, HandOverHow, HandOverTo, PastConversation } from "@shared/api";
 import type { ChatPart } from "@shared/session-choice";
 import { t } from "@shared/texts";
-import type { Project, ProviderId, Tab } from "@shared/types";
+import type { ChatItem, EnvId, Project, ProviderId, Tab } from "@shared/types";
 import { loadParts, savedParts } from "../chat/chain";
 import type { Chats } from "../chat/chats";
 import { loadSaved } from "../chat/earlier";
@@ -12,8 +12,10 @@ import { Looks } from "../chat/looks";
 import type { Loaded } from "../chat/past";
 import { chainOf, profilesOf } from "../chat/reading";
 import { findFolder } from "../env/folders";
+import { host } from "../env/host";
 import type { Store } from "../store";
 import type { Handlers } from "./dispatch";
+import type { PicturePlace } from "./pictures";
 
 /** Where a conversation was held; it need not be a project of the app. */
 type Place = Pick<Project, "env" | "path" | "accounts">;
@@ -30,6 +32,7 @@ export class HandOver {
   /** Conversations that are written about right now. */
   private readonly writing = new Map<string, AbortController>();
   private readonly looks = new Looks();
+  private looked?: { lookId: string; env: EnvId; folder: string; sessionId: string };
 
   constructor(
     private readonly store: Store,
@@ -40,6 +43,7 @@ export class HandOver {
   handlers() {
     return {
       lookInto: (lookId, { env, folder, provider, sessionId, place }) => {
+        this.looked = { lookId, env, folder, sessionId };
         return this.looks.into(lookId, () => this.read({ env, path: folder }, provider, sessionId, place));
       },
       lookEarlier: (lookId) => this.looks.earlier(lookId),
@@ -78,6 +82,13 @@ export class HandOver {
       );
     };
     return loadParts(parts, loadNoted, (id) => state.accounts.find((account) => account.id === id)?.name);
+  }
+
+  /** What the window looks at, and where it is from. */
+  lookedAt(lookId: string): { items: ChatItem[]; place: PicturePlace } {
+    const { env = host.env, folder = "", sessionId = "" } = this.looked?.lookId === lookId ? this.looked : {};
+    const before = chainOf(this.store, sessionId).before?.flatMap((part) => part.sessionId ?? []) ?? [];
+    return { items: this.looks.itemsOf(lookId), place: { env, path: folder, sessions: [sessionId, ...before] } };
   }
 
   private async unlessStopped(sessionId: string, work: (signal: AbortSignal) => Promise<Tab>): Promise<Tab> {

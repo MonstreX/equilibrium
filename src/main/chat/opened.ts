@@ -13,6 +13,15 @@ export interface ChatEvents {
   /** `acted`: an agent has worked there since the last rest. */
   state(tabId: string, state: TabState, acted: boolean): void;
   limits(account: Account, limits: Pick<Limits, "fiveHour" | "weekly">): void;
+  /** It has been said or done just now, and is not told again from a saved conversation. */
+  said?(tabId: string, item: ChatItem): void;
+}
+
+/** Without the pictures of a result: a chat may have hundreds, and the window asks for those that are looked at. */
+export function forWindow(item: ChatItem): ChatItem {
+  if (item.type !== "tool" || !item.images) return item;
+  const { images, ...rest } = item;
+  return { ...rest, pictures: images.length };
 }
 
 /** What is known of a chat before its agent has said anything. */

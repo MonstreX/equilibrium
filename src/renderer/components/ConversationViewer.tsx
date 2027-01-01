@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatSearch, useSearchKey } from "../chat/ChatSearch";
 import { Feed } from "../chat/Feed";
 import { LinkedFiles } from "../chat/links";
+import { type LoadPicture, PictureSource } from "../chat/PictureViews";
 import { bridge, send } from "../state";
 import { ConversationFacts } from "./ConversationFacts";
 import { Modal } from "./Dialogs";
@@ -70,6 +71,8 @@ function Messages({ one, project, isStepped, onLeave }: MessagesProps) {
   }, [projectId, onLeave]);
   // The arrows and the page keys scroll it at once. The dialog itself has given the focus to its first button.
   const isRead = look !== undefined;
+  const lookId = look?.id ?? "";
+  const loadPicture = useCallback<LoadPicture>((ask) => bridge.invoke("lookPicture", lookId, ask), [lookId]);
   useEffect(() => {
     const isOnButton = isStepped && document.activeElement?.closest(".viewer__buttons");
     if (isRead && !isOnButton) list.current?.focus();
@@ -86,14 +89,16 @@ function Messages({ one, project, isStepped, onLeave }: MessagesProps) {
       <div className="viewer__feed" data-section="chat">
         {search && <ChatSearch list={list} asked={search} isOurs={isHere} marks="looked" onClose={endSearch} />}
         <LinkedFiles value={base}>
-          <Feed
-            list={list}
-            items={look.items}
-            folder={project?.path ?? one.folder}
-            loadEarlier={look.hasEarlier ? loadEarlier : undefined}
-            empty={t().past.nothing}
-            dated
-          />
+          <PictureSource value={loadPicture}>
+            <Feed
+              list={list}
+              items={look.items}
+              folder={project?.path ?? one.folder}
+              loadEarlier={look.hasEarlier ? loadEarlier : undefined}
+              empty={t().past.nothing}
+              dated
+            />
+          </PictureSource>
         </LinkedFiles>
       </div>
     </>

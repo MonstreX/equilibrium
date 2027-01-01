@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { t } from "@shared/texts";
 import type { ChatInfo, ChatItem, ChatReport, ModelUse, PermissionAnswer, SideAnswer } from "@shared/types";
-import { SERVER_NAME } from "../../browser/tools";
 import type { AgentEvents, AgentStart, ChatAgent, ChatMessage, ChatOptions } from "../../chat/agent";
 import { NotInstalled } from "../../env/find";
 import type { Params } from "../rpc";
@@ -188,7 +187,7 @@ export class AcpAgent implements ChatAgent {
 
   private async open(): Promise<void> {
     const { program } = this;
-    const { env, path, vars, started, sessionId, resume, browser, options } = this.start;
+    const { env, path, vars, started, sessionId, resume, servers = [], options } = this.start;
     const server = await AcpServer.start(
       { program, env, cwd: path, vars },
       {
@@ -203,10 +202,9 @@ export class AcpAgent implements ChatAgent {
         if (this.closing) begun.close();
       },
     );
-    const tools = browser?.program;
-    const mcpServers = tools
-      ? [{ name: SERVER_NAME, ...tools, env: Object.entries(tools.env).map(([name, value]) => ({ name, value })) }]
-      : [];
+    const mcpServers = servers.flatMap(({ name, program: tools }) =>
+      tools ? [{ name, ...tools, env: Object.entries(tools.env).map(([name, value]) => ({ name, value })) }] : [],
+    );
     const place = { cwd: path, mcpServers };
     const way = resume ? this.wayBack(server) : undefined;
     const session = await (way

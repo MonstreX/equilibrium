@@ -5,7 +5,9 @@ import { currentLanguage, t } from "@shared/texts";
 import { app, dialog, Menu, net, session } from "electron";
 import { App } from "./app";
 import { desktop } from "./desktop";
+import { registerFrames, serveFrames } from "./frames";
 import { resourceOf } from "./resources";
+import { devServer } from "./window";
 
 const shortHash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 
@@ -16,6 +18,7 @@ const dataDir = process.env.ADE_DATA_DIR ?? join(app.getPath("appData"), folder)
 // Also separates the single-instance lock of tests from the user's running app.
 app.setPath("userData", dataDir);
 desktop.introduce(APP_NAME, app.isPackaged);
+registerFrames();
 
 if (app.requestSingleInstanceLock()) {
   const ade = new App(
@@ -39,6 +42,7 @@ if (app.requestSingleInstanceLock()) {
     .then(([core]) => {
       Menu.setApplicationMenu(null);
       session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+      serveFrames(session.defaultSession, devServer());
       ade.stopOnQuit();
       ade.open(core);
     })

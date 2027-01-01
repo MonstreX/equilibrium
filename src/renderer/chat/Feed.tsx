@@ -1,5 +1,6 @@
 import { accountOfTab } from "@shared/accounts";
 import { aboutAgent, agentsOn } from "@shared/agents";
+import { dataUrlOf } from "@shared/pictures";
 import { isTaskStep } from "@shared/tasks";
 import { t } from "@shared/texts";
 import type { ChatItem, ChatTab, Project } from "@shared/types";
@@ -18,6 +19,7 @@ import { Earlier, type LoadEarlier } from "./Earlier";
 import { useFold } from "./folding";
 import { groupRuns, isRun, type Shown } from "./groups";
 import { CopyButton, Markdown } from "./Markdown";
+import { Picture, PictureOwner } from "./PictureViews";
 import { withKeys } from "./pictures";
 import { copySelected } from "./selection";
 import { ToolCard } from "./ToolCard";
@@ -122,6 +124,10 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
       tabIndex={live ? undefined : 0}
       aria-label={t().chat.conversation}
       onMouseDown={copySelected}
+      // A picture that has come makes the conversation longer; who reads its end stays there.
+      onLoadCapture={({ currentTarget }) => {
+        if (atEnd.current && followAnswer) currentTarget.scrollTo({ top: currentTarget.scrollHeight });
+      }}
       onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
         atEnd.current = scrollHeight - scrollTop - clientHeight < NEAR_END;
       }}
@@ -152,7 +158,9 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
     case "text":
       return (
         <article className="answer">
-          <Markdown text={item.text} growing={item.streaming} />
+          <PictureOwner value={item.id}>
+            <Markdown text={item.text} growing={item.streaming} />
+          </PictureOwner>
           {!item.streaming && <Beside item={item} />}
         </article>
       );
@@ -226,12 +234,7 @@ function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>
     <article className={`question${item.queued ? " question--queued" : ""}`} aria-label={t().chat.yourMessage}>
       {busy && <Working busy={busy} />}
       {withKeys(item.images ?? []).map(({ key, image }) => (
-        <img
-          key={key}
-          className="pictures__image"
-          src={`data:${image.mediaType};base64,${image.base64}`}
-          alt={t().chat.attachment}
-        />
+        <Picture key={key} src={dataUrlOf(image)} name={t().chat.attachment} look="attached" />
       ))}
       <p className="question__text">{item.text}</p>
       {item.queued && <span className="question__queued">{t().chat.queued}</span>}

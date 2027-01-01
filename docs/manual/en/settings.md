@@ -18,6 +18,7 @@
 | **Terminal** | **Input field at the bottom of the terminal** | Off: you type into the shell itself |
 | **Agents and accounts** | **New chats** | The permissions, model and effort they begin with, for each agent |
 | | **Agents keep a list of their tasks in chats** | The panel with tasks |
+| | **Agents show pictures and pages in chats** | Off: they have no tools for it, see [Chats](chats.md#pictures-and-small-pages) |
 | **Browser** | **Agents can use the built-in browser** | Off: they have none |
 | **Servers** | **Agents on servers when the app is closed** | Go on or end, see [Projects on a server](servers.md#when-you-close-the-app) |
 | **Files and git** | **Changes** | One or two columns |

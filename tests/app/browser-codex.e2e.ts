@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { afterAll, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import type { Tab } from "../../src/shared/types";
 import { serve } from "./browsing";
 import { installCodex } from "./codex-guard";
 import { codexConfig, startModel } from "./codex-model.mjs";
-import { startStage, until } from "./harness";
+import { PNG, startStage, until } from "./harness";
 
 /** The real Codex with a profile of the test and a stand-in for the model. */
 const stage = await startStage("browser-codex", (home) => {
@@ -55,6 +55,32 @@ it("keeps it in a conversation that goes on after a failure", async () => {
   await stage.call("chatSend", chat.id, { text: 'browse evaluate {"code":"40 + 2"}', images: [] });
   const items = async () => JSON.stringify((await stage.call("chatOpen", chat.id)).items);
   await until("the answer of the page", async () => /"result":"42/.test(await items()), 25_000);
+});
+
+it("shows pictures and pages in its chat, and they are there again after a restart", async () => {
+  const chat = (await stage.call("getState")).tabs.find(({ kind }) => kind === "chat");
+  assert(chat);
+  const show = async (text: string) => {
+    await until("the agent rests", async () => (await stage.tabState(chat)) === "idle", 25_000);
+    await stage.call("chatSend", chat.id, { text: `show ${text}`, images: [] });
+  };
+  const feed = () => stage.page.getByRole("log");
+  const picture = () => feed().getByRole("img", { name: "By Codex" });
+  const words = () => feed().locator(".shown iframe").contentFrame().getByText("made by a script");
+  const file = join(stage.folder, "codex.png");
+  writeFileSync(file, Buffer.from(PNG, "base64"));
+  await show('picture {"path":"codex.png","caption":"By Codex"}');
+  await picture().waitFor({ timeout: 25_000 });
+  await show(
+    `page ${JSON.stringify({ html: "<p></p><script>document.querySelector('p').textContent = 'made by a ' + 'script'</script>", title: "Words" })}`,
+  );
+  await words().waitFor({ timeout: 25_000 });
+  await until("the end", async () => (await stage.tabState(chat)) === "idle", 25_000);
+  rmSync(file);
+  await stage.kill();
+  await stage.start();
+  await picture().waitFor({ timeout: 25_000 });
+  await words().waitFor({ timeout: 25_000 });
 });
 
 /** Codex takes Enter soon after fast typing for a part of a paste, so it is repeated. */

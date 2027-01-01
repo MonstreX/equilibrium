@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { fileLink, folderOf } from "../../src/renderer/chat/links";
 import { withKeys } from "../../src/renderer/chat/pictures";
 import {
   complete,
@@ -13,6 +12,7 @@ import {
 } from "../../src/renderer/chat/suggest";
 import { describeTool, diffLines, groupTools, otherInput, shortPath, toolDiffs } from "../../src/renderer/chat/tools";
 import { resetTime } from "../../src/renderer/limits";
+import { fileLink, folderOf } from "../../src/shared/file-links";
 
 describe("what is typed before the caret", () => {
   it("is a command only at the very start", () => {

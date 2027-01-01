@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Events } from "@shared/api";
 import { t } from "@shared/texts";
-import { type BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron";
+import { type BrowserWindow, clipboard, dialog, ipcMain, net, shell } from "electron";
 import {
   dispatch,
   type MachineMethod,
@@ -12,6 +12,7 @@ import {
   type WindowHandlers,
 } from "./dispatch";
 import { webUrl } from "./links";
+import { loadPicture } from "./web-picture";
 
 export const CALL_CHANNEL = "ade:call";
 export const EVENT_CHANNEL = "ade:event";
@@ -70,6 +71,7 @@ export function windowHandlers(
     },
     clipboardWrite: (text) => clipboard.writeText(text),
     clipboardRead: () => clipboard.readText(),
+    webPicture: (url) => loadPicture(webUrl(url), (address, options) => net.fetch(address, options)),
     readyToClose,
   };
 }

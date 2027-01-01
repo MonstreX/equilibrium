@@ -6,6 +6,7 @@ import type { AppState } from "@shared/types";
 import { app, BrowserWindow, dialog, nativeTheme } from "electron";
 import { desktop, type EndEvents } from "./desktop";
 import { showWhenReady } from "./first-show";
+import { FRAME_PREFERENCES, guardFrames } from "./frames";
 import { resourceOf } from "./resources";
 import { titleBarOf } from "./title-bar";
 
@@ -84,6 +85,9 @@ function recover({ webContents }: BrowserWindow, events: WindowEvents): void {
   });
 }
 
+/** Where the page comes from while it is being developed. */
+export const devServer = () => (app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL);
+
 export function openWindow(state: AppState, events: WindowEvents): BrowserWindow {
   const { width, height, maximized } = state.window;
   const window = new BrowserWindow({
@@ -105,6 +109,7 @@ export function openWindow(state: AppState, events: WindowEvents): BrowserWindow
       nodeIntegration: false,
       // The page tells how much of the output it has shown; a slowed down one would hold up the programs.
       backgroundThrottling: false,
+      ...FRAME_PREFERENCES,
     },
   });
   showWhenReady(window, () => (maximized ? window.maximize() : window.show()), desktop.tellsFirstPicture);
@@ -115,9 +120,10 @@ export function openWindow(state: AppState, events: WindowEvents): BrowserWindow
   // The interface is one page: nothing in it may lead the window elsewhere.
   window.webContents.on("will-navigate", (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  guardFrames(window.webContents);
 
-  const devServer = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
-  if (devServer) void window.loadURL(devServer);
+  const server = devServer();
+  if (server) void window.loadURL(server);
   else void window.loadFile(join(import.meta.dirname, "../renderer/index.html"));
   return window;
 }

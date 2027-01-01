@@ -172,7 +172,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
       without questions" only after a confirmation). Open chats keep theirs. Models are known after the first chat with the agent.
     - An account: state, limits, e-mail and plan, its name, the letters and the colour of its sign, "Log in", "Take off the list".
     - "Add…": an account with its login, a search for existing profiles, other agents by a name and a command.
-    - Below: continuing sessions in terminals after a restart, the list of tasks, where limits and context are shown (list of projects, tabs, chat).
+    - Below: continuing sessions in terminals after a restart, the list of tasks, pictures and pages in chats (C28), where limits and context are shown (list of projects, tabs, chat).
   - Browser: access of the agents, the built-in browser for links to `localhost`.
   - Files: the set of icons, diffs in one or two columns, wrapping of long lines, the view of Markdown files, the program for "Open in
     the editor".
@@ -356,6 +356,17 @@ process that was killed.
   time, last action, tokens if known, and "Stop". If the answer is ready and something still runs, the tab has a dot and the title bar a
   ring with the number of such agents; closing the tab asks first.
 
+- **C27. Pictures** (ADR-0019). Those an action has given back, such as screenshots, stand small below it, also while it is folded. A click shows one large.
+  - A picture that the answer names by a file is shown in its place. The app keeps a copy, so it stays as it was when the file changes or goes. The copy goes with the conversation; all
+    copies together have at most 500 MB.
+  - One with an address of the web is loaded only by a click, as its server learns of that. Before, the site and the words of the picture are shown.
+  - The same is seen in a conversation that is only looked at (C10b) and in projects on a server.
+- **C28. What agents show by themselves.** In chats agents have two tools: one shows a picture from a file, the other one a small page with scripts, such as a chart, a diagram or a table to sort. Both are there
+  again after a restart.
+  - A page has the colours and the font of the chat. It runs in a closed frame: no network, no files, no way to the app or to other pages. It runs only while it is in sight, cannot hold up the window and does not take the
+    keys from the message field; one that keeps trying is stopped and has a button to start again.
+  - A setting takes the tools away.
+
 ### Chat and terminal
 
 - **C12.** "Continue in the terminal" ends the process of the chat and opens the same conversation in a terminal tab.
@@ -516,11 +527,11 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 
 The app keeps only what is its own in `%APPDATA%\Equilibrium` (`~/.config/Equilibrium`): projects, tabs, arrangement, the list of profiles, permissions
 of sites, the last limits, unsaved edits. The conversations are files of the agents. Beside them there are only the remembered list (C10h) and the
-index for the search (C10i): both can be built anew at any time.
+index for the search (C10i), which both can be built anew at any time, and the copies of shown pictures (C27).
 
 - The window has no access to Node; all calls go through a checked IPC.
 - Pages of the built-in browser are isolated and cannot reach the IPC.
-- Answers of agents, output of terminals and pages are not trusted: HTML in them is not run.
+- Answers of agents, output of terminals and pages are not trusted: HTML in them is not run. Only a page an agent shows on purpose runs, in the closed frame of C28.
 - The MCP server of the browser accepts only agents the app has started, and is bound to their project.
 
 ## 13. It is good when

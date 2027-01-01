@@ -11,6 +11,7 @@ import { Composer } from "./Composer";
 import { Feed } from "./Feed";
 import { LinkedFiles } from "./links";
 import { FailedWays, Needs, neededIn } from "./Needs";
+import { type LoadPicture, PictureSource } from "./PictureViews";
 import { Quote } from "./Quote";
 import { loadChat, showConversations, showEarlier, useChats } from "./store";
 import { TaskPanel } from "./TaskPanel";
@@ -40,6 +41,7 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
     const older = await bridge.invoke("chatEarlier", tab.id);
     return () => showEarlier(tab.id, older);
   }, [tab.id]);
+  const loadPicture = useCallback<LoadPicture>((ask) => bridge.invoke("chatPicture", tab.id, ask), [tab.id]);
   const list = useRef<HTMLDivElement>(null);
   const [search, closeSearch] = useSearchKey();
   // After a cut everything is read anew: the core on the server goes on without the window.
@@ -79,20 +81,22 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
     <div className="chat">
       {search && <ChatSearch list={list} asked={search} onClose={endSearch} />}
       <LinkedFiles value={base}>
-        <Feed
-          {...{ list, items, works, live }}
-          busy={busy}
-          folder={project.path}
-          loadEarlier={info.hasEarlier ? loadEarlier : undefined}
-          empty={
-            <>
-              <p>{t().chat.empty(project.path)}</p>
-              <button type="button" className="button" onClick={() => showConversations(tab)}>
-                {t().chat.continuePast}
-              </button>
-            </>
-          }
-        />
+        <PictureSource value={loadPicture}>
+          <Feed
+            {...{ list, items, works, live }}
+            busy={busy}
+            folder={project.path}
+            loadEarlier={info.hasEarlier ? loadEarlier : undefined}
+            empty={
+              <>
+                <p>{t().chat.empty(project.path)}</p>
+                <button type="button" className="button" onClick={() => showConversations(tab)}>
+                  {t().chat.continuePast}
+                </button>
+              </>
+            }
+          />
+        </PictureSource>
       </LinkedFiles>
       {/* With a message the sign stands beside that. */}
       {info.status === "starting" && !busy && !isAway && <AgentStarts />}

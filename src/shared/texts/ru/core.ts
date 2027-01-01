@@ -193,6 +193,7 @@ export const core: typeof en = {
     onlyStart: "… показано начало",
     stopped: "Остановлено.",
     interrupted: "Ответ прерван.",
+    compact: "Сжать разговор, чтобы освободить место в контексте",
     compacted: "Разговор сжат, чтобы освободить место в контексте.",
     commentLost: (reason) => `Комментарий не передан агенту: ${reason}`,
     unknownAsk: (method) => `Codex спросил то, чего приложение не знает (${method}). Запрос отклонён.`,

@@ -1,6 +1,10 @@
+import { SHOW_SERVER } from "@shared/pictures";
 import { SERVER_NAME } from "../../browser/tools";
 import type { Params } from "../rpc";
 import type { CodexTurn } from "./reader";
+
+/** They come from the options of the program. */
+const OWN_SERVERS = [SERVER_NAME, SHOW_SERVER];
 
 export type Request = <T>(method: string, params: Params) => Promise<T>;
 
@@ -59,7 +63,7 @@ export const rightsOf = ({ approvalPolicy, sandbox, activePermissionProfile: nam
 });
 
 /**
- * Settings for a second conversation beside the first one: the MCP servers would run twice. The one of the app comes
+ * Settings for a second conversation beside the first one: the MCP servers would run twice. Those of the app come
  * from the options of the program, and there a new entry takes the place of the whole old one: without a command Codex
  * would refuse to work.
  */
@@ -67,7 +71,7 @@ export async function withoutServers(request: Request, cwd: string): Promise<{ m
   const { config } = await request<{ config: { mcp_servers?: Params } }>("config/read", { cwd });
   const off = Object.keys(config.mcp_servers ?? {}).map((name) => [
     name,
-    { ...(name === SERVER_NAME ? { command: "none" } : {}), enabled: false },
+    { ...(OWN_SERVERS.includes(name) ? { command: "none" } : {}), enabled: false },
   ]);
   return { mcp_servers: Object.fromEntries(off) };
 }

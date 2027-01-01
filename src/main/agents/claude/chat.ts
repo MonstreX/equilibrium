@@ -22,15 +22,14 @@ import type {
   SideAnswer,
   SideQuestion,
 } from "@shared/types";
-import { SERVER_NAME } from "../../browser/tools";
 import type {
   AgentEvents,
   AgentStart,
-  BrowserAccess,
   ChatAgent,
   ChatMessage,
   ChatOptions,
   ChatProvider,
+  ToolServer,
 } from "../../chat/agent";
 import { askParts, tellLimits } from "../../chat/report";
 import type { AgentProcess } from "../../env/run";
@@ -41,7 +40,7 @@ import { ClaudeModels } from "./models";
 import { type QueueKeeper, type SettingsReader, type SideAsker, spawnClaude } from "./process";
 import { claudeCommand } from "./program";
 import { ClaudeReader, QUESTION_TOOL, questionItem } from "./reader";
-import { claudeReport } from "./report";
+import { claudeReport, contextPercent } from "./report";
 import { claudeSessions } from "./sessions";
 
 type AskItem = Extract<ChatItem, { type: "permission" | "question" }>;
@@ -183,13 +182,11 @@ function answerPermission(
   return { item: { ...item, answer: "denied" }, result: { behavior: "deny", message } };
 }
 
-/** The app itself asks about the sites, so the tools need no other permission. */
-function browserOptions(browser: BrowserAccess | undefined): Pick<Options, "mcpServers" | "allowedTools"> {
-  if (!browser) return {};
-  return {
-    mcpServers: { [SERVER_NAME]: { type: "sdk", name: SERVER_NAME, instance: browser.server() } },
-    allowedTools: [`mcp__${SERVER_NAME}`],
-  };
+/** The app itself asks about sites, and what is shown in the chat is closed off: the tools need no other permission. */
+function serverOptions(servers: ToolServer[] = []): Pick<Options, "mcpServers" | "allowedTools"> {
+  if (servers.length === 0) return {};
+  const own = servers.map((one) => [one.name, { type: "sdk" as const, name: one.name, instance: one.server() }]);
+  return { mcpServers: Object.fromEntries(own), allowedTools: servers.map(({ name }) => `mcp__${name}`) };
 }
 
 class ClaudeAgent implements ChatAgent {
@@ -314,7 +311,7 @@ class ClaudeAgent implements ChatAgent {
   }
 
   private options(start: AgentStart): Options {
-    const { env, path, profile, sessionId, resume, copy, options, started, browser } = start;
+    const { env, path, profile, sessionId, resume, copy, options, started, servers } = start;
     const vars = start.tasks ? { ...start.vars, [TASK_TOOLS]: "1" } : start.vars;
     return {
       cwd: path,
@@ -332,7 +329,7 @@ class ClaudeAgent implements ChatAgent {
       extraArgs: { "replay-user-messages": null },
       allowDangerouslySkipPermissions: true,
       canUseTool: this.ask,
-      ...browserOptions(browser),
+      ...serverOptions(servers),
       ...(resume ? { resume: sessionId } : { sessionId }),
       ...(copy ? { forkSession: true, persistSession: false } : {}),
       ...(options.model ? { model: options.model } : {}),
@@ -455,7 +452,7 @@ class ClaudeAgent implements ChatAgent {
   /** A failure only leaves the last number in place. */
   private readContext(): void {
     this.query.getContextUsage({ detail: "summary" }).then(
-      ({ percentage }) => this.events.info({ contextPercent: Math.min(100, percentage) }),
+      (usage) => this.events.info({ contextPercent: contextPercent(usage) }),
       () => undefined,
     );
   }

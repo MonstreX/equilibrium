@@ -1,3 +1,4 @@
+import { shownBy, showTool } from "@shared/pictures";
 import { type Texts, t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
 import type { SideLine } from "../code/sides";
@@ -110,6 +111,7 @@ const TOOLS = new Map<string, Known>(
     WebFetch: { kind: "page", detail: (input) => text(input.url) },
     Skill: { kind: "skill", detail: (input) => text(input.skill) },
     ExitPlanMode: { kind: "plan", detail: () => "" },
+    CodexPicture: { kind: "picture", detail: (input) => text(input.description) },
   } satisfies Record<string, Known>),
 );
 
@@ -118,6 +120,9 @@ export const toolKind = (name: string): ToolKind | undefined => TOOLS.get(name)?
 export function describeTool(name: string, input: Input, project: string): ToolLine {
   const known = TOOLS.get(name);
   if (known) return { title: t().tools.titles[known.kind], detail: known.detail(input, project) };
+  const shows = showTool({ name });
+  if (shows)
+    return { title: t().tools.shows[shows], detail: text(input.caption) || text(input.title) || text(input.path) };
   const server = name.match(/^mcp__(.+?)__(.+)$/);
   const first = Object.values(input).find((value) => typeof value === "string");
   const actions: Record<string, string> = t().tools.browser;
@@ -161,6 +166,7 @@ const SHOWN: Record<string, string[]> = {
   CodexCommand: ["command"],
   CodexEdit: ["changes"],
   AcpEdit: ["edits"],
+  CodexPicture: ["description"],
 };
 
 /** Fields that say nothing new while they are off. Of any other tool `false` may be what matters most. */
@@ -216,13 +222,16 @@ export function toolDiffs(name: string, input: Input): FileDiff[] {
   });
 }
 
-/** Actions of a subtask go into its card. One whose subtask is not shown stands for itself. */
+/**
+ * Actions of a subtask go into its card. One whose subtask is not shown stands for itself, and so does what is meant for the
+ * eyes of the user.
+ */
 export function groupTools(items: ChatItem[]): { top: ChatItem[]; nested: Map<string, ToolItem[]> } {
   const ids = new Set(items.map(({ id }) => id));
   const top: ChatItem[] = [];
   const nested = new Map<string, ToolItem[]>();
   for (const item of items) {
-    if (item.type !== "tool" || !item.parentId || !ids.has(item.parentId)) top.push(item);
+    if (item.type !== "tool" || !item.parentId || !ids.has(item.parentId) || shownBy(item)) top.push(item);
     else nested.set(item.parentId, [...(nested.get(item.parentId) ?? []), item]);
   }
   return { top, nested };

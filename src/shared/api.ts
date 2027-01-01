@@ -1,6 +1,7 @@
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { MachineQuestion, MachineState } from "./machines";
 import type { NewProject } from "./new-project";
+import type { PictureAsk } from "./pictures";
 import type {
   FoundSessions,
   KeptSessions,
@@ -241,6 +242,8 @@ export interface Api {
   chatOpen(tabId: string): { info: ChatInfo; items: ChatItem[] };
   /** Older messages than those that are shown; empty if there are none. */
   chatEarlier(tabId: string): { items: ChatItem[]; hasEarlier: boolean };
+  /** A picture as a data URL, or `null` if it is not there any more. */
+  chatPicture(tabId: string, picture: PictureAsk): string | null;
   chatSend(tabId: string, message: { text: string; images: ChatImage[] }): void;
   /** Keeps the text that is not sent yet. */
   chatDraft(tabId: string, text: string): void;
@@ -306,6 +309,7 @@ export interface Api {
   lookInto(lookId: string, session: SessionRef & { folder: string }): Look;
   /** What is before the messages that are shown. */
   lookEarlier(lookId: string): Look;
+  lookPicture(lookId: string, picture: PictureAsk): string | null;
   lookAway(lookId: string): void;
   /** Writes a conversation into a file of a project and opens a new chat there that is to read it. */
   handOver(past: PastConversation, to: HandOverTo, how: HandOverHow): Tab;
@@ -393,6 +397,8 @@ export interface Api {
   clipboardImage(): ChatImage | null;
   clipboardWrite(text: string): void;
   clipboardRead(): string;
+  /** Loads a picture of the web, as a data URL. Only after a click: its server learns that the chat is read. */
+  webPicture(url: string): string;
   /** The sign on the icon in the taskbar: a small PNG as a data URL, and what it says. */
   setBadge(badge: { picture: string; words: string } | null): void;
   /** The answer to `closing`: everything the user has typed has been given to the app. */
@@ -437,6 +443,8 @@ export interface Events {
   browserAgents: BrowserAgentsState;
   /** The key for the settings was pressed in a page of the browser, where the window does not hear it. */
   settingsKey: null;
+  /** The user has clicked into a page of an agent in a chat, where the window does not hear it. */
+  pageClicked: null;
   /** What is known about newer versions of the app. */
   update: UpdateState;
   gitChanged: { projectId: string };

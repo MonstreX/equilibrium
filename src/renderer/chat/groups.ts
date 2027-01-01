@@ -1,3 +1,4 @@
+import { shownBy } from "@shared/pictures";
 import { t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
 import { type ToolItem, toolKind } from "./tools";
@@ -19,9 +20,9 @@ export type Shown = ChatItem | Run;
 
 export const isRun = (shown: Shown): shown is Run => "tools" in shown;
 
-/** The user has to see a plan, and what waits for an answer or was refused. */
+/** The user has to see a plan, what an agent shows them, and what waits for an answer or was refused. */
 function isQuiet(item: ChatItem): boolean {
-  if (item.type === "tool") return item.name !== "ExitPlanMode";
+  if (item.type === "tool") return item.name !== "ExitPlanMode" && !shownBy(item);
   if (item.type === "permission") return item.answer === "allowed" || item.answer === "always";
   return item.type === "thinking";
 }

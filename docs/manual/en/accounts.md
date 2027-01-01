@@ -47,12 +47,12 @@ merged and where the former folder is kept as a whole. Nothing is deleted.
 | Magenta | The context: how much of its memory for this conversation the agent has filled |
 
 - From 80 % the number changes its colour, from 95 % once more.
-- Pale bars are older than a quarter of an hour. **Refresh limits** in the choice below the input field asks again.
+- Pale bars are older than a quarter of an hour. An open chat asks for new numbers about every five minutes, **Refresh limits** in the choice below the input field at once.
 - The hint of the bars says when each limit is reset and under which account you work.
 
 Limits are known for Claude Code and Codex. Where the bars are shown is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
 
-The context is not a limit you pay for. When it is full, the agent shortens the conversation and forgets details. For new work a new session is better than a full one.
+The context is not a limit, but it uses them up: with every step the agent reads all of it again. So the fuller it is, the quicker the limits go. The agent shortens a long conversation by itself and forgets details then; Claude Code can do so long before the bar is full. You can do it earlier with `/compact`, and for new work a new session is better than a full one.
 
 ## When a limit is used up
 

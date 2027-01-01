@@ -81,11 +81,25 @@ at most. You go on seeing everything. If the first agent comes back later, it re
 > The next agent gets a short record, not the whole memory. For a big piece of work a [handover by a file](conversations.md#handing-work-over) is often better: you can read it and
 > correct it before the agent begins.
 
+## Pictures and small pages
+
+Screenshots and other pictures an agent looks at stand small below its action. A click shows one large. A picture the agent has made, for example a chart in a file, stands in the answer itself. The app keeps
+a copy of it, so it is still there when the file has changed or is gone.
+
+A picture from the web is not loaded by itself, because its server would learn that you read the chat. You see the name of the site and load the picture with a click.
+
+An agent can also show a small page with scripts in the chat: a chart, a diagram, a sketch of an interface, a table to sort. Just ask: "Show me in the chat how the size of the build has changed." The page runs in a closed
+frame. It has no network, sees no files and does not reach the app. Out of sight it is stopped, and it begins anew when you come back to it. What you type goes into the page only after
+a click into it. A page that keeps taking the keys is stopped; **Start again** gives it another chance.
+
+If you do not want that, switch off **Agents show pictures and pages in chats** in **Settings** → **Agents and accounts**. In a terminal there is none of this.
+
 ## The panels above the input field
 
 - **Tasks**: the list the agent keeps for itself. It folds into the line with the present task.
 - **In the background**: subagents and commands that go on after the answer. Each can be stopped. Closing the tab asks first, because it ends them.
 - `/status`: version, session, account, model and servers. `/usage`: limits, context and tokens. `Esc` closes them.
+- `/compact`: the agent shortens the conversation to a summary. That frees the context, and the next steps use up less of the limits. Written during the work, it waits for its end.
 
 ## Finding something
 

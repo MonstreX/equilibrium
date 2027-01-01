@@ -20,6 +20,9 @@ type Checked = Exclude<ThereMethod, "addProject" | "createProject">;
 /** Nobody waits for a value, so whatever comes is left out. */
 const nothing = z.unknown().transform((): void => undefined);
 const texts = z.array(z.string());
+// Never an address: the page would ask it for the picture.
+const dataUrl = z.string().startsWith("data:image/");
+const picture = dataUrl.nullable();
 
 const entry = z.object({
   name: z.string(),
@@ -31,8 +34,7 @@ const entry = z.object({
 const content = z.object({
   kind: z.enum(["text", "image", "binary", "too-large"]),
   text: z.string().optional(),
-  // Never an address: the page would ask it for the picture.
-  dataUrl: z.string().startsWith("data:image/").optional(),
+  dataUrl: dataUrl.optional(),
   size: z.number(),
   version: z.string().optional(),
   editable: z.boolean().optional(),
@@ -101,6 +103,7 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   openChat: tab,
   chatOpen: agentAnswers.chat,
   chatEarlier: agentAnswers.earlier,
+  chatPicture: picture,
   chatSend: nothing,
   chatDraft: nothing,
   chatShelf: nothing,
@@ -130,6 +133,7 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   deleteSession: pastAnswers.left,
   lookInto: pastAnswers.look,
   lookEarlier: pastAnswers.look,
+  lookPicture: picture,
   lookAway: nothing,
   handOver: tab,
   stopHandOver: nothing,

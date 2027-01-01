@@ -29,9 +29,14 @@ function blocksOf(content: unknown): Block[] {
   return Array.isArray(content) ? (content as Block[]) : [];
 }
 
-/** What a tool has answered, as text. */
+const PICTURES: string[] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+const isPicture = ({ type, source }: Block) =>
+  type === "image" && source?.type === "base64" && !!source.data && PICTURES.includes(source.media_type ?? "");
+
+/** What a tool has answered, as text. The pictures stand beside it, and a word for those that cannot be shown. */
 function textOf(content: unknown): string {
-  const parts = blocksOf(content).map((block) => block.text ?? (block.type === "image" ? t().conversation.image : ""));
+  const word = (block: Block) => (block.type === "image" && !isPicture(block) ? t().conversation.image : "");
+  const parts = blocksOf(content).map((block) => block.text ?? word(block));
   const text = parts.filter(Boolean).join("\n");
   return text.length > MAX_RESULT ? `${text.slice(0, MAX_RESULT)}\n${t().conversation.onlyStart}` : text;
 }
@@ -56,11 +61,9 @@ function readAnswers(questions: ChatQuestion[], text: string): Record<string, st
 }
 
 function imagesOf(blocks: Block[]): ChatImage[] {
-  return blocks.flatMap(({ type, source }) =>
-    type === "image" && source?.type === "base64" && source.data
-      ? [{ mediaType: source.media_type as ChatImage["mediaType"], base64: source.data }]
-      : [],
-  );
+  return blocks
+    .filter(isPicture)
+    .map(({ source }) => ({ mediaType: source?.media_type as ChatImage["mediaType"], base64: source?.data ?? "" }));
 }
 
 /** Text typed by the user, or a note for the lines Claude Code itself adds to a conversation. */
@@ -234,9 +237,10 @@ export class ClaudeReader {
     const tool = this.tools.get(block.tool_use_id ?? "");
     if (!tool) return [];
     const result = textOf(block.content);
+    const images = imagesOf(blocksOf(block.content));
     const item: ToolItem | QuestionItem =
       tool.type === "tool"
-        ? { ...tool, status: block.is_error ? "error" : "done", result }
+        ? { ...tool, status: block.is_error ? "error" : "done", result, ...(images.length > 0 ? { images } : {}) }
         : { ...tool, answers: tool.answers ?? readAnswers(tool.questions, result) };
     this.tools.set(item.id, item);
     return [item];

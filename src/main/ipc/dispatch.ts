@@ -16,6 +16,7 @@ export type WindowMethod =
   | "clipboardImage"
   | "clipboardWrite"
   | "clipboardRead"
+  | "webPicture"
   | "setBadge"
   | "readyToClose"
   | MachineMethod

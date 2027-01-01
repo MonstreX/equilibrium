@@ -11,7 +11,7 @@ const SCRIPT = resolve(import.meta.dirname, "../../resources/browser/bridge.cjs"
 const here = place();
 let bridge: Bridge;
 const programs: ChildProcess[] = [];
-const serverFor = vi.fn((agentId: string) => {
+const serverFor = vi.fn((agentId: string, _server: string) => {
   const server = new McpServer({ name: "test", version: "1" });
   server.registerTool("who", { description: "" }, () => ({ content: [{ type: "text", text: `agent ${agentId}` }] }));
   return server;
@@ -81,6 +81,21 @@ it("lets nobody in without the key, and nobody after the tab is closed", async (
   late.send(HELLO);
   await late.ended;
   expect(serverFor).toHaveBeenCalledTimes(1);
+});
+
+it("lends the same way to other tools, each with a key of its own", async () => {
+  bridge.prepare("agent", "win");
+  const { chat, program } = bridge.lend("agent", "win", "ade-chat");
+  expect(chat).toContain("mcp_servers.ade-chat={");
+  expect(program.args[1]).toBe(file("ade-chat-key"));
+  expect(readFileSync(file("ade-chat-key"), "utf8")).not.toBe(readFileSync(file("browser-key"), "utf8"));
+  const [pipe, key] = readFileSync(file("ade-chat-key"), "utf8").split("\n");
+  const socket = connect(pipe, () => socket.write(`${key}\n${JSON.stringify({ jsonrpc: "2.0", ...HELLO })}\n`));
+  await new Promise((done) => socket.once("data", done));
+  expect(serverFor).toHaveBeenCalledWith("agent", "ade-chat");
+  socket.destroy();
+  // The shells of a terminal hear only of the browser.
+  expect(readFileSync(file("browser.json"), "utf8")).not.toContain("ade-chat");
 });
 
 it("keeps the key of a tab, so that a running agent can come back", () => {

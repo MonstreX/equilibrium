@@ -12,6 +12,7 @@ const MAX_RESULT = 100_000;
 export const COMMAND = "CodexCommand";
 export const EDIT = "CodexEdit";
 export const PLAN = "CodexPlan";
+const PICTURE = "CodexPicture";
 
 interface Input {
   type: string;
@@ -19,6 +20,13 @@ interface Input {
   url?: string;
   path?: string;
   name?: string;
+}
+
+interface Content {
+  type?: string;
+  text?: string;
+  data?: string;
+  mimeType?: string;
 }
 
 /** The fields this app uses of the many kinds of items of a Codex conversation. */
@@ -39,10 +47,12 @@ export interface CodexItem {
   server?: string;
   tool?: string;
   arguments?: unknown;
-  result?: { content?: { type?: string; text?: string }[] } | null;
+  /** What a tool of a server has given back, or the data of a picture Codex has made. */
+  result?: { content?: Content[] } | string | null;
   error?: { message?: string } | null;
   query?: string;
   path?: string;
+  revisedPrompt?: string | null;
   prompt?: string | null;
   /** The conversations of the subagents an action is about. */
   receiverThreadIds?: string[];
@@ -85,16 +95,28 @@ function statusOf(status: string | undefined): ToolItem["status"] {
   return status === undefined || status === "completed" ? "done" : "error";
 }
 
-function mcpResult({ result, error }: CodexItem): string | undefined {
-  if (error?.message) return error.message;
-  const parts = result?.content?.map(({ type, text }) => text ?? (type === "image" ? t().conversation.image : ""));
-  return parts?.filter(Boolean).join("\n") || undefined;
+const contentOf = ({ result }: CodexItem): Content[] =>
+  typeof result === "object" && Array.isArray(result?.content) ? result.content : [];
+
+const pictureOf = ({ type, data = "", mimeType = "" }: Content) =>
+  imageOf({ type: type ?? "", url: `data:${mimeType};base64,${data}` });
+
+function mcpResult(item: CodexItem): string | undefined {
+  if (item.error?.message) return item.error.message;
+  const word = (one: Content) => (one.type === "image" && !pictureOf(one) ? t().conversation.image : "");
+  const parts = contentOf(item).map((one) => one.text ?? word(one));
+  return parts.filter(Boolean).join("\n") || undefined;
 }
+
+const some = (images: (ChatImage | undefined)[]): Pick<ToolItem, "images"> => {
+  const found = images.filter((image) => image !== undefined);
+  return found.length > 0 ? { images: found } : {};
+};
 
 const asInput = (value: unknown): Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : { value };
 
-type Describe = (item: CodexItem) => Pick<ToolItem, "name" | "input"> & { result?: string };
+type Describe = (item: CodexItem) => Pick<ToolItem, "name" | "input" | "images"> & { result?: string };
 
 const TOOLS: Record<string, Describe> = {
   commandExecution: ({ command = "", cwd, aggregatedOutput }) => ({
@@ -107,9 +129,15 @@ const TOOLS: Record<string, Describe> = {
     name: `mcp__${item.server}__${item.tool}`,
     input: asInput(item.arguments ?? {}),
     result: mcpResult(item),
+    ...some(contentOf(item).map(pictureOf)),
   }),
   webSearch: ({ query = "" }) => ({ name: "WebSearch", input: { query } }),
   imageView: ({ path = "" }) => ({ name: "Read", input: { file_path: path } }),
+  imageGeneration: ({ revisedPrompt, result }) => ({
+    name: PICTURE,
+    input: { description: revisedPrompt ?? "" },
+    ...some([typeof result === "string" && result ? { mediaType: "image/png", base64: result } : undefined]),
+  }),
   collabAgentToolCall: ({ prompt, tool }) => ({ name: "Task", input: { description: prompt || tool || "" } }),
 };
 

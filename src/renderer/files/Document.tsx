@@ -1,7 +1,8 @@
+import { folderOf } from "@shared/file-links";
 import { t } from "@shared/texts";
 import type { FileTab } from "@shared/types";
 import { useMemo } from "react";
-import { folderOf, LinkedFiles } from "../chat/links";
+import { LinkedFiles } from "../chat/links";
 import { Markdown } from "../chat/Markdown";
 import { IconButton } from "../components/IconButton";
 import { useSettings } from "../state";

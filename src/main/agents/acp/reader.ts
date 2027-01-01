@@ -134,8 +134,14 @@ export function describeAcpTool(tool: AcpTool): Described {
 
 /** What the agent says about an action, or what has come of it. */
 export function resultOf({ content }: AcpTool): string | undefined {
-  const parts = content?.flatMap((part) => (part.type === "content" ? wordsOf(part.content) : [])) ?? [];
+  const said = (content ?? []).flatMap((part) => (part.type === "content" ? part.content : []));
+  // A picture that can be shown stands beside the words.
+  const parts = said.filter((block) => !imageOf(block)).map(wordsOf);
   return parts.filter(Boolean).join("\n") || undefined;
+}
+
+function imagesOf({ content }: AcpTool): ChatImage[] {
+  return (content ?? []).flatMap((part) => (part.type === "content" ? (imageOf(part.content) ?? []) : []));
 }
 
 const STATUS: Record<string, ToolItem["status"]> = { completed: "done", failed: "error" };
@@ -166,8 +172,9 @@ export class AcpReader {
   /** The action a permission is asked for, with all that is known of it. */
   known(tool: AcpTool): AcpTool {
     const before = this.tools.get(tool.toolCallId);
-    // Only what the agent names has changed.
-    const told = Object.fromEntries(Object.entries(tool).filter(([, value]) => value !== undefined && value !== null));
+    // Only what the agent names has changed. Some end an action with an empty title, though it had one.
+    const isTold = (value: unknown) => value !== undefined && value !== null && value !== "";
+    const told = Object.fromEntries(Object.entries(tool).filter(([, value]) => isTold(value)));
     return { ...before, ...told } as AcpTool;
   }
 
@@ -217,7 +224,8 @@ export class AcpReader {
       ...{ id: `${this.prefix}:${tool.toolCallId}`, type: "tool", status: STATUS[tool.status ?? ""] ?? "running" },
       ...describeAcpTool(tool),
     };
-    return result ? { ...item, result: short(result) } : item;
+    const images = imagesOf(tool);
+    return { ...item, ...(result ? { result: short(result) } : {}), ...(images.length > 0 ? { images } : {}) };
   }
 
   private nextId(): string {

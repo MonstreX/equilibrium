@@ -40,6 +40,9 @@ export type ChatItem =
       input: Record<string, unknown>;
       status: "running" | "done" | "error";
       result?: string;
+      /** What the action has given back beside words. They stay in the core: the window gets their number and asks for each. */
+      images?: ChatImage[];
+      pictures?: number;
       parentId?: string;
     })
   | (Item & {

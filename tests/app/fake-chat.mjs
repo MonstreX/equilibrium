@@ -92,16 +92,24 @@ async function act(name, input, content, is_error = false) {
 }
 
 // The servers inside the app are reached through the same stream.
-let connected;
-async function callServer(method, params) {
+const connected = new Map();
+async function callServer(method, params, server_name = "ade-browser") {
   const request_id = randomUUID();
   const message = { jsonrpc: "2.0", id: request_id, method, params };
-  const request = { subtype: "mcp_message", server_name: "ade-browser", message };
+  const request = { subtype: "mcp_message", server_name, message };
   print({ type: "control_request", request_id, request });
   const { mcp_response } = await new Promise((done) => waiting.set(request_id, done));
   return mcp_response.result ?? { content: [{ type: "text", text: mcp_response.error.message }] };
 }
 
+function connect(server) {
+  const clientInfo = { name: "fake", version: "1" };
+  const hello = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo };
+  if (!connected.has(server)) connected.set(server, callServer("initialize", hello, server));
+  return connected.get(server);
+}
+
+const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 const background = new Map();
 function endWork(task_id, status) {
   background.delete(task_id);
@@ -227,9 +235,7 @@ const actions = {
   // `browse click {"ref": 5}`
   browse: async (text) => {
     const [, name, input] = text.match(/^browse (\w+) ?(.*)$/s);
-    const clientInfo = { name: "fake", version: "1" };
-    connected ??= callServer("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo });
-    await connected;
+    await connect("ade-browser");
     // `browse several [["click", {"ref": 5}], ["read", {}]]`: all of them within one answer.
     const given = JSON.parse(input || "{}");
     const answers = [];
@@ -239,6 +245,27 @@ const actions = {
     }
     const answer = answers.join("\n");
     await say(`\`\`\`\n${answer}\n\`\`\`\n\ndone ${name}`);
+  },
+  // Looks at a picture.
+  shoot: async () => {
+    const source = { type: "base64", media_type: "image/png", data: PICTURE };
+    await act("Read", { file_path: join(process.cwd(), "shot.png") }, [{ type: "image", source }]);
+    await say("did shoot it");
+  },
+  // `draw <address>`: names a file it has made, and a picture of the web.
+  draw: async (text) => {
+    writeFileSync(join(process.cwd(), "chart.png"), Buffer.from(PICTURE, "base64"));
+    await say(`![The chart](chart.png)\n\n![far away](${text.split(" ")[1]})\n\ndid ${text}`);
+  },
+  // `show page {"html": "…"}`, `show picture {"path": "…"}`
+  show: async (text) => {
+    const [, what, input] = text.match(/^show (\w+) (.*)$/s);
+    if (!args.join(" ").includes("ade-chat")) return say(`no tools to show\n\ndid show ${what}`);
+    await connect("ade-chat");
+    const call = { name: `show_${what}`, arguments: JSON.parse(input) };
+    const { content, isError } = await callServer("tools/call", call, "ade-chat");
+    await act(`mcp__ade-chat__show_${what}`, call.arguments, content, isError);
+    await say(`did show ${what}`);
   },
   crash: async () => {
     process.stderr.write("the stand-in has crashed");

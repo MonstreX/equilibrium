@@ -177,6 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wrapLines: false,
   markdownSource: false,
   agentBrowser: true,
+  agentShows: true,
   localLinks: true,
   searchTexts: true,
   editor: "",

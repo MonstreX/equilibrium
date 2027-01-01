@@ -23,6 +23,17 @@ function limit(kind: ReportLimit["kind"], window: Window | null | undefined, mod
   return [{ kind, usedPercent, resetsAt, ...(model ? { model } : {}) }];
 }
 
+interface ContextUsage {
+  totalTokens: number;
+  rawMaxTokens: number;
+  percentage: number;
+}
+
+/** Of the whole window of the model. `percentage` is of the part after which Claude Code compacts the conversation. */
+export function contextPercent({ totalTokens, rawMaxTokens, percentage }: ContextUsage): number {
+  return Math.min(100, rawMaxTokens > 0 ? (totalTokens / rawMaxTokens) * 100 : percentage);
+}
+
 function limitsOf(windows: ClaudeUsage["rate_limits"]): ReportLimit[] {
   if (!windows) return [];
   const { model_scoped: scoped, seven_day_opus: opus, seven_day_sonnet: sonnet, extra_usage: extra } = windows;

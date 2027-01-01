@@ -3,7 +3,7 @@ import { isTaskTool } from "@shared/tasks";
 import type { ChatInfo, ChatItem, TabState } from "@shared/types";
 import type { Store } from "../store";
 import { keepTasks } from "./kept";
-import type { Chat, ChatEvents } from "./opened";
+import { type Chat, type ChatEvents, forWindow } from "./opened";
 import { TabStates } from "./tab-state";
 
 /** Text grows by a few letters at a time; the window gets it in larger pieces. */
@@ -32,11 +32,12 @@ export class Shown {
     chat.items = items;
     keepTasks(this.store, tabId, items);
     chat.changed.clear();
-    this.events.reset(tabId, items, chat.past.isLeft);
+    this.events.reset(tabId, items.map(forWindow), chat.past.isLeft);
   }
 
   setItem(tabId: string, chat: Chat, item: ChatItem, isOld = false): void {
     chat.items = mergeItem(chat.items, timed(chat.items, item, isOld ? undefined : Date.now()));
+    if (!isOld) this.events.said?.(tabId, item);
     if (isTaskTool(item)) keepTasks(this.store, tabId, chat.items);
     chat.changed.add(item.id);
     chat.timer ??= setTimeout(() => this.flush(tabId, chat), BATCH_MS);
@@ -57,7 +58,7 @@ export class Shown {
     chat.timer = undefined;
     if (chat.changed.size === 0) return;
     // In the order they have here: the window puts a new item behind those it has got before.
-    for (const item of chat.items) if (chat.changed.has(item.id)) this.events.item(tabId, item);
+    for (const item of chat.items) if (chat.changed.has(item.id)) this.events.item(tabId, forWindow(item));
     chat.changed.clear();
   }
 }

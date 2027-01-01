@@ -7,6 +7,7 @@ import type { Params } from "../rpc";
 import { CodexAside } from "./aside";
 import { ALLOWED, answered, type CodexAsk, isFree, readAsk, refusal } from "./asks";
 import { CodexBackground } from "./background";
+import { commandsOf, isCompact, type Skill, wordsOf } from "./commands";
 import { Joining } from "./joining";
 import { codexContext, codexLimits } from "./limits";
 import { type CodexItem, CodexReader, type CodexTurn } from "./reader";
@@ -17,13 +18,6 @@ import { askArchivedToo, codexSessions } from "./sessions";
 
 /** Without it Codex offers its model no list of steps. A version that does not know the key ignores it. */
 const PLAN_TOOL = "tools.update_plan.enabled=true";
-
-interface Skill {
-  name: string;
-  description: string;
-  path: string;
-  enabled: boolean;
-}
 
 interface Model {
   model: string;
@@ -131,7 +125,8 @@ class CodexAgent implements ChatAgent {
   }
 
   private joinAll(turnId: string): void {
-    for (const message of this.queue) if (message.joins && !this.joining.has(message.id)) this.join(message, turnId);
+    const joining = this.queue.filter(({ id, text, joins }) => joins && !isCompact(text) && !this.joining.has(id));
+    for (const message of joining) this.join(message, turnId);
   }
 
   /** What the turn does not take stays in the queue: some turns take nothing, and this one may just be ending. */
@@ -205,8 +200,8 @@ class CodexAgent implements ChatAgent {
   }
 
   private async open(): Promise<void> {
-    const { env, path, profile, vars, started, sessionId, resume, options, browser, tasks } = this.start;
-    const asked = [...(browser?.codexOptions ?? []), ...(tasks ? [PLAN_TOOL] : [])];
+    const { env, path, profile, vars, started, sessionId, resume, options, servers = [], tasks } = this.start;
+    const asked = [...servers.flatMap(({ codexOptions }) => codexOptions), ...(tasks ? [PLAN_TOOL] : [])];
     const server = await CodexServer.start(
       { env, profile, cwd: path, vars, options: asked },
       {
@@ -267,9 +262,9 @@ class CodexAgent implements ChatAgent {
       this.events.info({ models: this.models.filter(({ hidden }) => !hidden).map(chatModel) });
       this.showEffort();
     }
-    if (skills.status === "rejected") return;
-    this.skills = skills.value.data.flatMap((entry) => entry.skills).filter(({ enabled }) => enabled);
-    this.events.info({ commands: this.skills.map(({ name, description }) => ({ name, description })) });
+    const found = skills.status === "fulfilled" ? skills.value.data.flatMap((entry) => entry.skills) : [];
+    this.skills = found.filter(({ enabled }) => enabled);
+    this.events.info({ commands: commandsOf(this.skills) });
   }
 
   /** Starts a turn with the next message. Codex would lose a message that waits inside of a stopped turn. */
@@ -279,9 +274,10 @@ class CodexAgent implements ChatAgent {
     this.busy = true;
     this.showStatus();
     // The answer has the number of the turn already, but Codex refuses to stop a turn before it has told that it began.
-    this.request("turn/start", this.turn(message)).catch((error: Error) =>
-      this.finish({ id: message.id, status: "failed", error }),
-    );
+    const started = isCompact(message.text)
+      ? this.request("thread/compact/start", { threadId: this.threadId })
+      : this.request("turn/start", this.turn(message));
+    started.catch((error: Error) => this.finish({ id: message.id, status: "failed", error }));
     this.events.taken(message.id);
   }
 
@@ -300,19 +296,7 @@ class CodexAgent implements ChatAgent {
     const pictures = images.map(({ mediaType, base64 }) => ({
       ...{ type: "image", url: `data:${mediaType};base64,${base64}` },
     }));
-    return [...pictures, ...this.words(text)];
-  }
-
-  /** The chat calls a skill by `/name`, and Codex by `$name`. */
-  private words(text: string): Params[] {
-    const called = text.match(/^\/(\S+)/)?.[1];
-    const skill = this.skills.find(({ name }) => name === called);
-    if (!skill) return text ? [{ type: "text", text, text_elements: [] }] : [];
-    const { name, path } = skill;
-    return [
-      { type: "skill", name, path },
-      { type: "text", text: `$${text.slice(1)}`, text_elements: [] },
-    ];
+    return [...pictures, ...wordsOf(text, this.skills)];
   }
 
   private steer({ threadId, turnId }: Turn, text: string): void {

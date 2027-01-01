@@ -28,9 +28,10 @@ export interface ChatMessage {
   images: ChatImage[];
 }
 
-/** The built-in browser for one agent. */
-export interface BrowserAccess {
-  /** Tools inside of this process. */
+/** Tools of the app for one agent: the built-in browser, or what shows something in the chat. */
+export interface ToolServer {
+  name: string;
+  /** The tools inside of this process. */
   server(): McpServer;
   /** Options that make Codex start a program with the same tools. */
   codexOptions: string[];
@@ -52,7 +53,7 @@ export interface AgentStart {
   /** Marks the processes of the chat, so that they can be found and ended with it. */
   vars: Record<string, string>;
   started(process: AgentProcess): void;
-  browser?: BrowserAccess;
+  servers?: ToolServer[];
   /** The agent gets the tools to keep a list of its tasks, if it needs them. */
   tasks?: boolean;
 }

@@ -102,6 +102,8 @@ export interface Settings {
   markdownSource: boolean;
   /** Agents get the tools of the built-in browser. */
   agentBrowser: boolean;
+  /** Agents in chats get the tools to show pictures and pages there, and the pages run. */
+  agentShows: boolean;
   /** Links to the user's own computer open in the built-in browser. */
   localLinks: boolean;
   /** The list of conversations is also searched by what was said in them. */

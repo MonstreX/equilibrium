@@ -188,6 +188,16 @@ it("does not lose messages with line ends of Unicode", async () => {
   await idle(chat);
 });
 
+it("compacts the conversation instead of telling the model so", async () => {
+  await say("/compact");
+  await stage.page.getByText("The conversation was compacted to free up context.").waitFor();
+  await idle(chat);
+  await say("after the compaction");
+  await until("the answer", async () => (await log()).includes("echo: after the compaction"));
+  await idle(chat);
+  assert.doesNotMatch(await log(), /echo: \/compact/);
+});
+
 it("stops an answer and goes on with the message in the queue", async () => {
   await say("slow");
   await until("the first words", async () => (await log()).includes("part 1"));

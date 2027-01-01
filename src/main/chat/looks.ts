@@ -1,6 +1,7 @@
 import type { Look } from "@shared/api";
 import { t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
+import { forWindow } from "./opened";
 import { type Loaded, Past } from "./past";
 
 /** Less than in a chat: the user may only leaf through the conversations. */
@@ -23,7 +24,7 @@ export class Looks {
     const loaded = await load();
     if (!loaded) throw new Error(t().conversation.gone);
     look.items = look.past.begin(loaded, FIRST_ITEMS);
-    return { items: look.items, hasEarlier: look.past.isLeft, problem: loaded.problem };
+    return { items: look.items.map(forWindow), hasEarlier: look.past.isLeft, problem: loaded.problem };
   }
 
   /** Older messages; none if the user looks at something else by now. */
@@ -31,7 +32,12 @@ export class Looks {
     const look = this.current;
     if (look?.id !== id) return { items: [], hasEarlier: false };
     const items = await look.past.show(look);
-    return { items, hasEarlier: look.past.isLeft };
+    return { items: items.map(forWindow), hasEarlier: look.past.isLeft };
+  }
+
+  /** As the core has it, with its pictures. */
+  itemsOf(id: string): ChatItem[] {
+    return this.current?.id === id ? this.current.items : [];
   }
 
   /** Forgets it: a conversation with its pictures is large. */

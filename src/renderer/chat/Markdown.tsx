@@ -1,3 +1,4 @@
+import { fileLink } from "@shared/file-links";
 import { t } from "@shared/texts";
 import { memo, type ReactNode, useContext, useState } from "react";
 import ReactMarkdown, { type Components, defaultUrlTransform } from "react-markdown";
@@ -9,8 +10,9 @@ import { numbered } from "../code/lines";
 import { IconButton } from "../components/IconButton";
 import { send, showError, useLanguage } from "../state";
 import { useTheme } from "../theme";
-import { fileLink, LinkedFiles } from "./links";
+import { LinkedFiles } from "./links";
 import { openLinked } from "./open";
+import { PictureInText } from "./PictureViews";
 
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -85,7 +87,9 @@ function Link({ href = "", children }: { href?: string; children?: ReactNode }) 
       title={href}
       onClick={(event) => {
         event.preventDefault();
-        open();
+        // A picture inside of the link has an action of its own, and so has what that opens. The link itself may be in a dialog, too.
+        const inner = event.target instanceof Element ? event.target.closest("button, dialog") : null;
+        if (!inner || inner.contains(event.currentTarget)) open();
       }}
     >
       {children}
@@ -99,8 +103,8 @@ const keepFiles = (url: string) => (fileLink(url, "") ? url : defaultUrlTransfor
 function components(growing: boolean): Components {
   return {
     a: ({ href, children }) => <Link href={href}>{children}</Link>,
-    // A picture from the network would tell its server that the answer is being read.
-    img: ({ src, alt }) => <span title={typeof src === "string" ? src : undefined}>[{alt || t().chat.image}]</span>,
+    // While the answer grows, neither the name of the picture nor its file may be whole.
+    img: ({ src, alt }) => (growing ? <span>[{alt || t().chat.image}]</span> : <PictureInText src={src} name={alt} />),
     pre: ({ children }) => children,
     code: ({ className, children }) => {
       const code = plain(children);

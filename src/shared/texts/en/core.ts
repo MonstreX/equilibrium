@@ -199,6 +199,7 @@ export const core = {
     onlyStart: "… only the beginning is shown",
     stopped: "Stopped.",
     interrupted: "The answer was interrupted.",
+    compact: "Shorten the conversation to free up context",
     compacted: "The conversation was compacted to free up context.",
     commentLost: (reason: string) => `The comment did not reach the agent: ${reason}`,
     unknownAsk: (method: string) =>

@@ -89,6 +89,10 @@ export class ChatDesk {
     } satisfies Partial<Handlers>;
   }
 
+  lookedAt(...look: Parameters<HandOver["lookedAt"]>): ReturnType<HandOver["lookedAt"]> {
+    return this.handOver.lookedAt(...look);
+  }
+
   /** The account a tab of this agent gets for itself. */
   private ownAccount(project: Project, provider: ProviderId, wanted: string | undefined): string | undefined {
     const accountId = this.accounts.ownAccount(project, wanted);

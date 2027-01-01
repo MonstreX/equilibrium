@@ -49,6 +49,7 @@ An answer that was cut off does not go on by itself: write "go on".
 |---|---|
 | Projects, tabs, settings, themes, the index of the search | `%APPDATA%\Equilibrium`, on Linux `~/.config/Equilibrium` |
 | Logs | There too: `app.log` and `core.log` |
+| Copies of pictures that chats have shown from files | There too: `pictures`, 500 MB at most |
 | Conversations, logins and settings of the agents | In the folders of the agents: `~/.claude`, `~/.codex` and those of your other accounts |
 | The part of the app on a server | There, in `~/.equilibrium` |
 | Former folders after a merge of conversations | In the folder of the account: `backups/ade` |
@@ -57,6 +58,7 @@ An answer that was cut off does not go on by itself: write "go on".
 
 - What you write goes to the agent, and the agent sends it to its maker, as it does without this app.
 - The app asks GitHub for new versions: once a week, or as often as you have chosen. For your first server it downloads Node.js from nodejs.org. Nothing about you is told.
+- A picture from the web is loaded in a chat only by your click.
 - There is no server of ours, no account and no statistics.
 
 ## Updates

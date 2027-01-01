@@ -134,6 +134,30 @@ chmod +x bin/*`);
     await talk("look", "got: [image] look");
   }, 60_000);
 
+  it("shows pictures and pages of the agent there", async () => {
+    const isLoaded = (name: string) =>
+      until(`the picture "${name}"`, () =>
+        page
+          .getByRole("log")
+          .getByRole("img", { name })
+          .evaluate((one) => one instanceof HTMLImageElement && one.complete && one.naturalWidth > 0),
+      );
+    await talk("shoot it", "did shoot it");
+    await page.locator(".with-pictures .picture--small img").waitFor();
+    await talk("draw http://127.0.0.1:1/far.png", "did draw");
+    await isLoaded("The chart");
+    await talk('show picture {"path":"chart.png","caption":"By the tool"}', "did show picture");
+    await isLoaded("By the tool");
+    const html = "<p></p><script>document.querySelector('p').textContent = 'made by a ' + 'script'</script>";
+    await talk(`show page ${JSON.stringify({ html, title: "Words" })}`, "did show page");
+    await page.locator(".shown iframe").contentFrame().getByText("made by a script").waitFor();
+    // The copies are on the server, too.
+    onServer(`rm ${path}/chart.png`);
+    await cut();
+    await comeBack();
+    await isLoaded("The chart");
+  }, 120_000);
+
   it("goes on under another account, and answers aside", async () => {
     const list = await stage.chooser();
     const other = list.locator(".chooser__worker", { hasText: "acc2" });

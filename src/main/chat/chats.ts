@@ -18,7 +18,7 @@ import { isNotInstalled } from "../env/find";
 import { TAB_VARIABLE, type TabProcesses } from "../env/host";
 import { stopTab } from "../env/stop";
 import type { Store } from "../store";
-import type { AgentEvents, BrowserAccess, ChatAgent, ChatMessage, ChatOptions, ChatProvider } from "./agent";
+import type { AgentEvents, ChatAgent, ChatMessage, ChatOptions, ChatProvider, ToolServer } from "./agent";
 import { answered, carrying, delivered, recall, rested } from "./carried";
 import { ALONE, beginWith, goOnWith, presentPart, renumber, withDivider } from "./chain";
 import { unwrapped } from "./earlier";
@@ -38,7 +38,7 @@ import {
   withoutNeeds,
   withTasks,
 } from "./kept";
-import { type Chat, type ChatEvents, endOf, firstInfo } from "./opened";
+import { type Chat, type ChatEvents, endOf, firstInfo, forWindow } from "./opened";
 import { Past } from "./past";
 import { findPresent, readChat, rememberChains } from "./reading";
 import { SavedAsks, type SavedConversation, type Tell } from "./saved";
@@ -69,7 +69,7 @@ export class Chats {
     /** The account a chat works under. */
     private readonly accountOf: (tab: ChatTab) => Account | undefined,
     private readonly events: ChatEvents,
-    private readonly browserFor: (tabId: string) => BrowserAccess | undefined = () => undefined,
+    private readonly serversFor: (tabId: string) => ToolServer[] = () => [],
   ) {
     this.saved = new SavedAsks(jobs);
     this.shown = new Shown(store, events, (tabId) => this.chats.has(tabId));
@@ -97,7 +97,7 @@ export class Chats {
   /** The conversation as it is now; its agent starts in the background. */
   async open(tabId: string): Promise<{ info: ChatInfo; items: ChatItem[] }> {
     const { info, items } = await this.chat(tabId);
-    return { info, items };
+    return { info, items: items.map(forWindow) };
   }
 
   /** Puts older messages in front of those that are shown and returns them. */
@@ -106,7 +106,12 @@ export class Chats {
     const items = await chat.past.show(chat);
     // Not told on its own: the window needs both at once to keep the place the user reads.
     chat.info = { ...chat.info, hasEarlier: chat.past.isLeft };
-    return { items, hasEarlier: chat.past.isLeft };
+    return { items: items.map(forWindow), hasEarlier: chat.past.isLeft };
+  }
+
+  /** As the core has it, with its pictures. */
+  async itemsOf(tabId: string): Promise<ChatItem[]> {
+    return (await this.chat(tabId)).items;
   }
 
   async send(tabId: string, message: { text: string; images: ChatImage[] }): Promise<void> {
@@ -409,7 +414,7 @@ export class Chats {
           if (process.pid) this.jobs.add(tabId, process.pid);
           chat.ended = endOf(process);
         },
-        browser: this.browserFor(tabId),
+        servers: this.serversFor(tabId),
         tasks: this.store.state.settings.agentTasks,
       },
       this.agentEvents(tab, chat, account, () => chat.agent === agent),

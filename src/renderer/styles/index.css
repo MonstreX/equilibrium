@@ -24,6 +24,7 @@
 @import "./info.css" layer(blocks);
 @import "./tasks.css" layer(blocks);
 @import "./tools.css" layer(blocks);
+@import "./pictures.css" layer(blocks);
 @import "./viewer.css" layer(blocks);
 @import "./sorting.css" layer(blocks);
 @import "./files.css" layer(blocks);

@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { codex } from "../../src/main/agents/codex/chat";
+import { commandsOf, isCompact } from "../../src/main/agents/codex/commands";
 import type { Params, RpcEvents } from "../../src/main/agents/rpc";
 
 /** Refuses what the turn is asked to take. */
@@ -47,6 +48,33 @@ async function answering() {
 beforeEach(() => {
   vi.clearAllMocks();
   refuse = undefined;
+});
+
+it("compacts the conversation by a request of its own, after the present turn", async () => {
+  const agent = await answering();
+  agent.send(message("/compact"), true);
+  agent.send(message("two"));
+  await settled();
+  expect(sent("turn/steer")).toEqual([]);
+  ends("completed");
+  await vi.waitFor(() => expect(request).toHaveBeenCalledWith("thread/compact/start", { threadId: "own" }));
+  expect(events.taken).toHaveBeenLastCalledWith("/compact");
+  expect(sent("turn/start")).toEqual(["one"]);
+  // The next message waits until the conversation is compacted.
+  tell("turn/started", { turn: { id: "compacting" } });
+  tell("turn/completed", { turn: { id: "compacting", status: "completed" } });
+  await vi.waitFor(() => expect(sent("turn/start")).toEqual(["one", "two"]));
+});
+
+it("offers the compaction before the skills, and takes only the command for it", () => {
+  const skill = { name: "tidy", description: "Tidies up", path: "/s", enabled: true };
+  expect(commandsOf([skill]).map(({ name }) => name)).toEqual(["compact", "tidy"]);
+  expect(["/compact", " /compact now", "/compacted", "use /compact"].map(isCompact)).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
 });
 
 it("puts a message into the turn if it may go there, and otherwise lets it wait", async () => {

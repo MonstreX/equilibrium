@@ -4,6 +4,8 @@ import { contextBridge, type IpcRendererEvent, ipcRenderer, webUtils } from "ele
 // Same names as in src/main/ipc/connect.ts; the preload script may not import the main process.
 const CALL_CHANNEL = "ade:call";
 const EVENT_CHANNEL = "ade:event";
+/** As in src/main/frames.ts. */
+const CLICK_CHANNEL = "ade:page-click";
 
 const isWindows = process.platform === "win32";
 
@@ -25,4 +27,52 @@ const bridge: Bridge = {
   windowsBuild: isWindows ? Number(process.getSystemVersion().split(".")[2]) || 0 : 0,
 };
 
-contextBridge.exposeInMainWorld("ade", bridge);
+/**
+ * Runs inside of a page of an agent before its first script, see ADR-0019: no policy of a page covers WebRTC, and none
+ * keeps it from taking the keys while the user writes elsewhere. Nothing outside of this function can be used in it.
+ */
+function closeOff(): void {
+  for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) Reflect.deleteProperty(globalThis, name);
+  globalThis.focus = () => undefined;
+  // The user has clicked into the page.
+  const isUsed = () => navigator.userActivation.hasBeenActive;
+  for (const { prototype } of [HTMLElement, SVGElement, MathMLElement]) {
+    const own = prototype.focus;
+    prototype.focus = function (this: HTMLElement | SVGElement | MathMLElement, options?: FocusOptions) {
+      if (isUsed()) own.call(this, options);
+    };
+  }
+  // A dialog gives itself the focus. This way it is only seen.
+  const dialogs = HTMLDialogElement.prototype;
+  for (const name of ["show", "showModal"] as const) {
+    const own = dialogs[name];
+    dialogs[name] = function (this: HTMLDialogElement) {
+      if (isUsed()) own.call(this);
+      else this.open = true;
+    };
+  }
+  const ownPopover = HTMLElement.prototype.showPopover;
+  HTMLElement.prototype.showPopover = function (this: HTMLElement, ...options: []) {
+    const eager = isUsed() ? [] : [this, ...this.querySelectorAll("[autofocus]")];
+    for (const one of eager) one.removeAttribute("autofocus");
+    ownPopover.apply(this, options);
+  };
+}
+
+/** Tells that the user has clicked into the page. The page itself cannot say so: it has no part in this. */
+function tellClicks(): void {
+  const tell = ({ isTrusted }: PointerEvent) => {
+    if (isTrusted) ipcRenderer.send(CLICK_CHANNEL);
+  };
+  const listen = () => window.addEventListener("pointerdown", tell, true);
+  listen();
+  // Writing the page into the frame takes all listeners away.
+  window.addEventListener("message", () => void setTimeout(listen), true);
+}
+
+// The closed frames in the window get nothing of the app.
+if (process.isMainFrame) contextBridge.exposeInMainWorld("ade", bridge);
+else {
+  contextBridge.executeInMainWorld({ func: closeOff });
+  tellClicks();
+}

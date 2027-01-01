@@ -49,6 +49,7 @@ export const settings = {
       agents: "Agents and accounts",
       resumeSessions: "Continue agents in terminals after a restart",
       agentTasks: "Agents keep a list of their tasks in chats",
+      agentShows: "Agents show pictures and pages in chats",
       machines: "Servers with Linux over SSH",
       machinesStop: "Agents on servers when the app is closed",
       searchTexts: "Search past conversations by what was said in them",
@@ -122,6 +123,8 @@ export const settings = {
       textIndex: "Built anew, it is read from the files again when the list of conversations is open.",
       agentTasks:
         "Gives them the tools for it: by themselves the new versions have none. Holds for agents started from now on.",
+      agentShows:
+        "Gives them the tools for it. A page runs in a closed frame: without network, files or a way to the app. Holds for agents started from now on.",
       localLinks: "From chats and terminals. Other links open in your usual browser.",
       agentBrowser:
         "They ask before they work on a site that is not on your computer. Holds for agents started from now on.",

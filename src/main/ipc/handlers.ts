@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { shellEnv } from "@shared/accounts";
 import { setOwnAgents } from "@shared/agents";
+import type { SessionRef } from "@shared/api";
 import { usualShell } from "@shared/env";
 import { restingTabs } from "@shared/inactive";
 import { ownProjects } from "@shared/machines";
@@ -34,6 +35,7 @@ import { InactiveProjects } from "./inactive";
 import { forgetMachines, keepLooks, keepWish } from "./machine-projects";
 import { removePane, removeWholeTab, resizePanes, setActivePane, splitPane } from "./panes";
 import { pathsForTab } from "./paths";
+import type { PictureDesk } from "./pictures";
 import { activate, addProject, createProject, listEnvDirs, updateProject } from "./projects";
 import { Searches } from "./searches";
 import { sessionHandlers } from "./sessions";
@@ -80,6 +82,7 @@ export interface Parts {
   folders: TabFolders;
   files: FileDesk;
   edits: EditDesk;
+  pictures: PictureDesk;
   browser: BrowserDesk;
   /** Shows a problem to the user. */
   tell(message: string): void;
@@ -145,9 +148,16 @@ function savedHandlers(parts: Parts): Pick<CoreHandlers, SavedMethod> {
   const { store, browser } = parts;
   const own = { ...parts, searches: new Searches() };
   const texts = textHandlers(own);
+  const sessions = sessionHandlers(own);
   return {
-    ...sessionHandlers(own),
+    ...sessions,
     ...texts,
+    deleteSession: async (session, older = []) => {
+      const left = await sessions.deleteSession(session, older);
+      const isLeft = (one: SessionRef) => left.some(({ sessionId }) => sessionId === one.sessionId);
+      await Promise.all([session, ...older].map((one) => isLeft(one) || parts.pictures.forget(one.sessionId)));
+      return left;
+    },
     updateSettings: async (patch) => {
       if (patch.language) setLanguage(patch.language);
       if (patch.ownAgents) setOwnAgents(patch.ownAgents);
@@ -158,6 +168,24 @@ function savedHandlers(parts: Parts): Pick<CoreHandlers, SavedMethod> {
       });
       if (patch.agentBrowser !== undefined) browser.settingsChanged();
       if (patch.searchTexts === false) await texts.clearTexts();
+    },
+  };
+}
+
+/** The pictures of an open chat and of a saved one that is looked into. */
+function pictureHandlers(
+  { store, chats, pictures }: Parts,
+  desk: Pick<ChatDesk, "lookedAt">,
+): Pick<CoreHandlers, "chatPicture" | "lookPicture"> {
+  return {
+    chatPicture: async (tabId, ask) => {
+      const tab = store.tab(tabId);
+      if (tab.kind !== "chat") throw new Error(t().common.notChat);
+      return pictures.picture(pictures.placeOf(tab), await chats.itemsOf(tabId), ask);
+    },
+    lookPicture: (lookId, ask) => {
+      const { place, items } = desk.lookedAt(lookId);
+      return pictures.picture(place, items, ask);
     },
   };
 }
@@ -261,11 +289,13 @@ export function createHandlers(parts: Parts): CoreHandlers {
     await accounts.projectAdded(project);
     return project;
   };
-  const talk = new ChatDesk(store, chats, terminals, agents, accounts, tell, inactive).handlers();
+  const desk = new ChatDesk(store, chats, terminals, agents, accounts, tell, inactive);
+  const talk = desk.handlers();
   return {
     ...accounts.handlers(),
     ...parts.switches.handlers(),
     ...talk,
+    ...pictureHandlers(parts, desk),
     ...savedHandlers(parts),
     ...userWrites(parts, talk),
     ...files.handlers(),

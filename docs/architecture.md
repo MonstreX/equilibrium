@@ -24,7 +24,7 @@ same change when the structure it shows changes.
 | `src/main/store.ts`, `state-format.ts` | The app's own state on disk, and which versions of the app may work with it | shared, `patiently.ts` | features, ipc |
 | `src/main/terminal` | Shells in pseudo-terminals, their state | env, store, shared | ipc, other features |
 | `src/main/accounts` | Profiles, limits, shared conversations, whatever the agent | env, store, shared | ipc, other features, `agents` |
-| `src/main/chat` | Conversations with agents behind one provider interface, chats of several agents as chains of their conversations (ADR-0014), the index of what was said | env, store, shared, browser tools | ipc, `agents` |
+| `src/main/chat` | Conversations with agents behind one provider interface, chats of several agents as chains of their conversations (ADR-0014), the index of what was said, copies of shown pictures and the tools to show something (ADR-0019) | env, store, shared, browser tools | ipc, `agents` |
 | `src/main/agents` | One folder for every agent (ADR-0009): its chat, saved conversations, accounts, limits, terminal. `module.ts` is their contract, `core.ts` and ipc get the parts from `index.ts`; what the window has to know is in `src/shared/agents`. `acp` serves OpenCode and every agent the user adds | chat, accounts, env, store, shared, browser tools | ipc, terminal, files, git |
 | `src/main/files`, `src/main/git` | File tree, previews, changed files and their drafts, history, diffs | env, store, `patiently.ts`, shared | ipc, other features |
 | `src/main/browser` | The agent's side of the built-in browser (ADR-0004): tools, turns, permissions, the pipe for agents in terminals; runs in the core | env, store, shared | Electron, ipc, other features |
@@ -36,7 +36,7 @@ same change when the structure it shows changes.
 | `src/main/relay.ts` | Entry on a server: finds or starts the core there and passes messages between it and `ssh` | env, link, `background.ts`, `machines/talk.ts`, shared | Electron, features |
 | `src/main/update` | New versions of the app (ADR-0013): looks for a release, downloads it and puts it in place, by a contract for every way the app can be installed. `helper.ts` is a program of its own that goes on after the end of the app | env, shared, `patiently.ts` | Electron, ipc, other features |
 | `src/main/desktop` | What the window does only in Windows or only in Linux, behind the contract in `contract.ts` (ADR-0010) | shared, Electron | other modules |
-| `src/main/app.ts`, `window.ts`, `first-show.ts`, `login.ts`, `background.ts`, `notices.ts`, `alerts.ts`, `slow.ts`, `language.ts`, `title-bar.ts`, `taskbar.ts`, `resources.ts`, `updating.ts`, `index.ts` | The process with the window: starts the core, passes calls on, shows notifications of the system | desktop, link, env, update, machines, `ipc/connect.ts`, `pages`, types of `browser/orders.ts`, shared | other features, store |
+| `src/main/app.ts`, `window.ts`, `frames.ts`, `first-show.ts`, `login.ts`, `background.ts`, `notices.ts`, `alerts.ts`, `slow.ts`, `language.ts`, `title-bar.ts`, `taskbar.ts`, `resources.ts`, `updating.ts`, `index.ts` | The process with the window: starts the core, passes calls on, shows notifications of the system, closes the frames in which pages of agents run (ADR-0019) | desktop, link, env, update, machines, `ipc/connect.ts`, `ipc/web-picture.ts`, `pages`, types of `browser/orders.ts`, shared | other features, store |
 | `src/preload` | The narrow bridge exposed to the window | shared, Electron | main, renderer |
 | `src/renderer` | The interface in React | shared, the bridge | Node, Electron, main |
 | `scripts` | Builds the package and installs it (ADR-0007), in Windows and on Linux by `platform-*.ts`; `machine.ts` packs the core for servers with every build, `setup.ts` and `setup.nsi` make the installer for Windows (ADR-0017), `start.ts` and `start.cs` the small program that its shortcuts start (ADR-0018); not a part of the app | Node, the system, `src/main/env/installation.ts`, `src/shared/texts/*/setup.ts` | the rest of src |
@@ -55,6 +55,7 @@ same change when the structure it shows changes.
 Changes here need a review and tests of the failures:
 - `src/main/accounts`: links and merges folders with the user's conversations; a mistake can lose them
 - `src/main/ipc`, `src/preload`: the security boundary between untrusted content and the system
+- `src/main/frames.ts`, `src/preload`, `src/renderer/chat/ShownPage.tsx`: scripts of agents run in the window; every layer of ADR-0019 has to hold by itself
 - `src/main/link`: any program of the computer can open the pipe of the core
 - `src/main/machines`, `src/main/relay.ts`, `src/main/env/ssh.ts`: a call that goes to the wrong computer changes or deletes files there, and a server is not trusted
 - `src/main/update`, `src/main/env/installation.ts`, `scripts/setup.nsi`: replaces the folder of the installed app; a mistake can leave the user without it, and the uninstaller deletes folders
@@ -88,6 +89,8 @@ Changes here need a review and tests of the failures:
   while a menu or a dialog overlaps it; a new kind of layer must be known there.
 - Icons of files are pictures of others in `resources/icons`, with their licences in `resources/licenses` (ADR-0006). Which
   file gets which one is only in `src/renderer/icons/types.ts`.
+- The window loads nothing from the web: the session refuses it. What it needs from there comes through the app as a `data:` address (`ipc/web-picture.ts`).
+- Pictures of results stay in the core: a tool item has `images` there and only their number, `pictures`, in the window, which asks for each (`chatPicture`, `lookPicture`).
 - No hooks or status-line commands are installed into the user's agent settings: they slow the agent down.
 - Code and comments are in English. A text the user sees is only in the dictionaries `src/shared/texts/<language>`, English
   is their pattern. Read it with `t()` at the moment it is shown, never into a constant of a module: that would keep the

@@ -27,7 +27,7 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({
       getSettings: async () => line.settings,
       setModel: async () => undefined,
       setPermissionMode: async () => undefined,
-      getContextUsage: async () => ({ percentage: 1 }),
+      getContextUsage: async () => ({ totalTokens: 120_000, rawMaxTokens: 1_000_000, percentage: 30 }),
       interrupt: async () => undefined,
       close: () => undefined,
     };
@@ -56,6 +56,13 @@ const start = (more: Partial<AgentStart> = {}) =>
     },
     events satisfies AgentEvents,
   );
+
+it("tells the context as a part of the whole window, and not of the part before a compaction", async () => {
+  start();
+  await say({ type: "system", subtype: "init", model: "m", permissionMode: "default" });
+  await say({ type: "result", subtype: "success", result: "done" });
+  await vi.waitFor(() => expect(events.info).toHaveBeenCalledWith({ contextPercent: 12 }));
+});
 
 it("calls a stopped turn stopped, also if the next message comes before its end", async () => {
   const agent = start();

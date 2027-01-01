@@ -107,6 +107,7 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
       },
       check("resumeSessions"),
       check("agentTasks"),
+      check("agentShows"),
       { id: "usage", names: USAGE_NAMES, draw: () => <UsagePlaces />, wide: true, words: usageWords },
     ],
   },

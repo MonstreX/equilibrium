@@ -48,18 +48,18 @@ const PATIENCE_S = 24 * 60 * 60;
 const quoted = (text: string) => (SPECIAL.test(text) ? JSON.stringify(text) : `'${text}'`);
 
 /** The option that names the program for a Codex that no shell starts. */
-export function chatOption({ command, args, env }: Program): string {
+export function chatOption({ command, args, env }: Program, server = SERVER_NAME): string {
   const fields = [
     `command=${quoted(command)}`,
     `args=[${args.map(quoted).join(",")}]`,
     `env={${Object.entries(env)
       .map(([name, value]) => `${name}=${quoted(value)}`)
       .join(",")}}`,
-    // The app itself asks about the sites, so the tools need no other permission.
+    // The app itself asks about the sites, and the chat shows only what is closed off: no other permission is needed.
     "default_tools_approval_mode='approve'",
     `tool_timeout_sec=${PATIENCE_S}`,
   ];
-  return `mcp_servers.${SERVER_NAME}={${fields.join(",")}}`;
+  return `mcp_servers.${server}={${fields.join(",")}}`;
 }
 
 /** The same for the shells; `null` if a path has a sign that some of them would not pass on. */
@@ -67,16 +67,25 @@ export function codexOption(program: Program): string | null {
   return [program.command, ...program.args].some((text) => SPECIAL.test(text)) ? null : chatOption(program);
 }
 
-/** Gives the browser to agents that start a program for it. Each of them proves with a key that it runs in a tab. */
+/** Whose key it is, and for which of the servers with tools. */
+interface Holder {
+  agentId: string;
+  server: string;
+}
+
+/**
+ * Gives the browser to agents that start a program for it, and to those in chats also other tools. Each of them proves
+ * with a key that it runs in a tab.
+ */
 export class Bridge {
   private readonly pipe = host.channel(`ade-${randomUUID()}`);
-  private readonly keys = new Map<string, string>();
+  private readonly keys = new Map<string, Holder>();
   private readonly sockets = new Map<Socket, string>();
   private readonly server: Server;
 
   constructor(
     private readonly paths: BridgePaths,
-    private readonly serverFor: (agentId: string) => McpServer,
+    private readonly serverFor: (agentId: string, server: string) => McpServer,
   ) {
     this.server = createServer((socket) => this.welcome(socket));
   }
@@ -90,26 +99,38 @@ export class Bridge {
 
   /** Writes the files for the agents of a tab and returns the options for Codex in a chat and in a shell. */
   prepare(agentId: string, env: EnvId): { chat: string; shell: string | null; program: Program } {
-    const known = [...this.keys].find(([, id]) => id === agentId)?.[0];
-    const key = known ?? randomBytes(KEY_LENGTH / 2).toString("hex");
-    this.keys.set(key, agentId);
+    const server = this.programFor({ agentId, server: SERVER_NAME }, env, KEY);
     const folder = this.folderOf(agentId, env);
-    mkdirSync(folder, { recursive: true });
-    writeFileSync(join(folder, KEY), `${this.pipe}\n${key}`, { mode: 0o600 });
-    const { program, script } = this.paths;
-    const inWsl = !isHost(env);
-    const server: Program = {
-      command: inWsl ? windowsToWsl(program) : program,
-      args: [script, join(folder, KEY)],
-      // A Windows program can be started from WSL and gets the variables named in WSLENV.
-      env: { ELECTRON_RUN_AS_NODE: "1", ...(inWsl ? { WSLENV: "ELECTRON_RUN_AS_NODE" } : {}) },
-    };
     const settings = { mcpServers: { [SERVER_NAME]: { type: "stdio", ...server } } };
     writeFileSync(join(folder, FOR_CLAUDE), JSON.stringify(settings, null, 2));
     const shell = codexOption(server);
     if (shell) writeFileSync(join(folder, FOR_CODEX), shell);
     else rmSync(join(folder, FOR_CODEX), { force: true });
     return { chat: chatOption(server), shell, program: server };
+  }
+
+  /** Other tools for the agent of a chat; shells know nothing of them. */
+  lend(agentId: string, env: EnvId, server: string): { chat: string; program: Program } {
+    const program = this.programFor({ agentId, server }, env, `${server}-key`);
+    return { chat: chatOption(program, server), program };
+  }
+
+  private programFor(holder: Holder, env: EnvId, file: string): Program {
+    const { agentId, server } = holder;
+    const known = [...this.keys].find(([, one]) => one.agentId === agentId && one.server === server)?.[0];
+    const key = known ?? randomBytes(KEY_LENGTH / 2).toString("hex");
+    this.keys.set(key, holder);
+    const folder = this.folderOf(agentId, env);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, file), `${this.pipe}\n${key}`, { mode: 0o600 });
+    const { program, script } = this.paths;
+    const inWsl = !isHost(env);
+    return {
+      command: inWsl ? windowsToWsl(program) : program,
+      args: [script, join(folder, file)],
+      // A Windows program can be started from WSL and gets the variables named in WSLENV.
+      env: { ELECTRON_RUN_AS_NODE: "1", ...(inWsl ? { WSLENV: "ELECTRON_RUN_AS_NODE" } : {}) },
+    };
   }
 
   /** Agents that are started in the tab from now on do without the browser. */
@@ -119,7 +140,7 @@ export class Bridge {
 
   /** The tab of the agent is closed. */
   forget(agentId: string): void {
-    for (const [key, id] of this.keys) if (id === agentId) this.keys.delete(key);
+    for (const [key, holder] of this.keys) if (holder.agentId === agentId) this.keys.delete(key);
     for (const [socket, id] of this.sockets) if (id === agentId) socket.destroy();
   }
 
@@ -143,14 +164,14 @@ export class Bridge {
       if (end < 0 && hello.length <= KEY_LENGTH) return;
       clearTimeout(timer);
       socket.off("data", listen);
-      const agentId = this.keys.get(hello.subarray(0, Math.max(0, end)).toString());
-      if (agentId === undefined) {
+      const holder = this.keys.get(hello.subarray(0, Math.max(0, end)).toString());
+      if (holder === undefined) {
         socket.destroy();
         return;
       }
       socket.pause();
       socket.unshift(hello.subarray(end + 1));
-      this.serve(socket, agentId);
+      this.serve(socket, holder);
     };
     // A closed terminal breaks the connection; there is nobody to tell.
     socket.on("error", () => socket.destroy());
@@ -161,9 +182,9 @@ export class Bridge {
     socket.on("data", listen);
   }
 
-  private serve(socket: Socket, agentId: string): void {
+  private serve(socket: Socket, { agentId, server: name }: Holder): void {
     this.sockets.set(socket, agentId);
-    const server = this.serverFor(agentId);
+    const server = this.serverFor(agentId, name);
     socket.once("close", () => void server.close());
     server.connect(new StdioServerTransport(socket, socket)).then(
       () => socket.resume(),
