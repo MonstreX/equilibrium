@@ -25,6 +25,7 @@ export const settings = {
       confirmClose: "Ask before closing a chat or a terminal",
       copyOnSelect: "Copy selected text at once",
       leftHidden: "Show the projects panel",
+      leftNarrow: "Only icons in the projects panel",
       rightHidden: "Show the files and git panel",
       statusBar: "Show the status bar",
       usage: "Show limits and context",

@@ -3,6 +3,7 @@
 @import "./tokens.css" layer(base);
 @import "./sections.css" layer(base);
 @import "./base.css" layer(base);
+@import "./scrolling.css" layer(base);
 @import "./layout.css" layer(layout);
 @import "./controls.css" layer(blocks);
 @import "./toolbar.css" layer(blocks);
@@ -11,6 +12,7 @@
 @import "./groups.css" layer(blocks);
 @import "./servers.css" layer(blocks);
 @import "./inactive.css" layer(blocks);
+@import "./narrow.css" layer(blocks);
 @import "./past.css" layer(blocks);
 @import "./session.css" layer(blocks);
 @import "./terminal.css" layer(blocks);
@@ -29,3 +31,4 @@
 @import "./settings.css" layer(blocks);
 @import "./agents.css" layer(blocks);
 @import "./about.css" layer(blocks);
+@import "./terminal-bar.css";

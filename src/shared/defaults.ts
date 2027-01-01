@@ -149,6 +149,7 @@ export const DEFAULT_SETTINGS: Settings = {
   leftWidth: 268,
   rightWidth: 280,
   leftHidden: false,
+  leftNarrow: false,
   rightHidden: false,
   statusBar: true,
   usageInProjects: true,

@@ -2,16 +2,23 @@ import { partsOf, sideOf } from "@shared/arrangement";
 import { t } from "@shared/texts";
 import { useEffect, useState } from "react";
 import { Icon } from "../icons/Icon";
-import { useSettings } from "../state";
+import { changeSettings, useSettings } from "../state";
 import { useAddProject } from "./AddProject";
 import { GroupDialog } from "./GroupDialog";
+import { IconButton } from "./IconButton";
 import { InactiveList } from "./InactiveList";
 import { Menu, MenuGroup, MenuItem } from "./Menu";
+import { useOpening } from "./opening";
 import { ProjectList } from "./ProjectList";
 import { Resizer } from "./Resizer";
 
+/**
+ * The projects. Narrow, the panel shows only their icons, and opens over its neighbours while the pointer is on it. The
+ * icons stay where they are then, so the pointer is still on the same project.
+ */
 export function Sidebar() {
-  const { leftWidth, arrangement } = useSettings();
+  const { leftWidth, leftNarrow, arrangement } = useSettings();
+  const { panel, isOpen, close, handlers } = useOpening<HTMLElement>(leftNarrow);
   const side = sideOf(arrangement, "projects");
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [grouping, setGrouping] = useState(false);
@@ -21,27 +28,46 @@ export function Sidebar() {
     if (leftWidth) setDragWidth(null);
   }, [leftWidth]);
 
+  const width = dragWidth ?? leftWidth;
+  const look = !leftNarrow ? "" : isOpen ? " sidebar__body--over" : " sidebar__body--icons";
+  const change = () => {
+    close();
+    changeSettings({ leftNarrow: !leftNarrow });
+  };
+
   return (
     <aside
-      className={`sidebar sidebar--${side}`}
-      style={{ inlineSize: dragWidth ?? leftWidth, order: partsOf(arrangement).indexOf("projects") }}
+      ref={panel}
+      className={`sidebar sidebar--${side}${leftNarrow ? " sidebar--narrow" : ""}`}
+      style={{ inlineSize: leftNarrow ? undefined : width, order: partsOf(arrangement).indexOf("projects") }}
       data-sort-id="projects"
       aria-label={t().project.list}
+      {...(leftNarrow && handlers)}
     >
-      <header className="sidebar__header" data-panel-header title={t().project.movePanel}>
-        <h1 className="sidebar__title">{t().project.list}</h1>
-        <Menu label={t().project.add} icon={<Icon name="plus" />}>
-          {places}
-          <MenuGroup>
-            <MenuItem icon="folderPlus" onSelect={() => setGrouping(true)}>
-              {t().group.add}
-            </MenuItem>
-          </MenuGroup>
-        </Menu>
-      </header>
-      <ProjectList />
-      <InactiveList />
-      <Resizer name="leftWidth" max={600} side={side === "left" ? "right" : "left"} onResize={setDragWidth} />
+      <div className={`sidebar__body${look}`} style={{ inlineSize: isOpen ? width : undefined }}>
+        <header className="sidebar__header" data-panel-header title={t().project.movePanel}>
+          <IconButton
+            icon={leftNarrow ? "panelWide" : "panelNarrow"}
+            className="sidebar__fold"
+            label={leftNarrow ? t().project.widen : t().project.narrow}
+            onClick={change}
+          />
+          <h1 className="sidebar__title">{t().project.list}</h1>
+          <Menu label={t().project.add} icon={<Icon name="plus" />}>
+            {places}
+            <MenuGroup>
+              <MenuItem icon="folderPlus" onSelect={() => setGrouping(true)}>
+                {t().group.add}
+              </MenuItem>
+            </MenuGroup>
+          </Menu>
+        </header>
+        <ProjectList />
+        <InactiveList />
+      </div>
+      {!leftNarrow && (
+        <Resizer name="leftWidth" max={600} side={side === "left" ? "right" : "left"} onResize={setDragWidth} />
+      )}
       {grouping && <GroupDialog onClose={() => setGrouping(false)} />}
       {dialog}
     </aside>

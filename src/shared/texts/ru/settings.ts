@@ -26,6 +26,7 @@ export const settings: typeof pattern = {
       confirmClose: "Спрашивать перед закрытием чата или терминала",
       copyOnSelect: "Сразу копировать выделенный текст",
       leftHidden: "Показывать панель проектов",
+      leftNarrow: "Только иконки в панели проектов",
       rightHidden: "Показывать панель файлов и git",
       statusBar: "Показывать строку статуса",
       usage: "Показывать лимиты и контекст",

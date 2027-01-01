@@ -37,5 +37,8 @@
     var(--color-background),
     color-mix(in oklab, var(--color-text) 14%, var(--color-surface))
   );
+  --color-scroll: color-mix(in oklab, var(--color-text) 20%, transparent);
+  --color-scroll-hover: color-mix(in oklab, var(--color-text) 40%, transparent);
+  --color-scroll-active: color-mix(in oklab, var(--color-text) 55%, transparent);
   --color-shadow: rgb(0 0 0 / 35%);
 }

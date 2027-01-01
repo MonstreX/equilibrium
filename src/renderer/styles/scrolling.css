@@ -1,0 +1,35 @@
+/* Thin and quiet bars. The place for them is wider than what is seen, so they are still easy to catch. Nowhere may stand
+   `scrollbar-width` or `scrollbar-color` beside these, except to have no bar at all: the browser would draw its own. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--color-scroll) padding-box;
+
+  &:hover {
+    border-width: 2px;
+    background-color: var(--color-scroll-hover);
+  }
+
+  &:active {
+    border-width: 2px;
+    background-color: var(--color-scroll-active);
+  }
+}
+
+::-webkit-scrollbar-thumb:vertical {
+  min-height: 32px;
+}
+
+::-webkit-scrollbar-thumb:horizontal {
+  min-width: 32px;
+}

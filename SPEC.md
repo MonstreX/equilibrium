@@ -125,6 +125,8 @@ A thin line below the work area; it can be hidden in the settings.
   - "Open file…" looks for a file of the project by its name or a part of its path, also in WSL. The arrows choose, `Enter` opens.
 - **P6i. A project without tabs** has these entries as buttons, and its last conversations: a click goes on with one as it was left. No system of
   WSL is started to show them.
+- **P6j. Narrow panel.** A button in the header of the panel leaves only the icons with their signs, which gives the middle more room. While the pointer is on it or the keys are in it, the panel
+  opens over its neighbours; the icons stay under the pointer, for which the rows are mirrored at the right edge, and nothing else moves. It stays open for its menus and windows. The same button keeps it open. The choice is remembered.
 - **P7.** Removing takes the project only out of the list. Files and conversations stay on the disk.
 - **P8.** After a restart projects, tabs, arrangement and sessions come back, see "Restoring".
 
@@ -489,6 +491,7 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 ## 11. Themes
 
 - **S1.** One theme rules the interface, the terminal, the highlighting and the diffs.
+- **S1a.** Scroll bars are thin and quiet everywhere, also in terminals, and become a little wider and brighter under the pointer. The place where the mouse catches them is wider than what is seen.
 - **S2.** Dark by default. Two dark and two light themes, and "as in the system".
 - **S3.** The theme changes at once.
 - **S4. Font:** family and size separately for the interface with the side panels, chats, terminals and the editor. Until one is chosen, chats follow the

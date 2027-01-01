@@ -20,6 +20,8 @@ From left to right: the toolbar, the projects, the tabs of the open project, its
 
 What is open has a line at its edge. Files and git share one panel. Panels can be dragged by their header to another side, and their width by the edge.
 
+Do you need more room? **Show only icons** above the projects makes their panel narrow. Point at it, and it opens with the names and menus until you leave it. **Keep the panel open** in the same place brings it back for good.
+
 At the top right of the window stand two short summaries: the lines changed since the last commit, and how many agents wait, work or are
 busy in the background. A click on the second one leads to the next such agent, in whatever project it is.
 

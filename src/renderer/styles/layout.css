@@ -63,10 +63,47 @@
   background: var(--color-surface);
 }
 
+/* As wide as the icon of a project with the room beside it. */
+.sidebar--narrow {
+  inline-size: calc(2.4 * var(--rem) + 4 * var(--space-2));
+}
+
+.sidebar__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+/* Above everything in the middle: also the scroll bars of a terminal have a place of their own. */
+.sidebar__body--over {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  max-inline-size: 45vw;
+  border-inline: 0 solid var(--color-border);
+  border-inline-end-width: 1px;
+  background: var(--color-surface);
+  box-shadow: 0 0 calc(1.5 * var(--rem)) var(--color-shadow);
+
+  .sidebar--right > & {
+    inset-inline: auto 0;
+    border-inline-width: 1px 0;
+  }
+}
+
+/* The sign stands over the icons of the projects. */
 .sidebar__header {
   display: flex;
+  gap: var(--space-1);
   align-items: center;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: calc(0.25 * var(--rem) + 2 * var(--space-2)) var(--space-2);
+}
+
+.sidebar--right .sidebar__fold > .icon {
+  scale: -1 1;
 }
 
 .sidebar__title {

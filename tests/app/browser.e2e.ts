@@ -120,6 +120,15 @@ it("shows the page in its tab and gives way to menus", async () => {
   await noPage();
   await page.keyboard.press("Escape");
   await until("the page is back", bounds);
+  // The narrow panel with the projects opens over the page, too.
+  await stage.call("updateSettings", { leftNarrow: true });
+  await page.locator(".sidebar__body--icons").waitFor();
+  await page.locator(".sidebar .project__icon").first().hover();
+  await noPage();
+  await page.mouse.move(700, 60);
+  await until("the page is back after the panel", bounds);
+  await stage.call("updateSettings", { leftNarrow: false });
+  await page.locator(".sidebar__body--icons").waitFor({ state: "detached" });
   await stage.app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()
       .find((window) => window.isVisible())

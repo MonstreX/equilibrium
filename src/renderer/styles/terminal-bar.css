@@ -1,0 +1,18 @@
+/* The terminal draws its own scroll bar, 14 pixels wide, in colours of its theme: here it only gets the shape of the others.
+   It adds its styles to the page without a layer, so these have none, too. */
+.xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+  border: 0 solid transparent;
+  border-inline-width: 5px;
+  border-radius: 7px;
+
+  &,
+  &:hover,
+  &.active {
+    background-clip: padding-box;
+  }
+
+  &:hover,
+  &.active {
+    border-inline-width: 4px;
+  }
+}

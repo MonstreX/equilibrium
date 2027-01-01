@@ -37,6 +37,7 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
       ]),
       check("copyOnSelect"),
       check("leftHidden", false),
+      check("leftNarrow"),
       check("rightHidden", false),
       check("statusBar"),
       choice("arrangement", () =>

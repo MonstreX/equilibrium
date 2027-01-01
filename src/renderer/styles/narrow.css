@@ -1,0 +1,90 @@
+/* Narrow or open over its neighbours, the panel has its icons at the same places, and its rows are equally high. */
+:is(.sidebar__body--icons, .sidebar__body--over) {
+  & .group__projects {
+    padding-inline-start: 0;
+  }
+
+  & .group__empty {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Two lines, whether they are seen or not. */
+  & .inactive__empty {
+    block-size: calc(2lh + 2 * var(--space-1));
+    overflow: hidden;
+  }
+}
+
+/* At the right edge the icons stand at the right, where they are under the pointer before and after: the rows are mirrored,
+   the words in them and all that opens from them are not. */
+.sidebar--right > :is(.sidebar__body--icons, .sidebar__body--over) {
+  & > * {
+    direction: rtl;
+  }
+
+  & :is(.project__icon, .usage__part, .inactive__action, .menu, .preview, .modal) {
+    direction: ltr;
+  }
+
+  & :is(.sidebar__title, .project__titles, .project__note, .group__name),
+  & :is(.inactive__title, .inactive__name, .inactive__group-name, .inactive__empty) {
+    direction: ltr;
+    text-align: end;
+  }
+
+  & :is(.project__place, .project__path) {
+    justify-content: flex-end;
+  }
+
+  & [aria-expanded="false"] > .chevron {
+    scale: -1 1;
+  }
+}
+
+/* The panel with the projects while it shows only their icons. The words stay for screen readers and for the height of the
+   rows: nothing moves when the panel opens under the pointer. */
+.sidebar__body--icons {
+  & :is(.sidebar__title, .project__titles, .project__note, .usage, .group__name, .group__count, .group__empty),
+  & :is(.inactive__title, .inactive__head > .group__count, .inactive__name, .inactive__action, .inactive__empty) {
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+  }
+
+  /* A line instead of the words that part the projects from those of the groups. */
+  & :is(.group__rest, .inactive__group) {
+    overflow: hidden;
+    background: linear-gradient(var(--color-border) 0 0) center / calc(2.4 * var(--rem)) 1px no-repeat;
+    white-space: nowrap;
+    color: transparent;
+  }
+
+  /* The focus of the keys opens the panel, and they are there. */
+  & .icon-button:not(.sidebar__fold) {
+    display: none;
+  }
+
+  & .sidebar__list,
+  & .inactive__list {
+    scrollbar-width: none;
+  }
+
+  & .group__bar {
+    position: relative;
+  }
+
+  /* The most important sign of a folded group, at the corner of its picture. */
+  & .group__sign {
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-end: -4px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  & .group__sign ~ .group__sign {
+    display: none;
+  }
+}

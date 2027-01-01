@@ -143,6 +143,7 @@ const settings = z.strictObject({
   leftWidth: z.number().min(180).max(600),
   rightWidth: z.number().min(180).max(900),
   leftHidden: z.boolean(),
+  leftNarrow: z.boolean(),
   rightHidden: z.boolean(),
   statusBar: z.boolean(),
   usageInProjects: z.boolean(),

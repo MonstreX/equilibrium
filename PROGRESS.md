@@ -3,7 +3,7 @@
 What the app has to do is in `SPEC.md`, how it is built in `docs/architecture.md`, why in `docs/decisions`. Here is the state of the work, what is open,
 and what was learnt on the way. Keep it short: replace what is no longer true.
 
-## State (2026-12-31)
+## State (2027-01-01)
 
 Version 0.3.0 is the release of 2026-12-31, after 0.2.0 on the same day; 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
 (R1 to R10, ADR-0015) are new in 0.3.0; besides the tests the user has only begun to work with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
@@ -14,7 +14,7 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
 After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017), which `npm run release` makes beside the zip; projects of a server that is not connected can be removed and made inactive, and the attempts to
-connect can be stopped (R5).
+connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

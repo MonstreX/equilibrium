@@ -302,6 +302,8 @@ export const window = {
     hide: "Hide projects",
     show: "Show projects",
     movePanel: "Drag to move the panel",
+    narrow: "Show only icons",
+    widen: "Keep the panel open",
     unsaved: (files: string) => ` Unsaved edits will be lost: ${files}.`,
     removeTitle: (name: string) => `Remove “${name}” from the list?`,
     removeText: "The terminals of the project will be stopped. Files and conversations stay on disk.",

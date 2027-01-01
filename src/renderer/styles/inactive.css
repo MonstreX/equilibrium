@@ -47,6 +47,12 @@
   align-items: center;
 }
 
+.inactive__group-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .inactive__project {
   display: flex;
   gap: var(--space-2);

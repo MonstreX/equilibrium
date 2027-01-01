@@ -27,7 +27,8 @@ function measure(place: HTMLElement): Rect | null {
   const rect = place.getBoundingClientRect();
   // A panel that is being moved goes over the page.
   if (document.querySelector("dialog[open], .workspace[data-sorting]")) return null;
-  const menus = [...document.querySelectorAll(":popover-open")];
+  // The narrow panel with the projects opens over the page, too.
+  const menus = [...document.querySelectorAll(":popover-open, .sidebar__body--over")];
   if (menus.some((menu) => overlaps(menu.getBoundingClientRect(), rect))) return null;
   const messages = [...document.querySelectorAll(MESSAGES)].map((message) => message.getBoundingClientRect());
   const { left, top, right, bottom } = freeOf(rect, messages);

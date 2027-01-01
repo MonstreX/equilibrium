@@ -56,6 +56,8 @@ export interface Settings {
   leftWidth: number;
   rightWidth: number;
   leftHidden: boolean;
+  /** The panel with the projects shows only their icons, until the pointer comes. */
+  leftNarrow: boolean;
   rightHidden: boolean;
   /** The line under the central area. */
   statusBar: boolean;

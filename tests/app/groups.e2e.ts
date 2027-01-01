@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -228,6 +229,34 @@ it("shows in the row of a folded group what the agents of its projects do, and l
   await sign.click();
   await until("the project", async () => (await stage.call("getState")).activeProjectId === project.id);
   await trials.locator(".group__head--active").waitFor();
+});
+
+it("keeps the sign of a folded group in the narrow panel", async () => {
+  await stage.call("updateSettings", { leftNarrow: true });
+  await page.mouse.move(700, 500);
+  await page.locator(".sidebar__body--icons").waitFor();
+  const boxOf = async (selector: string) => {
+    const box = await page.locator(selector).first().boundingBox();
+    assert(box, selector);
+    return { start: box.x, end: box.x + box.width };
+  };
+  const SIGN = ".sidebar__list button.group__sign .project-sign";
+  const PICTURE = ".sidebar__list [data-folded] .group-icon";
+  const [panel, sign, picture] = [await boxOf(".sidebar"), await boxOf(SIGN), await boxOf(PICTURE)];
+  expect(sign.start).toBeGreaterThan(panel.start);
+  expect(sign.end).toBeLessThan(panel.end);
+  // At the corner of the picture, also at the other edge of the window.
+  expect(sign.start).toBeLessThan(picture.end);
+  expect(sign.end).toBeGreaterThan(picture.end);
+  await stage.shot("sidebar-narrow-group");
+  await stage.call("updateSettings", { arrangement: "files-main-projects" });
+  await page.locator(".sidebar--right .sidebar__body--icons").waitFor();
+  const [signThere, pictureThere] = [await boxOf(SIGN), await boxOf(PICTURE)];
+  expect(signThere.start).toBeLessThan(pictureThere.start);
+  expect(signThere.end).toBeGreaterThan(pictureThere.start);
+  expect(signThere.end).toBeLessThan(pictureThere.end);
+  await stage.call("updateSettings", { arrangement: "projects-main-files", leftNarrow: false });
+  await page.locator(".sidebar__body--icons").waitFor({ state: "detached" });
 });
 
 it("changes the order of the groups and removes one without its projects", async () => {
