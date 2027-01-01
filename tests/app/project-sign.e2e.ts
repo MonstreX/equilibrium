@@ -26,6 +26,17 @@ it("shows on the icon of a project what its agents do", async () => {
   await sign("working").waitFor();
   assert.equal(await sign("working").getAttribute("title"), "Agents at work: 1");
   await stage.shot("project-sign-working");
+  // The light goes from one of the eight squares to the next.
+  const brightest = () =>
+    sign("working")
+      .locator(".snake__cube")
+      .evaluateAll((all) => {
+        const light = all.map((one) => Number(getComputedStyle(one).opacity));
+        return `${light.indexOf(Math.max(...light))} of ${light.length}`;
+      });
+  const before = await brightest();
+  assert.match(before, /of 8$/);
+  await until("the light moves", async () => (await brightest()) !== before);
   // The user sees the end of this answer.
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await sign("paused").waitFor();

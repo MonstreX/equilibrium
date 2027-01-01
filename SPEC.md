@@ -94,7 +94,7 @@ A thin line below the work area; it can be hidden in the settings.
 - **P4.** Label of a tab: the icon of its agent and the name, below them three bars (L1). The active tab is lighter. The icon shows the
   state: it shimmers during the work and pales after it; what is urgent (a question, a permission, an error) takes its place.
 - **P4a.** The corner of the project's icon shows what the agents of all its tabs do, the most urgent first: a pulsing yellow dot waits
-  for an answer, a turning ring works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
+  for an answer, a light that runs round eight small squares works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
   in the background, a pause sign means that nobody works. The hint has the number of agents. Without agents there is no sign:
   commands in terminals do not count.
 - **P5.** Changing the project does not stop its processes.

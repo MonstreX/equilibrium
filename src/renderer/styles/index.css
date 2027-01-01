@@ -6,6 +6,7 @@
 @import "./scrolling.css" layer(base);
 @import "./layout.css" layer(layout);
 @import "./controls.css" layer(blocks);
+@import "./snake.css" layer(blocks);
 @import "./toolbar.css" layer(blocks);
 @import "./menu.css" layer(blocks);
 @import "./projects.css" layer(blocks);

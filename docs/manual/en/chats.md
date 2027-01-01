@@ -24,7 +24,7 @@ kept after a restart.
 
 ## While the agent works
 
-The turning sign stands at the line of what the agent does now. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
+The sign with a light running round small squares stands at the line of what the agent does now. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
 it, another one opens a single action with its output or its edit.
 
 - **Stop**: `Esc` or the red button. The conversation stays, you can go on from there.

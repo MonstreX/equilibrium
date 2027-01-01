@@ -1,5 +1,6 @@
 import { t } from "@shared/texts";
 import type { ChatInfo, ChatItem } from "@shared/types";
+import { Snake } from "../components/Snake";
 import { isRun, type Shown } from "./groups";
 
 /** What the agent does with a message; nothing while it rests or waits for the user. */
@@ -31,11 +32,12 @@ export function workedOn(busy: Busy, shown: Shown[]): string | undefined {
   return shown.find((one) => !isRun(one) && isWaiting(one))?.id;
 }
 
-/** Turns while there is no end of the answer yet. */
+/** Moves while there is no end of the answer yet. */
 export function Working({ busy }: { busy: "starting" | "working" }) {
   const label = t().chat[busy];
   return (
     <span className="working" role="status" title={label}>
+      <Snake />
       <span className="visually-hidden">{label}</span>
     </span>
   );

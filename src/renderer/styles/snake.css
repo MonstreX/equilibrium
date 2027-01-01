@@ -1,0 +1,74 @@
+/* Eight cubes round an empty place, in the colour of the text around them. Elements and not a drawing: so the graphics card
+   moves the light alone. */
+.snake {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 9%;
+  inline-size: 100%;
+  block-size: 100%;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+  }
+}
+
+.snake__cube {
+  --place: 0;
+
+  border-radius: 12%;
+  background: currentColor;
+  animation: snake-fades 1.1s linear infinite;
+  animation-delay: calc((var(--place) / 8 - 1) * 1.1s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  &:nth-child(2) {
+    --place: 1;
+  }
+
+  &:nth-child(3) {
+    --place: 2;
+  }
+
+  &:nth-child(4) {
+    --place: 3;
+
+    grid-area: 2 / 3;
+  }
+
+  &:nth-child(5) {
+    --place: 4;
+
+    grid-area: 3 / 3;
+  }
+
+  &:nth-child(6) {
+    --place: 5;
+
+    grid-area: 3 / 2;
+  }
+
+  &:nth-child(7) {
+    --place: 6;
+
+    grid-area: 3 / 1;
+  }
+
+  &:nth-child(8) {
+    --place: 7;
+
+    grid-area: 2 / 1;
+  }
+}
+
+@keyframes snake-fades {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.15;
+  }
+}

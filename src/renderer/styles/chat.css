@@ -292,10 +292,7 @@
   inline-size: calc(1.1 * var(--rem));
   block-size: calc(1.1 * var(--rem));
   margin-block: auto;
-  border: 2px solid color-mix(in oklab, var(--color-accent) 25%, transparent);
-  border-block-start-color: var(--color-accent);
-  border-radius: 50%;
-  animation: working-turns 0.8s linear infinite;
+  color: var(--color-accent);
 }
 
 /* Takes the gap before it back, so that nothing moves when the sign comes and goes. */
@@ -327,19 +324,6 @@
       inset-block: anchor(--worked-on top) anchor(--worked-on bottom);
       inset-inline-end: calc(anchor(--worked-on start) + var(--space-2));
     }
-  }
-}
-
-@keyframes working-turns {
-  to {
-    rotate: 1turn;
-  }
-}
-
-/* Breathes instead of turning. */
-@media (prefers-reduced-motion: reduce) {
-  .working {
-    animation: tab-icon-works 1.6s ease-in-out infinite alternate;
   }
 }
 

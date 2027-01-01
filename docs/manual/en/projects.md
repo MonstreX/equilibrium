@@ -32,7 +32,7 @@ You need not look into every tab. The corner of a project's picture shows the mo
 | Sign | Meaning | What to do |
 |---|---|---|
 | Pulsing yellow dot | An agent waits for your answer | Open it: nothing goes on without you |
-| Turning ring | An agent works | Nothing |
+| Light running round small squares | An agent works | Nothing |
 | Pulsing green dot | There is an answer you have not seen | Read it when you have time |
 | Still dot | The answer is ready, but something still runs in the background | Nothing, or look at the panel **In the background** |
 | Pause sign | No agent works | Nothing |
