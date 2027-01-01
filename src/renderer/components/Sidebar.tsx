@@ -18,7 +18,7 @@ import { Resizer } from "./Resizer";
  */
 export function Sidebar() {
   const { leftWidth, leftNarrow, arrangement } = useSettings();
-  const { panel, isOpen, close, handlers } = useOpening<HTMLElement>(leftNarrow);
+  const { panel, stage, close, handlers } = useOpening<HTMLElement>(leftNarrow);
   const side = sideOf(arrangement, "projects");
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [grouping, setGrouping] = useState(false);
@@ -29,7 +29,11 @@ export function Sidebar() {
   }, [leftWidth]);
 
   const width = dragWidth ?? leftWidth;
-  const look = !leftNarrow ? "" : isOpen ? " sidebar__body--over" : " sidebar__body--icons";
+  const looks = {
+    closed: leftNarrow ? " sidebar__body--icons" : "",
+    open: " sidebar__body--over",
+    closing: " sidebar__body--over sidebar__body--closing",
+  };
   const change = () => {
     close();
     changeSettings({ leftNarrow: !leftNarrow });
@@ -44,7 +48,7 @@ export function Sidebar() {
       aria-label={t().project.list}
       {...(leftNarrow && handlers)}
     >
-      <div className={`sidebar__body${look}`} style={{ inlineSize: isOpen ? width : undefined }}>
+      <div className={`sidebar__body${looks[stage]}`} style={{ inlineSize: stage === "closed" ? undefined : width }}>
         <header className="sidebar__header" data-panel-header title={t().project.movePanel}>
           <IconButton
             icon={leftNarrow ? "panelWide" : "panelNarrow"}

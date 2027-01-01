@@ -68,15 +68,25 @@ it("shows only icons after a click, and the middle gets the room", async () => {
 
 it("opens over the middle while the pointer is on it, and everything stays where it was", async () => {
   const [main, before] = [await widthOf(".workspace__main"), await icons()];
+  await panel.evaluate((own) => {
+    own.addEventListener("transitionend", (event) => {
+      const { target, propertyName } = event as TransitionEvent;
+      if ((target as HTMLElement).classList.contains("sidebar__body"))
+        own.dataset.moved = `${own.dataset.moved ?? ""} ${propertyName}`;
+    });
+  });
+  const moved = () => panel.getAttribute("data-moved");
   await page.locator(`.project[data-sort-id="${lab.id}"] .project__icon`).hover();
   await over.waitFor();
   expect(await widthOf(".workspace__main")).toBe(main);
   expect(await icons()).toEqual(before);
+  await expect.poll(moved).toBe(" clip-path");
   await stage.shot("sidebar-over");
   await page.locator(`.project[data-sort-id="${shop.id}"] .project__name`).click();
   await until("the project", async () => (await stage.call("getState")).activeProjectId === shop.id);
   await over.waitFor();
   await away();
+  await page.locator(".sidebar__body--closing").waitFor();
   await over.waitFor({ state: "detached" });
 });
 

@@ -63,12 +63,18 @@
   background: var(--color-surface);
 }
 
-/* As wide as the icon of a project with the room beside it. */
+/* As wide as the icon of a project with the room beside it, and the line at the edge. */
 .sidebar--narrow {
-  inline-size: calc(2.4 * var(--rem) + 4 * var(--space-2));
+  --strip: calc(2.4 * var(--rem) + 4 * var(--space-2) - 1px);
+
+  inline-size: calc(var(--strip) + 1px);
 }
 
+/* Its seen part is what moves when the panel opens and closes: nothing in it gets another place or size meanwhile. */
 .sidebar__body {
+  --beyond: calc(-2 * var(--rem));
+
+  clip-path: inset(0 var(--beyond));
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -86,10 +92,25 @@
   border-inline-end-width: 1px;
   background: var(--color-surface);
   box-shadow: 0 0 calc(1.5 * var(--rem)) var(--color-shadow);
+  transition: clip-path 260ms cubic-bezier(0.4, 0, 0.2, 1);
 
   .sidebar--right > & {
     inset-inline: auto 0;
     border-inline-width: 1px 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/* Only the icons are seen. */
+.sidebar__body--icons,
+.sidebar__body--closing {
+  clip-path: inset(0 calc(100% - var(--strip)) 0 0);
+
+  .sidebar--right > & {
+    clip-path: inset(0 0 0 calc(100% - var(--strip)));
   }
 }
 

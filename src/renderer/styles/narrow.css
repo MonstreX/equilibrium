@@ -46,7 +46,7 @@
 /* The panel with the projects while it shows only their icons. The words stay for screen readers and for the height of the
    rows: nothing moves when the panel opens under the pointer. */
 .sidebar__body--icons {
-  & :is(.sidebar__title, .project__titles, .project__note, .usage, .group__name, .group__count, .group__empty),
+  & :is(.sidebar__title, .project__titles, .project__note, .usage__part, .group__name, .group__count, .group__empty),
   & :is(.inactive__title, .inactive__head > .group__count, .inactive__name, .inactive__action, .inactive__empty) {
     overflow: hidden;
     white-space: nowrap;

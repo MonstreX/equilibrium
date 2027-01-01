@@ -11,6 +11,11 @@ import {
 /** The pointer that only passes over the panel opens nothing, and may leave it for a moment. */
 const OPEN_MS = 150;
 const CLOSE_MS = 300;
+/** As long as the movement in `layout.css`. */
+const MOVE_MS = 260;
+
+/** While it is closing, the panel still lies over its neighbours. */
+type Stage = "closed" | "open" | "closing";
 
 /** What the user does in the panel or with the panel must not go with it. Questions asked from it stand outside of it. */
 const isBusy = (panel: HTMLElement) =>
@@ -20,8 +25,8 @@ const isBusy = (panel: HTMLElement) =>
 
 interface Opening<Panel extends HTMLElement> {
   panel: RefObject<Panel | null>;
-  isOpen: boolean;
-  /** At once, and not open again before the pointer has left the panel. */
+  stage: Stage;
+  /** Without waiting, and not open again before the pointer has left the panel. */
   close(): void;
   /** For the panel. */
   handlers: {
@@ -37,7 +42,7 @@ interface Opening<Panel extends HTMLElement> {
 /** A narrow panel opens over its neighbours while the pointer or the focus of the keys is in it. */
 export function useOpening<Panel extends HTMLElement>(isNarrow: boolean): Opening<Panel> {
   const panel = useRef<Panel>(null);
-  const [isOpen, setOpen] = useState(false);
+  const [stage, setStage] = useState<Stage>("closed");
   const timer = useRef<number>(undefined);
   const isRefused = useRef(false);
   /** The user goes through it with the keys, so it stays as long as the focus does. */
@@ -47,7 +52,7 @@ export function useOpening<Panel extends HTMLElement>(isNarrow: boolean): Openin
     if (isNarrow) return () => window.clearTimeout(timer.current);
     isRefused.current = false;
     byKeys.current = false;
-    setOpen(false);
+    setStage("closed");
   }, [isNarrow]);
 
   const later = (run: () => void, time: number) => {
@@ -56,7 +61,9 @@ export function useOpening<Panel extends HTMLElement>(isNarrow: boolean): Openin
   };
   const shut = () => {
     byKeys.current = false;
-    setOpen(false);
+    // The wide panel goes the same way when it becomes narrow.
+    setStage((now) => (now === "closed" && isNarrow ? now : "closing"));
+    later(() => setStage("closed"), MOVE_MS);
   };
   const isHeld = () => {
     const own = panel.current;
@@ -64,14 +71,13 @@ export function useOpening<Panel extends HTMLElement>(isNarrow: boolean): Openin
   };
   const leave = () => later(() => (isHeld() ? leave() : shut()), CLOSE_MS);
   const close = () => {
-    window.clearTimeout(timer.current);
     isRefused.current = panel.current?.matches(":hover") ?? false;
     shut();
   };
   const handlers: Opening<Panel>["handlers"] = {
     onPointerEnter: ({ pointerType }) => {
       // A finger has no way to leave the panel again.
-      if (pointerType !== "touch" && !isRefused.current) later(() => setOpen(true), OPEN_MS);
+      if (pointerType !== "touch" && !isRefused.current) later(() => setStage("open"), OPEN_MS);
     },
     onPointerLeave: () => {
       isRefused.current = false;
@@ -83,14 +89,14 @@ export function useOpening<Panel extends HTMLElement>(isNarrow: boolean): Openin
     onFocus: ({ target }) => {
       if (!target.matches(":focus-visible")) return;
       byKeys.current = true;
-      if (isOpen) return;
+      if (stage === "open") return;
       window.clearTimeout(timer.current);
-      setOpen(true);
+      setStage("open");
     },
     onBlur: leave,
     onKeyDown: ({ key }) => {
       if (key === "Escape" && panel.current && !isBusy(panel.current)) close();
     },
   };
-  return { panel, isOpen: isNarrow && isOpen, close, handlers };
+  return { panel, stage: isNarrow ? stage : "closed", close, handlers };
 }

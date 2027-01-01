@@ -255,7 +255,28 @@ it("keeps the sign of a folded group in the narrow panel", async () => {
   expect(signThere.start).toBeLessThan(pictureThere.start);
   expect(signThere.end).toBeGreaterThan(pictureThere.start);
   expect(signThere.end).toBeLessThan(pictureThere.end);
-  await stage.call("updateSettings", { arrangement: "projects-main-files", leftNarrow: false });
+  await stage.call("updateSettings", { arrangement: "projects-main-files" });
+  await page.locator(".sidebar--left .sidebar__body--icons").waitFor();
+
+  // Without the pointer, which would open the panel. Under the icon of a project stays the one of its agent.
+  const fold = () =>
+    group("Trials")
+      .locator(".group__fold")
+      .evaluate((one: HTMLElement) => one.click());
+  await fold();
+  const agentIcon = card(project.id).locator(".provider-icon");
+  await agentIcon.waitFor();
+  expect(await agentIcon.evaluate((one) => one.checkVisibility({ opacityProperty: true }))).toBe(true);
+  const [under, above] = [
+    await agentIcon.boundingBox(),
+    await card(project.id).locator(".project__icon").boundingBox(),
+  ];
+  expect(under?.x).toBe(above?.x);
+  const percent = card(project.id).locator(".usage__part").first();
+  expect(await percent.evaluate((one) => one.checkVisibility({ opacityProperty: true }))).toBe(false);
+  await stage.shot("sidebar-narrow-agents");
+  await fold();
+  await stage.call("updateSettings", { leftNarrow: false });
   await page.locator(".sidebar__body--icons").waitFor({ state: "detached" });
 });
 
