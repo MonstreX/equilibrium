@@ -1,33 +1,49 @@
 {
-  "version": "0.3.0",
-  "date": "2026-12-31",
+  "version": "0.4.0",
+  "date": "2027-01-01",
   "title": {
-    "en": "Projects on a server over SSH, and a manual",
-    "ru": "Проекты на сервере по SSH и руководство"
+    "en": "Pictures and pages in chats, limits at a glance, an installer",
+    "ru": "Картинки и страницы в чатах, лимиты на виду, установщик"
   },
   "sections": [
     {
       "kind": "new",
       "points": [
         {
-          "en": "A folder on a server with Linux can be a project: terminals, chats, accounts, conversations, files, Git and the browser work there over SSH",
-          "ru": "Проектом может быть папка на сервере с Linux: терминалы, чаты, аккаунты, разговоры, файлы, Git и браузер работают там по SSH"
+          "en": "Chats show pictures, and agents can show a picture or a small working page right in the conversation",
+          "ru": "Чаты показывают картинки, а агенты могут вывести картинку или маленькую рабочую страницу прямо в разговор"
         },
         {
-          "en": "Agents on a server go on when the connection breaks or the app is closed, and nothing you have typed is lost",
-          "ru": "Агенты на сервере продолжают работу при обрыве связи и при закрытой программе, а набранный текст не теряется"
+          "en": "A message sent while the agent works reaches Claude Code and Codex at their next step, as in a terminal. If messages are to wait, a setting brings that back, and “Send now” lets a single one go at once",
+          "ru": "Сообщение, отправленное во время работы, Claude Code и Codex получают на ближайшем шаге, как в терминале. Ожидание конца ответа возвращает настройка, а «Отправить сейчас» отправит отдельное сообщение сразу"
         },
         {
-          "en": "In the browser of such a project localhost is the server, without forwarding any ports",
-          "ru": "В браузере такого проекта localhost — это сам сервер, пробрасывать порты не нужно"
+          "en": "Two thin bars below the icon of a project show the limits of its open agents from 50 % on. The bars in the list of projects and on tabs are off now; the settings bring them back",
+          "ru": "Две тонкие полоски под значком проекта показывают лимиты его открытых агентов, начиная с 50 %. Полоски в списке проектов и на табах теперь выключены, вернуть их можно в настройках"
         },
         {
-          "en": "Codex on a server can be logged in with a code or through the browser of this computer",
-          "ru": "В Codex на сервере можно войти по коду или через браузер этого компьютера"
+          "en": "After a limit has stopped the work and another account goes on, one click continues it",
+          "ru": "Если работу остановил лимит и вы сменили аккаунт, её можно продолжить одним нажатием"
         },
         {
-          "en": "A manual in English and Russian, with a quick start, on the page of the project at GitHub",
-          "ru": "Руководство на русском и английском с быстрым стартом, на странице проекта в GitHub"
+          "en": "The panel with the projects can be made narrow, so that only the icons stay. It opens under the mouse pointer",
+          "ru": "Панель проектов можно сузить до одних значков. Под указателем мыши она раскрывается"
+        },
+        {
+          "en": "An installer for Windows, beside the zip file",
+          "ru": "Установщик для Windows, рядом с архивом zip"
+        },
+        {
+          "en": "/compact in a chat with Codex",
+          "ru": "Команда /compact в чате с Codex"
+        },
+        {
+          "en": "Your own messages have a button to copy them and show their time",
+          "ru": "У ваших сообщений есть кнопка копирования и время отправки"
+        },
+        {
+          "en": "Projects of a server that cannot be reached have their whole menu, and attempts to connect can be stopped",
+          "ru": "У проектов недоступного сервера работает всё меню, а попытки подключения можно остановить"
         }
       ]
     },
@@ -35,8 +51,24 @@
       "kind": "fixed",
       "points": [
         {
-          "en": "Lists in the settings no longer lie over the title beside them, also in a narrow window",
-          "ru": "Списки в настройках больше не налезают на название рядом, в том числе в узком окне"
+          "en": "The app starts quicker from a slow disk and shows at once in Windows that it is starting",
+          "ru": "Программа быстрее запускается с медленного диска, а в Windows сразу видно, что запуск идёт"
+        },
+        {
+          "en": "Long conversations no longer hold up typing",
+          "ru": "Длинные разговоры больше не тормозят набор текста"
+        },
+        {
+          "en": "“Full access” of Codex holds at once, also in the middle of an answer",
+          "ru": "«Полный доступ» в Codex действует сразу, даже посреди ответа"
+        },
+        {
+          "en": "The limits of all open agents are renewed by themselves",
+          "ru": "Лимиты всех открытых агентов обновляются сами"
+        },
+        {
+          "en": "A chat no longer jumps back to its end when you scroll away while a picture is being loaded",
+          "ru": "Чат больше не прыгает в конец, если прокрутить его вверх, пока догружается картинка"
         }
       ]
     }

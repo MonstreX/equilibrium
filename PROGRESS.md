@@ -5,15 +5,15 @@ and what was learnt on the way. Keep it short: replace what is no longer true.
 
 ## State (2027-01-01)
 
-Version 0.3.0 is the release of 2026-12-31, after 0.2.0 on the same day; 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
-(R1 to R10, ADR-0015) are new in 0.3.0; besides the tests the user has only begun to work with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
+Version 0.4.0 is the release of 2027-01-01, after 0.3.0 and 0.2.0 on the day before; 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
+(R1 to R10, ADR-0015) came with 0.3.0; besides the tests the user has only begun to work with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
 
 The tests of projects on a server have a stand, `tests/app/ssh-stand.ts`: an own `sshd` without administrator
 rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and a line that can be slowed down, frozen and cut. `server.e2e.ts` runs only with a real server
 (`ADE_TEST_MACHINE`, `ADE_SSH_CONFIG`), `server-password.e2e.ts` only with one that takes a password (`ADE_TEST_PASSWORD_SERVER`, `ADE_TEST_PASSWORD`), and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
-After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017), which `npm run release` makes beside the zip; projects of a server that is not connected can be removed and made inactive, and the attempts to
+New in 0.4.0: an installer for Windows (U8, ADR-0017), which `npm run release` makes beside the zip; projects of a server that is not connected can be removed and made inactive, and the attempts to
 connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars; a light round small squares as the sign of work;
 a quicker start from a hard disk and a splash in Windows (U9, ADR-0018); full access of Codex holds at once (C4); long conversations no longer hold up typing; words while something is opened (P5);
 pictures of results and files in chats, and tools for agents to show a picture or a small page with scripts (C27, C28, ADR-0019);
@@ -23,7 +23,8 @@ one click goes on after a limit has stopped the work (C24a); a message during th
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
-Last whole runs, of 0.3.0: 1820 unit tests, 579 tests of the built app on Windows and 468 on Debian, none failed.
+Last whole runs, of 0.4.0: 1899 unit tests, 624 tests of the built app on Windows and 498 on Debian, none failed.
+Once in a whole run before that `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after that passed. The cause is not known.
 
 ## Known defects
 
