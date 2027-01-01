@@ -25,6 +25,8 @@ vi.setConfig({ testTimeout: 90_000, hookTimeout: 180_000 });
 
 const NAME = `Equilibrium Test ${process.pid}`;
 const PROGRAM = "Equilibrium.exe";
+/** What the shortcuts start: it shows that the app is on its way. */
+const START = "EquilibriumStart.exe";
 const SYSTEM = join(process.env.WINDIR ?? "C:\\Windows", "System32");
 const ROAMING = process.env.APPDATA ?? join(homedir(), "AppData", "Roaming");
 const LOCAL = process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local");
@@ -44,7 +46,7 @@ const setupOf = (version: string) => join(made, `setup-${version}.exe`);
 async function make(version: string): Promise<void> {
   const build = join(made, version);
   mkdirSync(join(build, "resources", "deep"), { recursive: true });
-  copyFileSync(join(SYSTEM, "PING.EXE"), join(build, PROGRAM));
+  for (const file of [PROGRAM, START]) copyFileSync(join(SYSTEM, "PING.EXE"), join(build, file));
   writeFileSync(join(build, ABOUT), JSON.stringify({ version }));
   writeFileSync(join(build, "resources", `${version}.txt`), version);
   // Only the one in the folder of the app describes the build.
@@ -81,6 +83,12 @@ async function uninstall(...more: string[]): Promise<number | null> {
   const file = join(OWN, "uninstall.exe");
   const [code] = await once(spawn(file, args, { windowsVerbatimArguments: true, stdio: "ignore" }), "exit");
   return code;
+}
+
+function lead(shortcut: string, program: string): void {
+  const script =
+    "$ErrorActionPreference = 'Stop'; $s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:LINK); $s.TargetPath = $env:OTHER; $s.Save()";
+  powershell(script, { LINK: shortcut, OTHER: program });
 }
 
 const icacls = (...args: string[]) => execFileSync(join(SYSTEM, "icacls.exe"), args, { stdio: "ignore" });
@@ -128,7 +136,7 @@ it("installs the app, tells Windows of it and removes both again", async () => {
     "$place = (New-Object -ComObject Shell.Application).NameSpace((Split-Path $env:LINK)); " +
     "$file = $place.ParseName((Split-Path $env:LINK -Leaf)); $link = $file.GetLink; " +
     "$file.ExtendedProperty('System.AppUserModel.ID'); $link.Path -eq $env:PROGRAM; $link.WorkingDirectory -eq (Split-Path (Split-Path $env:PROGRAM))";
-  const answer = powershell(ask, { LINK: MENU, PROGRAM: join(target, PROGRAM) });
+  const answer = powershell(ask, { LINK: MENU, PROGRAM: join(target, START) });
   expect(answer.split(/\r?\n/)).toEqual([NAME, "True", "True"]);
 
   mkdirSync(DATA);
@@ -240,9 +248,7 @@ it("deletes the projects and settings only at a word, and all or nothing", async
   icacls(join(target, deep), "/deny", `${EVERYBODY}:(DC)`);
   icacls(join(target, file), "/deny", `${EVERYBODY}:(DE)`);
   // Another copy has taken the shortcut over.
-  const other =
-    "$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:LINK); $s.TargetPath = $env:OTHER; $s.Save()";
-  powershell(other, { LINK: MENU, OTHER: join(SYSTEM, "PING.EXE") });
+  lead(MENU, join(SYSTEM, "PING.EXE"));
   expect(await uninstall("/DATA")).toBe(4);
   expect([besides(), existsSync(DATA), entry() !== null]).toEqual([["My App.old"], false, true]);
   expect(existsSync(join(`${target}.old`, ABOUT))).toBe(true);
@@ -279,6 +285,15 @@ it("is not stopped by empty folders beside the app, and tells of one that is not
   rmSync(join(`${target}.old`, "own.txt"));
   expect(await uninstall()).toBe(0);
   expect([besides(), entry()]).toEqual([[], null]);
+});
+
+it("also removes a shortcut that starts the app itself, as those from before the splash do", async () => {
+  // The helper for shortcuts knows only the letters of its code page.
+  const plain = join(root, "App");
+  expect(await silently(setupOf("1.0.0"), plain)).toBe(0);
+  lead(MENU, join(plain, PROGRAM));
+  expect(await uninstall()).toBe(0);
+  expect([existsSync(plain), existsSync(MENU)]).toEqual([false, false]);
 });
 
 it("deletes only the link where a folder of the app is one itself", async () => {

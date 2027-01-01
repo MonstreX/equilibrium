@@ -202,6 +202,11 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
   app is then in the Start menu, on the desktop if wanted, and in the list of installed apps, which follows its updates. Installing over an older version keeps the projects and settings; an open app and
   a folder with other files are never touched. Uninstalling asks whether the projects and settings go, too; without a tick they stay. The zip stays for those who want a folder only.
 
+### Start
+
+- **U9.** In Windows a small window with the logo, the name and the moving sign of work is there at once when the app is started by a shortcut, also while a slow disk still reads the app. It has the colours of
+  the theme and goes away when the window of the app comes. An app that is open already comes to the front without it. Shortcuts to the app from before, also those pinned to the taskbar, get it by themselves.
+
 ### Restoring
 
 It is the cornerstone of the app and works in the same way after an ordinary end and after a failure: of the app, of the power, of a

@@ -68,8 +68,8 @@ export function removeKey(dataDir: string): void {
   }
 }
 
-/** Libraries that are not a part of the built core. */
-const LIBRARIES = ["node-pty", "@anthropic-ai/claude-agent-sdk"];
+/** Libraries that are not a part of the built core: those of `scripts/outside.ts`. */
+const LIBRARIES = ["node-pty"];
 
 /** Parts the core starts by a name without a hash. */
 const PARTS = ["text-worker.js"];

@@ -3,6 +3,12 @@ import type { BrowserWindow } from "electron";
 
 export type Badge = Parameters<Api["setBadge"]>[0];
 
+/** Of the theme: for what is on the screen before the app has read its settings. */
+export interface StartColors {
+  background: string;
+  text: string;
+}
+
 export interface EndEvents {
   /** The system asks whether it may shut down, and may still be refused. */
   mayEnd(): void;
@@ -24,4 +30,8 @@ export interface Desktop {
   /** Shows a sign on the icon of the window, or takes it away. A desktop without such signs does nothing. */
   showBadge(window: BrowserWindow, badge: Badge): void;
   followEnd(window: BrowserWindow, events: EndEvents): void;
+  /** Called with every state: leaves what the next start of the app shows before its window is there. */
+  prepareStart(dataDir: string, colors: StartColors): void;
+  /** The shortcuts of this app start it the quickest way. Called some time after the start. */
+  leadShortcuts(): void;
 }

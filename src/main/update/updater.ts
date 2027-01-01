@@ -156,13 +156,17 @@ export class Updater {
     }
   }
 
-  /** Removes what the last update has left. A helper that still runs keeps its files until the next start. */
+  /** Removes what the last update has left. The helper that has started this app keeps its files until it has ended, soon after. */
   private async tidy(isMissing: boolean): Promise<void> {
     const { data } = this.parts;
     const kept = [SAVED, LOG, ...(isMissing ? [READY] : [])];
     const names = await readdir(data).catch(() => []);
     for (const name of names.filter((one) => !kept.includes(one))) {
-      await rm(join(data, name), { recursive: true, force: true }).catch(() => undefined);
+      const all = { recursive: true, force: true };
+      await rm(join(data, name), all).catch(() => {
+        // Nobody waits for that. What is still held after half a minute goes with the next start.
+        rm(join(data, name), { ...all, maxRetries: 10, retryDelay: 500 }).catch(() => undefined);
+      });
     }
   }
 

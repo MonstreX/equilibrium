@@ -90,6 +90,11 @@ After a restart of the server this is normal. Projects, tabs and conversations a
 
 The installer and the program are not signed. Download them only from the page of the [releases](https://github.com/MonstreX/equilibrium/releases). In the blue window press "More info", then "Run anyway".
 
+### The start takes long
+
+From an SSD the app is there in about a second. From a hard disk the first start after you have turned the computer on may take ten seconds and more: Windows and other programs read from the same disk at that time. A small
+window with the logo shows that the app is on its way. Only another disk helps more: remove the app, which keeps your projects and settings, and choose a folder on an SSD when you install it again.
+
 ### After an update
 
 If the new version did not get into its place, the app says why at its next start; most often another program holds its folder, for example a terminal that is open in it. Close it and update once more.

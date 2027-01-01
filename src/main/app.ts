@@ -10,6 +10,7 @@ import { app, type BrowserWindow, dialog, Notification, nativeTheme, powerMonito
 import { type Alert, alertOf, OneSound } from "./alerts";
 import { Background, type Place } from "./background";
 import type { Order } from "./browser/orders";
+import { desktop } from "./desktop";
 import { startAfter } from "./env/alone";
 import { host } from "./env/host";
 import { factsOf } from "./facts";
@@ -33,6 +34,8 @@ const PAGE_CLOSES_MS = 1000;
 const PAGE_ANSWERS_MS = 3000;
 /** The refusal of another program may stop the end of Windows. */
 const END_REFUSED_MS = 60_000;
+/** When the start is over, the disk is free for it. */
+const SHORTCUTS_AFTER_MS = 5000;
 /** Windows may end this process as soon as it has heard about the end; the last words have to get out before. */
 const LAST_WORDS_MS = 300;
 
@@ -169,11 +172,16 @@ export class App {
     const state = this.machines.follow(own);
     applySettings(state);
     this.state = state;
-    colourTitleBar(this.window, state);
+    this.showColors(state);
     this.pages.follow(state);
     this.oneSound.follow(state, Date.now());
     this.updates.follow(state.settings.updateCheck);
     return state;
+  }
+
+  private showColors(state: AppState): void {
+    colourTitleBar(this.window, state);
+    desktop.prepareStart(this.dataDir, findTheme(state.settings, nativeTheme.shouldUseDarkColors).colors);
   }
 
   /** The user sees it in the window while working there. */
@@ -263,7 +271,8 @@ export class App {
     });
     powerMonitor.on("resume", () => this.machines.wake());
     // Windows itself may turn dark or light.
-    nativeTheme.on("updated", () => this.state && colourTitleBar(this.window, this.state));
+    nativeTheme.on("updated", () => this.state && this.showColors(this.state));
+    setTimeout(() => desktop.leadShortcuts(), SHORTCUTS_AFTER_MS).unref();
     this.notices.follow(this.window.webContents);
     this.slow.follow(this.window);
     this.taskbar.follow(this.window);

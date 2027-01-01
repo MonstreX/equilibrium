@@ -1,29 +1,8 @@
-// The packages that the built code needs beside itself: for the package of the app and for the core on a server.
-import { cpSync, existsSync, globSync, readFileSync } from "node:fs";
-import { isBuiltin } from "node:module";
+// The packages of others: those the built code needs beside itself, and all whose licences have to be named.
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { OUTSIDE } from "./outside.ts";
 import { ROOT } from "./platform.ts";
-
-/** The packages the built code asks for by their names. */
-function imported(): string[] {
-  const names = globSync("out/main/**/*.js", { cwd: ROOT }).flatMap((file) => {
-    const text = readFileSync(join(ROOT, file), "utf8");
-    return [...text.matchAll(/(?:\bfrom|\bimport|\bimport\(|\brequire\()\s*"([^"./][^"]*)"/g)].map(
-      ([, name = ""]) => name,
-    );
-  });
-  const packages = names.filter((name) => !isBuiltin(name) && name !== "electron");
-  return [
-    ...new Set(
-      packages.map((name) =>
-        name
-          .split("/")
-          .slice(0, name.startsWith("@") ? 2 : 1)
-          .join("/"),
-      ),
-    ),
-  ];
-}
 
 /** The folder of a package as the code in `from` finds it. */
 function find(name: string, from: string): string | undefined {
@@ -58,7 +37,7 @@ export function copyLibraries(app: string, system: (name: string) => boolean): v
   /** Without what is there for other systems, and for those who look for defects in the libraries. */
   const isUseful = (file: string) =>
     !/\.(?:pdb|map|d\.[cm]?ts)$/.test(file) && (basename(dirname(file)) !== "prebuilds" || system(basename(file)));
-  for (const folder of needed(imported())) {
+  for (const folder of needed(OUTSIDE)) {
     // A package inside of another one is found by itself and copied to its own place.
     const filter = (file: string) => isUseful(file) && (file === folder || basename(file) !== "node_modules");
     cpSync(folder, join(app, folder.slice(ROOT.length + 1)), { recursive: true, filter });

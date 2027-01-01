@@ -88,10 +88,10 @@ VIProductVersion "${VERSION}.0"
 ;--- What both programs need
 
 ; Nobody can write to a program that runs. The core of the app is the same program.
-!macro LookIfOpen folder
-  ${If} ${FileExists} "${folder}\${PROGRAM}"
+!macro LookIfOpen program
+  ${If} ${FileExists} "${program}"
     ClearErrors
-    FileOpen $0 "${folder}\${PROGRAM}" a
+    FileOpen $0 "${program}" a
     ${If} ${Errors}
       StrCpy $1 1
     ${Else}
@@ -105,10 +105,11 @@ VIProductVersion "${VERSION}.0"
   Function ${un}refuseIfOpen
     again:
     StrCpy $1 0
-    !insertmacro LookIfOpen "$INSTDIR"
-    !insertmacro LookIfOpen "$INSTDIR.previous"
-    !insertmacro LookIfOpen "$INSTDIR.old"
-    !insertmacro LookIfOpen "$INSTDIR.new"
+    !insertmacro LookIfOpen "$INSTDIR\${PROGRAM}"
+    !insertmacro LookIfOpen "$INSTDIR\${START}"
+    !insertmacro LookIfOpen "$INSTDIR.previous\${PROGRAM}"
+    !insertmacro LookIfOpen "$INSTDIR.old\${PROGRAM}"
+    !insertmacro LookIfOpen "$INSTDIR.new\${PROGRAM}"
     ${If} $1 = 1
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(own_open)" /SD IDCANCEL IDRETRY again
       SetErrorLevel 2
@@ -395,7 +396,7 @@ FunctionEnd
   ; It starts the app beside its folder: Windows does not move a folder that a program works in.
   ${GetParent} "$INSTDIR" $0
   SetOutPath "$0"
-  CreateShortCut "${file}" "$INSTDIR\${PROGRAM}"
+  CreateShortCut "${file}" "$INSTDIR\${START}"
   StrCpy $0 "${file}"
   Call introduce
 !macroend
@@ -493,7 +494,7 @@ FunctionEnd
 Function startApp
   ${GetParent} "$INSTDIR" $0
   SetOutPath "$0"
-  Exec '"$INSTDIR\${PROGRAM}"'
+  Exec '"$INSTDIR\${START}"'
 FunctionEnd
 
 ;--- The uninstaller
@@ -525,7 +526,8 @@ Function un.deleteShortcut
     ${EndIf}
     ${IUnknown::Release} $1 ""
   ${EndIf}
-  ${If} $3 == "$INSTDIR\${PROGRAM}"
+  ${If} $3 == "$INSTDIR\${START}"
+  ${OrIf} $3 == "$INSTDIR\${PROGRAM}"
     Delete "$0"
   ${EndIf}
 FunctionEnd

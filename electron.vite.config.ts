@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "electron-vite";
 import type { Plugin } from "vite";
+import { OUTSIDE } from "./scripts/outside";
 
 const shared = { "@shared": resolve(import.meta.dirname, "src/shared") };
 
@@ -26,7 +27,9 @@ export default defineConfig({
   main: {
     resolve: { alias: shared },
     build: {
+      externalizeDeps: false,
       rollupOptions: {
+        external: OUTSIDE,
         input: {
           index: resolve(import.meta.dirname, "src/main/index.ts"),
           // A program of its own, see ADR-0003.

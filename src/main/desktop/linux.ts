@@ -11,6 +11,9 @@ export const linux: Desktop = {
   },
   // No desktop of Linux has them in common.
   showBadge: () => undefined,
+  // The app starts itself here (ADR-0018).
+  prepareStart: () => undefined,
+  leadShortcuts: () => undefined,
   followEnd: (window, events) => {
     // Nobody asks beforehand here: whoever wants to refuse the end has to stop it before.
     powerMonitor.on("shutdown", events.ending);

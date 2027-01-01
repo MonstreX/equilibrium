@@ -1,4 +1,15 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -436,6 +447,24 @@ describe("the start after an update", () => {
     await updater().lastUpdate;
     expect(placement.clear).toHaveBeenCalledOnce();
   });
+
+  it.runIf(process.platform === "win32")(
+    "removes the helper as soon as it has ended, and does not wait for that",
+    async () => {
+      const folder = join(data, "helper-1");
+      mkdirSync(folder);
+      copyFileSync(join(process.env.SystemRoot ?? "C:\\Windows", "System32", "PING.EXE"), join(folder, "program.exe"));
+      const helper = spawn(join(folder, "program.exe"), ["-n", "60", "127.0.0.1"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+      await once(helper, "spawn");
+      await updater().lastUpdate;
+      expect(existsSync(join(folder, "program.exe"))).toBe(true);
+      helper.kill();
+      await vi.waitFor(() => expect(existsSync(folder)).toBe(false), { timeout: 4000, interval: 50 });
+    },
+  );
 
   it("removes what the update has left, and understands a damaged file as none", async () => {
     mkdirSync(join(data, "helper-1"));

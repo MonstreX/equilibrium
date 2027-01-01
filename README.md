@@ -44,7 +44,7 @@ The program is not signed, so Windows may warn about an unknown publisher: "More
 
 To remove it, open Settings → Apps → Installed apps in Windows. Your projects and settings stay unless you tick them there.
 
-Without an installation: download `Equilibrium-…-windows-x64.zip`, unpack it into a folder that the app may change, to update itself, and start `Equilibrium.exe`. To remove it, delete the folder.
+Without an installation: download `Equilibrium-…-windows-x64.zip`, unpack it into a folder that the app may change, to update itself, and start `EquilibriumStart.exe`: it shows at once that the app is on its way. To remove it, delete the folder.
 
 ### Debian and Ubuntu
 

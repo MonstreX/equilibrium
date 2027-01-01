@@ -21,7 +21,7 @@ export type SetupTexts = Record<string, Record<string, string | ((name: string) 
 export interface Setup {
   /** The name for people, of the folder, the shortcuts, the entry in the list of apps and the folder with the data. */
   name: string;
-  /** The file in the build that is started. */
+  /** The app in the build. The shortcuts start the small program beside it, see `start.cs`. */
   program: string;
   version: string;
   publisher: string;
@@ -100,7 +100,7 @@ export async function makeSetup({ name, program, version, publisher, page, build
     writeFileSync(texts, textsFor(name, words));
     writeFileSync(files, filesIn(build, "build.json"));
     const values = {
-      ...{ NAME: name, PROGRAM: program, VERSION: version, PUBLISHER: publisher, PAGE: page, BUILD: build, OUT: out },
+      ...{ NAME: name, PROGRAM: program, START: program.replace(/\.exe$/, "Start.exe"), VERSION: version, PUBLISHER: publisher, PAGE: page, BUILD: build, OUT: out },
       ...{ TEXTS: texts, FILES: files, ICON: join(ROOT, "resources", "logo", "equilibrium.ico") },
       PICTURE: join(ROOT, "scripts", "setup.bmp"),
       COPYRIGHT: readFileSync(join(ROOT, "LICENSE"), "utf8").match(/^Copyright.*$/m)?.[0] ?? publisher,

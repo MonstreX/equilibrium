@@ -1,6 +1,8 @@
-// What Windows offers only to programs of its own kind. Compiled by `package.ts` with the compiler that Windows has.
+// What Windows offers only to programs of its own kind. Compiled by `platform-windows.ts` with the compiler that Windows has.
 //   windows.exe brand <target.exe> <donor.exe>   gives the target the icon, the name and the version of the donor
 //   windows.exe hidden <program> [arguments]     runs a program on a desktop that nobody sees, until its end
+//   windows.exe watch <ms> <program> [arguments] the same for this time, and tells of every window that comes or goes:
+//                                                milliseconds since the start, + or -, number and name of the process, title
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -62,13 +64,21 @@ static class Program
     [DllImport("kernel32")] static extern uint WaitForSingleObject(IntPtr handle, uint ms);
     [DllImport("kernel32")] static extern bool GetExitCodeProcess(IntPtr process, out int code);
 
+    delegate bool OnWindow(IntPtr window, IntPtr more);
+
+    [DllImport("user32")] static extern bool EnumDesktopWindows(IntPtr desktop, OnWindow each, IntPtr more);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+    [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+
     static int Main(string[] args)
     {
         try
         {
             if (args.Length == 3 && args[0] == "brand") { Brand(args[1], args[2]); return 0; }
             if (args.Length > 1 && args[0] == "hidden") return Hidden(args);
-            Console.Error.WriteLine("brand <target> <donor> | hidden <program> [arguments]");
+            if (args.Length > 2 && args[0] == "watch") return Watch(int.Parse(args[1]), args);
+            Console.Error.WriteLine("brand <target> <donor> | hidden <program> [arguments] | watch <ms> <program> [arguments]");
             return 2;
         }
         catch (Exception error) { Console.Error.WriteLine(error.Message); return 1; }
@@ -127,17 +137,60 @@ static class Program
 
     static string Quote(string text) { return "\"" + text + "\""; }
 
-    static int Hidden(string[] args)
+    /// Starts what stands in the arguments from this place on. The desktop exists as long as this program holds it.
+    static ProcessInfo StartUnseen(string[] args, int from, out IntPtr desktop)
     {
         var name = "equilibrium-check-" + System.Diagnostics.Process.GetCurrentProcess().Id;
-        // It exists as long as this program holds it.
-        Check(CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero) != IntPtr.Zero);
-        var line = new StringBuilder(Quote(args[1]));
-        for (var i = 2; i < args.Length; i++) line.Append(" ").Append(Quote(args[i]));
+        desktop = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x10000000, IntPtr.Zero);
+        Check(desktop != IntPtr.Zero);
+        var line = new StringBuilder(Quote(args[from]));
+        for (var i = from + 1; i < args.Length; i++) line.Append(" ").Append(Quote(args[i]));
         var startup = new StartupInfo { Desktop = name };
         startup.Size = Marshal.SizeOf(startup);
         ProcessInfo process;
-        Check(CreateProcess(args[1], line, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref startup, out process));
+        Check(CreateProcess(args[from], line, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref startup, out process));
+        return process;
+    }
+
+    static Dictionary<IntPtr, string> WindowsOn(IntPtr desktop)
+    {
+        var all = new Dictionary<IntPtr, string>();
+        EnumDesktopWindows(desktop, (window, more) =>
+        {
+            var title = new StringBuilder(256);
+            if (!IsWindowVisible(window) || GetWindowText(window, title, title.Capacity) == 0) return true;
+            int process;
+            GetWindowThreadProcessId(window, out process);
+            try { all[window] = process + " " + System.Diagnostics.Process.GetProcessById(process).ProcessName + " " + title; }
+            // It has ended meanwhile, before or after it was found.
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+            return true;
+        }, IntPtr.Zero);
+        return all;
+    }
+
+    static int Watch(int ms, string[] args)
+    {
+        IntPtr desktop;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        StartUnseen(args, 2, out desktop);
+        var before = new Dictionary<IntPtr, string>();
+        while (clock.ElapsedMilliseconds < ms)
+        {
+            var now = WindowsOn(desktop);
+            foreach (var one in now) if (!before.ContainsKey(one.Key)) Console.WriteLine(clock.ElapsedMilliseconds + " + " + one.Value);
+            foreach (var one in before) if (!now.ContainsKey(one.Key)) Console.WriteLine(clock.ElapsedMilliseconds + " - " + one.Value);
+            before = now;
+            System.Threading.Thread.Sleep(10);
+        }
+        return 0;
+    }
+
+    static int Hidden(string[] args)
+    {
+        IntPtr desktop;
+        var process = StartUnseen(args, 1, out desktop);
         Console.WriteLine(process.ProcessId);
         WaitForSingleObject(process.Process, 0xFFFFFFFF);
         int code;

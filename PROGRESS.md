@@ -14,7 +14,8 @@ rights in WSL or on Linux, with a home of its own, stand-ins for the agents, and
 `server-system.e2e.ts` only with one that may be restarted (`ADE_TEST_MACHINE_SUDO=1`): a full disk, a system that ends programs with the login, a restart.
 
 After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017), which `npm run release` makes beside the zip; projects of a server that is not connected can be removed and made inactive, and the attempts to
-connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars.
+connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars; a light round small squares as the sign of work;
+a quicker start from a hard disk and a splash in Windows (U9, ADR-0018).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
@@ -49,6 +50,7 @@ Last whole runs, of 0.3.0: 1820 unit tests, 579 tests of the built app on Window
 - Linux: Codex and OpenCode, KDE, fish and ksh, a real graphics card, several monitors, a fractional scale, files dragged from other programs, sounds.
 - A restart of Windows itself while the app is open. By design everything comes back.
 - How real agents take a long record of a chat inside of a message (C25): with a short one both have answered rightly.
+- The start from a hard disk after a start of Windows, as a whole: only its parts were measured there. The splash on a screen with several monitors and scales, and buttons pinned to the taskbar that are led to it.
 - The first installation into `%LOCALAPPDATA%\Programs`: only the choice of the folder is tested.
 - Updates: the question for the password on a desktop of Linux, and a download from GitHub there. On Windows 0.1.0 was updated to 0.2.0 from GitHub.
 

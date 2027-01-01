@@ -12,6 +12,7 @@ C4Container
   System_Boundary(ade, "Equilibrium") {
     Container(window, "Window", "React, xterm.js", "Interface; no access to Node")
     Container(preload, "Preload", "Electron", "Narrow bridge with the allowed methods")
+    Container(start, "Start program", "C#, only in Windows", "Shows the splash, lets Windows fetch the files of the app and starts it, ADR-0018")
     Container(main, "Main process", "Electron, TypeScript", "Window, dialogs, clipboard, pages of the browser, updates; starts the core")
     Container(core, "Core", "Node mode of Electron, TypeScript", "Projects, terminals, accounts, chats, git, browser tools and permissions; survives a failure of the main process, ADR-0003")
     Container(jobs, "Process keeper", "PowerShell; sh in Linux", "Ends the processes of every tab with the core: a job object in Windows (ADR-0002), the mark ADE_TAB in Linux (ADR-0010)")
@@ -32,6 +33,8 @@ C4Container
   System_Ext(sites, "Web pages", "Local servers and sites")
   System_Ext(shells, "Shells", "PowerShell, cmd, Git Bash, WSL; those of the user on Linux")
   Rel(user, window, "uses")
+  Rel(user, start, "opens by a shortcut")
+  Rel(start, main, "starts, waits for its window")
   Rel(window, preload, "calls")
   Rel(preload, main, "invokes, receives events", "Electron IPC")
   Rel(main, sites, "shows", "HTTP")
