@@ -95,9 +95,13 @@ describe("the search for a newer version", () => {
     await one.check();
     expect(one.state).toMatchObject({ step: "available", offered: true, problem: null });
     const { release } = one.state;
-    expect(release).toMatchObject({ version: "0.2.0", page: `${server.url}/page` });
+    expect(release).toMatchObject({ version: "0.2.0", page: `${server.source}/tag/v0.2.0` });
     expect(release?.notes?.sections.map(({ kind }) => kind)).toEqual(["new", "fixed"]);
-    expect(release?.file).toMatchObject({ name: PACKAGE, size: 300_000, url: `${server.url}/files/${PACKAGE}` });
+    expect(release?.file).toMatchObject({
+      name: PACKAGE,
+      size: 300_000,
+      url: `${server.source}/download/v0.2.0/${PACKAGE}`,
+    });
     expect(updater().state).toMatchObject({ step: "available", offered: true, release });
     // The version has been put in place in another way.
     expect(updater({ version: "0.2.0" }).state).toMatchObject({ step: "idle", release: null, updated: false });
@@ -116,25 +120,30 @@ describe("the search for a newer version", () => {
     expect(one.state).toMatchObject({ step: "current", problem: null });
   });
 
-  it("offers only the page if the release has no description, a wrong one, or no file for this copy", async () => {
+  it("offers only the page if it does not understand the description, or if there is no file for this copy", async () => {
     const pageOnly = { version: "0.2.0", file: null };
     server.files = [{ for: "elsewhere", name: "other.zip", content: Buffer.from("x") }];
     const one = updater();
     await one.check();
     expect(one.state.release).toMatchObject({ ...pageOnly, notes: { date: "2027-01-15" } });
-    server.answers.set("/files/whats-new.json", (response) => response.end("torn {"));
+    // A later version may write it in another way.
+    const other = JSON.stringify({ ...server.published(), sections: "elsewhere" });
+    server.answers.set("/latest", (response) => response.end(other));
     await one.check();
-    expect(one.state.release).toMatchObject({ ...pageOnly, notes: null });
-    // That of another version.
-    const other = JSON.stringify({ ...server.published(), version: "0.3.0" });
-    server.answers.set("/files/whats-new.json", (response) => response.end(other));
-    await one.check();
-    expect(one.state.release).toMatchObject({ ...pageOnly, notes: null });
-    server.notes = null;
-    await one.check();
-    expect(one.state.release).toMatchObject({ ...pageOnly, notes: null });
+    expect(one.state.release).toMatchObject({ ...pageOnly, notes: null, page: `${server.source}/tag/v0.2.0` });
     await one.load();
     expect(one.state.step).toBe("available");
+  });
+
+  it("says so if the description is torn, and finds nothing if there is none", async () => {
+    server.answers.set("/latest", (response) => response.end("torn {"));
+    const one = updater();
+    await one.check();
+    expect(one.state.problem).toContain("could not be understood");
+    server.answers.clear();
+    server.notes = null;
+    await one.check();
+    expect(one.state).toMatchObject({ step: "current", release: null, problem: null });
   });
 
   it("does not take a name that leads out of its folder", async () => {
@@ -327,16 +336,13 @@ describe("the download", () => {
   });
 
   it("takes nothing over an open connection from another server", async () => {
-    const text = JSON.stringify({
-      ...{ tag_name: "v0.2.0", html_url: `${server.url}/page` },
-      assets: [
-        { name: "whats-new.json", browser_download_url: `${server.url}/files/whats-new.json` },
-        { name: PACKAGE, browser_download_url: `http://elsewhere.test/${PACKAGE}` },
-      ],
-    });
-    server.answers.set("/latest", (response) => response.end(text));
+    await updater().check();
+    // What was found is kept for the next start.
+    const kept = join(data, "updates.json");
+    const text = readFileSync(kept, "utf8");
+    expect(text).toContain(`${server.source}/download/v0.2.0/`);
+    writeFileSync(kept, text.replace(`${server.source}/download/v0.2.0/`, "http://elsewhere.test/"));
     const one = updater();
-    await one.check();
     await one.load();
     expect(one.state.problem).toContain("not a protected one");
   });

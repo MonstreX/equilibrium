@@ -9,8 +9,9 @@ look at the page themselves, delete a folder and unpack another one. The user wa
 in a format of our own and puts them in place, and a setting for how often to look.
 
 ## Decision
-- **Source**: `releases/latest` of GitHub, asked without an account, by the process with the window (`src/main/updating.ts`) through the network of
+- **Source**: the file `whats-new.json` of the newest release, by its usual address `releases/latest/download/` at GitHub, asked without an account, by the process with the window (`src/main/updating.ts`) through the network of
   Electron, which knows the proxy of the system. Only the name of the app is told. Drafts and early releases are not among the answers.
+  Until 0.4.0 the app asked the interface of GitHub for programs. That one answers an address in the network only 60 times an hour, and everybody behind one address shares them.
 - **What is new** is the file `whats-new.json`: version, date, sentences in every language of the interface, sorted into new, better and fixed. It is
   written by hand in `resources`, so every build has that of its own version. `npm run release` writes a second one for the release that also
   names the packages with their size and SHA-256. It is checked with zod and drawn as text: a tag or a link in it means nothing.

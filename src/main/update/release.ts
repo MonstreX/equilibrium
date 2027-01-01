@@ -33,12 +33,8 @@ const File = z.object({
 /** The file of a release: what is new, and what there is to download. */
 const Published = Notes.extend({ files: z.array(File).max(50) });
 
-/** What GitHub tells about a release, as far as it is needed. */
-const Told = z.object({
-  tag_name: z.string(),
-  html_url: z.url(),
-  assets: z.array(z.object({ name: z.string(), browser_download_url: z.url() })),
-});
+/** As much of it as any later version of the app will write. */
+const Told = z.object({ version });
 
 /** A release that has been found is kept for the next start. */
 export const Found: z.ZodType<Release> = z.object({
@@ -89,7 +85,7 @@ function parsed<T>(schema: z.ZodType<T>, text: string): T | null {
 
 /**
  * The newest release, `null` if there is none or it is not newer than `current`. `takes` says which of its files this copy of
- * the app can use, `null` if none.
+ * the app can use, `null` if none. `source`: the page with all releases; the files of each have their usual addresses below it.
  */
 export async function newestRelease(
   ask: Ask,
@@ -97,21 +93,15 @@ export async function newestRelease(
   current: string,
   takes: string | null,
 ): Promise<Release | null> {
-  const answer = await read(ask, source);
-  if (answer === null) return null;
-  const told = parsed(Told, answer);
-  if (!told) throw new Error(t().update.notUnderstood);
-  const newest = told.tag_name.replace(/^v/, "");
+  const text = await read(ask, `${source}/latest/download/${NOTES_FILE}`);
+  if (text === null) return null;
+  const newest = parsed(Told, text)?.version;
+  if (!newest) throw new Error(t().update.notUnderstood);
   if (!isNewer(newest, current)) return null;
-  const urlOf = (name: string) => told.assets.find((asset) => asset.name === name)?.browser_download_url;
-  const release: Release = { version: newest, page: told.html_url, notes: null, file: null };
-  const notesUrl = urlOf(NOTES_FILE);
-  const text = notesUrl ? await read(ask, checkedUrl(notesUrl, source)) : null;
-  const published = text === null ? null : parsed(Published, text);
-  // That of another version has got there by mistake.
-  if (published?.version !== newest) return release;
+  const release: Release = { version: newest, page: `${source}/tag/v${newest}`, notes: null, file: null };
+  const published = parsed(Published, text);
+  if (!published) return release;
   const { files, ...notes } = published;
   const file = files.find((one) => one.for === takes);
-  const url = file && urlOf(file.name);
-  return { ...release, notes, file: file && url ? { ...file, url } : null };
+  return { ...release, notes, file: file ? { ...file, url: `${source}/download/v${newest}/${file.name}` } : null };
 }

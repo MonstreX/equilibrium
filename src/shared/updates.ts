@@ -2,7 +2,8 @@ import type { Language } from "./types";
 
 /** Where the app comes from. */
 export const HOME_PAGE = "https://github.com/MonstreX/equilibrium";
-export const RELEASES = "https://api.github.com/repos/MonstreX/equilibrium/releases/latest";
+/** Its releases. The interface of GitHub for programs is no good for this: it answers each address 60 times an hour, whoever shares it. */
+export const RELEASES = `${HOME_PAGE}/releases`;
 
 /** The file in every release that tells what is new in it. The app has that of its own version in `resources`. */
 export const NOTES_FILE = "whats-new.json";

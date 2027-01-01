@@ -6,6 +6,15 @@ import { findOnPath } from "../../src/main/env/on-path";
 
 const PACKAGE = join("node_modules", "@openai", "codex");
 
+/**
+ * For a Codex in a test: with each new profile it looks at GitHub for plugins and skills, which answers an address only
+ * 60 times an hour. Nobody listens there; the stand-in for the model needs no proxy.
+ */
+export const NO_NETWORK = {
+  ...{ HTTPS_PROXY: "http://127.0.0.1:9", https_proxy: "http://127.0.0.1:9" },
+  ...{ NO_PROXY: "127.0.0.1,localhost", no_proxy: "127.0.0.1,localhost" },
+};
+
 /** Refuses to start under any profile but one of a test: without `CODEX_HOME` Codex takes the user's own one. */
 const guard = (real: string) => `
 import { existsSync } from "node:fs";
@@ -23,6 +32,7 @@ await import(${JSON.stringify(pathToFileURL(real).href)});
  * behind the scripts, and always names the profile.
  */
 export function installCodex(folder: string): void {
+  Object.assign(process.env, NO_NETWORK);
   const exe = findCodex();
   const [script] = findOnPath("codex.cmd");
   if (!exe || !script) throw new Error("These tests need Codex installed with npm.");

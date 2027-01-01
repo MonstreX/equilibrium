@@ -7,7 +7,7 @@ import { afterAll, expect, it } from "vitest";
 import { host } from "../../src/main/env/host";
 import { windowsToWsl } from "../../src/main/env/paths";
 import type { ChatTab, Tab, TerminalTab } from "../../src/shared/types";
-import { installCodex } from "./codex-guard";
+import { installCodex, NO_NETWORK } from "./codex-guard";
 import { codexConfig, startModel } from "./codex-model.mjs";
 import { DISTRO, inLinux, startStage, until } from "./harness";
 
@@ -472,7 +472,13 @@ it("talks to the Codex inside of WSL", async () => {
   const real = inLinux("bash -lic 'command -v codex; command -v node' 2>/dev/null").split("\n");
   const [codex, node] = real.slice(-2);
   const guard = 'case "$CODEX_HOME" in /tmp/ade-test-*) ;; *) exit 3;; esac';
-  const script = [`#!/bin/sh`, guard, `PATH="${node.replace(/\/node$/, "")}:$PATH" exec "${codex}" "$@"`].join("\\n");
+  const apart = Object.entries(NO_NETWORK).map(([name, value]) => `export ${name}=${value}`);
+  const script = [
+    `#!/bin/sh`,
+    guard,
+    ...apart,
+    `PATH="${node.replace(/\/node$/, "")}:$PATH" exec "${codex}" "$@"`,
+  ].join("\\n");
   inLinux(`mkdir -p ${home}/.codex && printf '${script}\\n' > ${home}/bin/codex && chmod +x ${home}/bin/codex`);
   const inside = spawn("wsl.exe", [
     ...["-d", DISTRO, "--exec", node],

@@ -20,7 +20,7 @@ export class ReleaseServer {
     ],
   };
   private readonly server: Server = createServer((request, response) => {
-    const path = request.url ?? "";
+    const path = this.shortOf(request.url ?? "");
     this.asked.push(path);
     const other = this.answers.get(path);
     if (other) return other(response);
@@ -42,7 +42,7 @@ export class ReleaseServer {
   }
 
   get source(): string {
-    return `${this.url}/latest`;
+    return `${this.url}/releases`;
   }
 
   /** What the file of the release says; tests change it to a wrong one. */
@@ -56,16 +56,14 @@ export class ReleaseServer {
     return { version: this.version, ...this.notes, files };
   }
 
+  /** `/latest` for the description of the newest release and `/files/<name>` for what it has, from the addresses at GitHub. */
+  private shortOf(path: string): string {
+    if (path === "/releases/latest/download/whats-new.json") return "/latest";
+    return path.replace(`/releases/download/v${this.version}/`, "/files/");
+  }
+
   private contentOf(path: string): string | Buffer | null {
-    if (path === "/latest") {
-      const names = [...(this.notes ? ["whats-new.json"] : []), ...this.files.map(({ name }) => name)];
-      return JSON.stringify({
-        tag_name: `v${this.version}`,
-        html_url: `${this.url}/page`,
-        assets: names.map((name) => ({ name, browser_download_url: `${this.url}/files/${name}` })),
-      });
-    }
-    if (path === "/files/whats-new.json") return JSON.stringify(this.published());
+    if (path === "/latest") return this.notes && JSON.stringify(this.published());
     return this.files.find(({ name }) => path === `/files/${name}`)?.content ?? null;
   }
 }

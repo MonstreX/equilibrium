@@ -73,7 +73,12 @@ it("shows the logo, the version and the way to report a defect", async () => {
   await inAbout("Report a defect").click();
   const home = "https://github.com/MonstreX/equilibrium";
   await until("four pages", async () => (await opened()).length === 4);
-  expect(await opened()).toEqual([`${server.url}/page`, `${home}/blob/main/LICENSE`, home, `${home}/issues/new`]);
+  expect(await opened()).toEqual([
+    `${server.source}/tag/v${server.version}`,
+    `${home}/blob/main/LICENSE`,
+    home,
+    `${home}/issues/new`,
+  ]);
   await inAbout("Open the folder with the logs").click();
   await stage.page.getByText(`Asked for ${stage.dataDir}`).first().waitFor();
   await stage.page.getByRole("button", { name: "Close message" }).first().click();
