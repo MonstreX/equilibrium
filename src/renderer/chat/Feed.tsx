@@ -17,10 +17,12 @@ import { showError, useLanguage, useSettings, useView } from "../state";
 import { Answers, PermissionCard, QuestionCard } from "./Asks";
 import { Earlier, type LoadEarlier } from "./Earlier";
 import { useFold } from "./folding";
-import { groupRuns, isRun, type Shown } from "./groups";
+import { GoOn } from "./GoOn";
+import { groupRuns, isRun, isStoppedByLimit, type Shown } from "./groups";
 import { CopyButton, Markdown } from "./Markdown";
 import { Picture, PictureOwner } from "./PictureViews";
 import { withKeys } from "./pictures";
+import { Queued } from "./Queued";
 import { copySelected } from "./selection";
 import { ToolCard } from "./ToolCard";
 import { ToolGroup } from "./ToolGroup";
@@ -73,9 +75,30 @@ function useEndInView(list: FeedProps["list"]): void {
   }, [list]);
 }
 
+/** Whether the user reads the end, and the way there. */
+function useEnd(list: FeedProps["list"]) {
+  const seen = useRef({ atEnd: true, top: 0 });
+  return useMemo(() => {
+    const note = () => {
+      const { scrollHeight = 0, scrollTop = 0, clientHeight = 0 } = list.current ?? {};
+      seen.current = { atEnd: scrollHeight - scrollTop - clientHeight < NEAR_END, top: scrollTop };
+    };
+    const stay = () => {
+      const element = list.current;
+      if (!element || !seen.current.atEnd) return;
+      // The user has just moved away, and the event that tells of it is still to come.
+      if (element.scrollTop < seen.current.top - 1) note();
+      if (!seen.current.atEnd) return;
+      element.scrollTo({ top: element.scrollHeight });
+      seen.current.top = element.scrollTop;
+    };
+    return { note, stay };
+  }, [list]);
+}
+
 /** Everything that was said and done in a conversation. */
 export function Feed({ list, items, works = false, busy = null, folder, live, loadEarlier, empty, dated }: FeedProps) {
-  const atEnd = useRef(true);
+  const end = useEnd(list);
   useEndInView(list);
   const { shown, nested } = useMemo(() => {
     const { top, nested } = groupTools(items.filter((item) => !isTaskStep(item)));
@@ -93,9 +116,9 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
     // A message that waits for its turn stays the last one, but it is new only once.
     const follows = followAnswer || said !== saidBefore.current || !begun.current;
     saidBefore.current = said;
-    if (atEnd.current && follows) list.current?.scrollTo({ top: list.current.scrollHeight });
+    if (follows) end.stay();
     begun.current = true;
-  }, [list, shown, followAnswer, said]);
+  }, [end, shown, followAnswer, said]);
   const current = workedOn(busy, shown);
   const show = (item: ChatItem, onOpen?: () => void) => (
     <Item
@@ -125,16 +148,13 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
       aria-label={t().chat.conversation}
       onMouseDown={copySelected}
       // A picture that has come makes the conversation longer; who reads its end stays there.
-      onLoadCapture={({ currentTarget }) => {
-        if (atEnd.current && followAnswer) currentTarget.scrollTo({ top: currentTarget.scrollHeight });
-      }}
-      onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
-        atEnd.current = scrollHeight - scrollTop - clientHeight < NEAR_END;
-      }}
+      onLoadCapture={() => followAnswer && end.stay()}
+      onScroll={end.note}
     >
       {loadEarlier && <Earlier load={loadEarlier} list={list} />}
       {items.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
       {shown.flatMap(parts)}
+      {live && !works && isStoppedByLimit(items) && <GoOn tab={live.tab} />}
     </div>
   );
 }
@@ -154,7 +174,7 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
   useLanguage();
   switch (item.type) {
     case "user":
-      return <UserMessage item={item} busy={busy} />;
+      return <UserMessage item={item} busy={busy} tab={live?.tab} />;
     case "text":
       return (
         <article className="answer">
@@ -229,7 +249,13 @@ function Thinking({ onOpen, children }: { onOpen?(): void; children: ReactNode }
   );
 }
 
-function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>; busy: Busy }) {
+interface UserMessageProps {
+  item: Extract<ChatItem, { type: "user" }>;
+  busy: Busy;
+  tab?: ChatTab;
+}
+
+function UserMessage({ item, busy, tab }: UserMessageProps) {
   return (
     <article className={`question${item.queued ? " question--queued" : ""}`} aria-label={t().chat.yourMessage}>
       {busy && <Working busy={busy} />}
@@ -237,7 +263,7 @@ function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>
         <Picture key={key} src={dataUrlOf(image)} name={t().chat.attachment} look="attached" />
       ))}
       <p className="question__text">{item.text}</p>
-      {item.queued && <span className="question__queued">{t().chat.queued}</span>}
+      {item.queued && <Queued item={item} tab={tab} />}
       {item.handed && (
         <details className="question__handed">
           <summary>{t().chat.handed}</summary>

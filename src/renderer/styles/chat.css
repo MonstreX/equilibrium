@@ -92,6 +92,17 @@
   font-size: var(--text-small);
 }
 
+.question__now {
+  margin-inline-start: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .answer {
   position: relative;
   min-inline-size: 0;

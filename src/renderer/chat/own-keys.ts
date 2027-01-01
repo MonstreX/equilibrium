@@ -17,8 +17,8 @@ const refusals = new WeakMap<HTMLIFrameElement, number>();
 const stops = new Map<HTMLIFrameElement, () => void>();
 let clickedAt = NEVER;
 let tabAt = NEVER;
-/** The user has gone into a page and has not come back yet. */
-let isInside = false;
+/** The page the user has gone into and has not come back from yet. */
+let inside: HTMLIFrameElement | undefined;
 
 const isFrame = (element: Element | null): element is HTMLIFrameElement => element instanceof HTMLIFrameElement;
 const isWithin = (at: number, time: number) => performance.now() - at < time;
@@ -29,9 +29,9 @@ const isWithin = (at: number, time: number) => performance.now() - at < time;
  */
 function giveBack(): void {
   const { activeElement } = document;
-  if (!isFrame(activeElement) || isInside) return;
-  isInside = isWithin(clickedAt, TOGETHER_MS) || isWithin(tabAt, TAB_MS);
-  if (isInside) return;
+  if (!isFrame(activeElement) || inside === activeElement) return;
+  inside = isWithin(clickedAt, TOGETHER_MS) || isWithin(tabAt, TAB_MS) ? activeElement : undefined;
+  if (inside) return;
   refused = { frame: activeElement, at: performance.now() };
   const times = (refusals.get(activeElement) ?? 0) + 1;
   refusals.set(activeElement, times);
@@ -49,8 +49,21 @@ function clicked(): void {
   if (frame.isConnected) frame.focus({ preventScroll: true });
 }
 
+/** The user is back from a page. The click was for that time there, and lets no page in once more. */
+function comeBack(): void {
+  if (!inside) return;
+  inside = undefined;
+  clickedAt = NEVER;
+}
+
+/** When a page with the keys goes away, the window hears nothing of it: no event tells that the user is back. */
+function forgetInside(): void {
+  if (!isFrame(document.activeElement)) comeBack();
+}
+
 /** Has to be in force as long as there is this page. `stop` ends a page that does not leave the keys alone. */
 export function keepKeys(frame: HTMLIFrameElement, stop: () => void): () => void {
+  forgetInside();
   stops.set(frame, stop);
   const note = ({ target }: FocusEvent) => {
     if (target instanceof HTMLElement && !isFrame(target)) last = target;
@@ -60,9 +73,6 @@ export function keepKeys(frame: HTMLIFrameElement, stop: () => void): () => void
   };
   // Not inside of the event: the window has not finished moving the focus yet.
   const leave = () => void setTimeout(giveBack);
-  const comeBack = () => {
-    isInside = false;
-  };
   if (document.activeElement instanceof HTMLElement && !isFrame(document.activeElement)) last = document.activeElement;
   document.addEventListener("focusin", note);
   document.addEventListener("keydown", press, true);
@@ -76,5 +86,6 @@ export function keepKeys(frame: HTMLIFrameElement, stop: () => void): () => void
     window.removeEventListener("focus", comeBack);
     unhear();
     stops.delete(frame);
+    forgetInside();
   };
 }

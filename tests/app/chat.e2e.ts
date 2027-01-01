@@ -128,8 +128,9 @@ it("shows limits and context only where the user wants them", async () => {
     await until("only these bars are gone", async () =>
       (await shown()).every((count, i) => count === (i === index ? 0 : 1)),
     );
-    // The sign of the agent in the card belongs to its bars: alone it would only take a line.
-    expect(await page.locator(".project--active .provider-icon--claude").count()).toBe(index === 0 ? 0 : 1);
+    // The card still says which agent it is: without its bars at the corner of the icon.
+    expect(await page.locator(".project--active .provider-icon--claude").count()).toBe(1);
+    expect(await page.locator(".project--active .agent-sign").count()).toBe(index === 0 ? 1 : 0);
     await turn(name);
     await until("the bars are back", async () => (await shown()).every((count) => count === 1));
   }
@@ -312,6 +313,13 @@ it("goes on under another account after the limit", async () => {
   await page.locator(".project .usage__percent--full", { hasText: "100%" }).waitFor();
   await idle();
   await stage.shot("chat-limit");
+  // The number of a full limit stays in one line, and inside of its room.
+  const full = page.locator(".usage__percent--full", { hasText: "100%" });
+  const fits = await full.evaluateAll((numbers) =>
+    numbers.map((one) => one.scrollWidth <= one.clientWidth && one.getBoundingClientRect().height < 20),
+  );
+  expect(fits.length).toBeGreaterThan(0);
+  expect(fits).not.toContain(false);
   // The button also tells what is left of the limits.
   await page.getByRole("button", { name: /^Continue as “acc2”.*12%/ }).click();
   await page.locator('.project .usage[title^="Account: acc2"]').waitFor();
@@ -321,6 +329,15 @@ it("goes on under another account after the limit", async () => {
   // Only this chat has moved.
   assert.equal(projects.find(({ id }) => id === project.id)?.accounts.claude, undefined);
   await until("the agent starts again", async () => (await stage.tabState(await chatTab())) === "idle");
+  const goOn = page.getByRole("region", { name: "The limit has stopped the work. Go on with it?" });
+  await goOn.waitFor();
+  await stage.shot("chat-go-on");
+  await goOn.getByRole("button", { name: "Go on", exact: true }).click();
+  await until("the work goes on", async () =>
+    (await log()).includes("profile .claude-acc2 got: Go on from where you were stopped."),
+  );
+  expect(await goOn.count()).toBe(0);
+  await idle();
   await say("who are you");
   await until("the other account", async () => (await log()).includes("profile .claude-acc2 got: who are you"));
   await idle();

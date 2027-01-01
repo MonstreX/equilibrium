@@ -11,6 +11,7 @@
 @import "./toolbar.css" layer(blocks);
 @import "./menu.css" layer(blocks);
 @import "./projects.css" layer(blocks);
+@import "./usage.css" layer(blocks);
 @import "./groups.css" layer(blocks);
 @import "./servers.css" layer(blocks);
 @import "./inactive.css" layer(blocks);

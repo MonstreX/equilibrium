@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { isQueued } from "@shared/chat";
+import { canJoin, isQueued } from "@shared/chat";
 import type { SessionWorker } from "@shared/session-choice";
 import { t } from "@shared/texts";
 import type {
@@ -23,6 +23,7 @@ import { answered, carrying, delivered, recall, rested } from "./carried";
 import { ALONE, beginWith, goOnWith, presentPart, renumber, withDivider } from "./chain";
 import { unwrapped } from "./earlier";
 import { heldIn, hold, letGo, queueOf } from "./held";
+import { inTurns } from "./in-turn";
 import {
   accountNote,
   failNote,
@@ -53,8 +54,8 @@ export class Chats {
   private readonly chats = new Map<string, Promise<Chat>>();
   private readonly shown: Shown;
   private readonly unsent: Unsent;
-  /** The last step in the life of an agent; the next one waits for it, see `inTurn`. */
-  private readonly steps = new Map<string, Promise<unknown>>();
+  /** For the steps in the life of an agent. */
+  private readonly inTurn = inTurns();
   private readonly restarts = new Map<string, Promise<void>>();
   /** Chats that have been closed. Their tabs are gone or are about to go. */
   private readonly closed = new Map<string, Promise<void>>();
@@ -133,36 +134,39 @@ export class Chats {
     });
   }
 
-  private pass(tabId: string, chat: Chat, message: ChatMessage): void {
+  /** A message that waits for the end of the answer goes into it. What the agent has begun with stays as it is. */
+  async sendNow(tabId: string, itemId: string): Promise<void> {
+    const chat = await this.chat(tabId);
+    await this.inTurn(tabId, async () => {
+      const own = await this.unsent.fetch(this.tab(tabId), chat, itemId);
+      if (!own || this.isClosed(tabId)) return;
+      if (this.tab(tabId).switchTo || chat.holding) return hold(chat, [own.id]);
+      this.pass(tabId, chat, own, true);
+    });
+  }
+
+  private pass(tabId: string, chat: Chat, message: ChatMessage, isNow = false): void {
     const { id } = message;
+    const wantsIn = isNow || this.store.state.settings.duringWork === "answer";
     letGo(chat, [id]);
     // Between two turns the agent rests for a moment, though it has not come to the messages in its queue.
     const others = this.tab(tabId).waiting?.some((other) => other.id !== id && !chat.unsent.has(other.id));
     const resting = chat.info.status === "idle";
     const item = chat.items.find((one) => one.id === id);
-    if (resting && !others && item && isQueued(item)) this.shown.setItem(tabId, chat, takenNow(item));
+    const joins = wantsIn && canJoin(this.tab(tabId).provider, message.text);
+    if (item && isQueued(item))
+      this.shown.setItem(tabId, chat, resting && !others ? takenNow(item) : { ...item, joins });
     if (resting) this.shown.setInfo(tabId, chat, { status: "working" });
     const own = carrying(this.store, this.tab(tabId), chat, message);
     const { handed, mark } = chat.carrier?.id === id ? chat.carrier : {};
     const shown = chat.items.find((one) => one.id === id);
     // It may have waited for another agent before, which was to get the history with it.
     if (shown?.type === "user" && shown.handed !== handed) this.shown.setItem(tabId, chat, { ...shown, handed, mark });
-    chat.agent?.send(own, this.store.state.settings.duringWork === "answer");
+    chat.agent?.send(own, wantsIn);
   }
 
   private isClosed(tabId: string): boolean {
     return this.closing || this.closed.has(tabId);
-  }
-
-  /** Two steps at once would start two agents, or the end of one would take the other with it. */
-  private inTurn<T>(tabId: string, step: () => Promise<T>): Promise<T> {
-    const result = (this.steps.get(tabId) ?? Promise.resolve()).then(step);
-    const done = result.catch(() => undefined);
-    this.steps.set(tabId, done);
-    void done.then(() => {
-      if (this.steps.get(tabId) === done) this.steps.delete(tabId);
-    });
-    return result;
   }
 
   /** The tab may have been closed a moment ago. */
@@ -171,13 +175,11 @@ export class Chats {
   }
 
   async interrupt(tabId: string): Promise<void> {
-    const chat = await this.chat(tabId);
-    await chat.agent?.interrupt();
+    await (await this.chat(tabId)).agent?.interrupt();
   }
 
   async stopWork(tabId: string, workId: string): Promise<void> {
-    const chat = await this.chat(tabId);
-    await chat.agent?.stopWork(workId);
+    await (await this.chat(tabId)).agent?.stopWork(workId);
   }
 
   async answer(tabId: string, itemId: string, answer: PermissionAnswer): Promise<void> {

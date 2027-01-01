@@ -1,6 +1,6 @@
 import { accountOf, accountOfTab, agentOf } from "@shared/accounts";
 import { usualAgent } from "@shared/agents";
-import type { ProviderId, Tab } from "@shared/types";
+import type { Account, AppState, ProviderId, Tab } from "@shared/types";
 import { useEffect, useState } from "react";
 import { isOld, usageHint, usageParts } from "../limits";
 import { useSettings, useView } from "../state";
@@ -66,15 +66,21 @@ export function UsageView({ accountId, context, look, provider }: Props) {
 
 const PLACES = { row: "usageInProjects", mini: "usageInTabs", line: "usageInChat" } as const;
 
+/** The account a tab works under. A file works under none; the card of its project then shows the usual one. */
+function accountIn(app: AppState | null, tab: Tab, inCard: boolean): Account | undefined {
+  if (!app) return undefined;
+  if (tab.kind === "terminal" || tab.kind === "chat") return accountOfTab(app, tab);
+  const project = app.projects.find(({ id }) => id === tab.projectId);
+  return inCard && project ? accountOf(app, project, usualAgent(project, app.settings)) : undefined;
+}
+
+/** The agent the card of a project names for its active tab. */
+export const useAgentOfTab = (tab: Tab): ProviderId | undefined =>
+  useView(({ app }) => accountIn(app, tab, true)?.provider ?? agentOf(tab));
+
 /** The limits of the account a tab works under and the context of its agent, if the user wants them here. */
 export function TabUsage({ tab, look }: { tab: Tab; look: "mini" | "row" | "line" }) {
-  const accountId = useView(({ app }) => {
-    if (!app) return undefined;
-    if (tab.kind === "terminal" || tab.kind === "chat") return accountOfTab(app, tab)?.id;
-    // A file works under no account; the card then shows what the project has used.
-    const project = app.projects.find(({ id }) => id === tab.projectId);
-    return look === "row" && project ? accountOf(app, project, usualAgent(project, app.settings))?.id : undefined;
-  });
+  const accountId = useView(({ app }) => accountIn(app, tab, look === "row")?.id);
   const isWanted = useSettings()[PLACES[look]];
   if (!isWanted) return null;
   const shown = { accountId, look };

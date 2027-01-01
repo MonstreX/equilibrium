@@ -304,7 +304,7 @@ it("follows the answer or stays where the question is", async () => {
   await stage.page.getByRole("button", { name: "Stop", exact: true }).waitFor();
   await field.fill("queued words");
   await press("Enter");
-  await stage.page.getByText("queued", { exact: true }).waitFor();
+  await stage.page.getByText("queued for the next step", { exact: true }).waitFor();
   const top = () => log.evaluate((list) => list.scrollTop);
   const before = await top();
   await log.locator(".tool-card").nth(3).waitFor();

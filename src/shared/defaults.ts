@@ -165,7 +165,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmClose: "always",
   copyOnSelect: true,
   sendWith: "enter",
-  duringWork: "queue",
+  duringWork: "answer",
   followAnswer: true,
   foldActions: true,
   openEdits: false,

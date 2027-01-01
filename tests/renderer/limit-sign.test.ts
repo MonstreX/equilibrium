@@ -40,18 +40,24 @@ it("takes the accounts of the agents that are open in the project", () => {
   // A shell without an agent uses up no limits.
   expect(openAccounts(app([], [chat("1", "a", "claude"), shell]), "p")).toEqual(["a"]);
   expect(openAccounts(app([], both))).toEqual(["a", "b"]);
+  // Nothing runs in a project that was put aside.
+  const state = app([], both);
+  const projects = state.projects.map((one) => ({ ...one, inactive: one.id === "p" }));
+  expect(openAccounts({ ...state, projects })).toEqual(["b"]);
+  expect(openAccounts({ ...state, projects }, "p")).toEqual([]);
 });
 
 it("shows nothing below the half, and from there both limits", () => {
   const bars = (...numbers: [number?, number?]) => limitBars(app([limitsOf("a", ...numbers)], both), ["a"], NOW);
   expect(bars(49, 49)).toEqual([]);
+  expect(bars(49.9, 49.6)).toEqual([]);
   expect(bars()).toEqual([]);
   expect(bars(50, 3)).toEqual([
     { id: "five-hours", percent: 50, level: "normal" },
     { id: "week", percent: 3, level: "normal" },
   ]);
   expect(bars(undefined, 50)).toEqual([{ id: "week", percent: 50, level: "normal" }]);
-  expect([74, 75, 89, 90, 130].map((used) => bars(used)[0])).toMatchObject([
+  expect([74.9, 75, 89.9, 90, 130].map((used) => bars(used)[0])).toMatchObject([
     { level: "normal" },
     { level: "high" },
     { level: "high" },

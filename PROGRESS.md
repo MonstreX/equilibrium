@@ -18,7 +18,8 @@ connect can be stopped (R5); the panel with the projects can show only icons and
 a quicker start from a hard disk and a splash in Windows (U9, ADR-0018); full access of Codex holds at once (C4); long conversations no longer hold up typing; words while something is opened (P5);
 pictures of results and files in chats, and tools for agents to show a picture or a small page with scripts (C27, C28, ADR-0019);
 `/compact` in a chat with Codex; the limits of all open agents are renewed by themselves; two thin bars below the icon of a project
-from 50 % on (L1a), the bars in the list of projects and on tabs are off at first.
+from 50 % on (L1a), the bars in the list of projects and on tabs are off at first, and the sign of the agent stands at the icon then (L1);
+one click goes on after a limit has stopped the work (C24a); a message during the work goes into the answer, or there by a link at the message (C8).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

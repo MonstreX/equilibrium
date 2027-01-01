@@ -254,6 +254,8 @@ export interface Api {
   chatInterrupt(tabId: string): void;
   /** Ends one piece of the work in the background. */
   chatStopWork(tabId: string, workId: string): void;
+  /** Lets a message that waits for the end of the answer go into it. */
+  chatSendNow(tabId: string, itemId: string): void;
   chatAnswer(tabId: string, itemId: string, answer: PermissionAnswer): void;
   chatConfigure(tabId: string, patch: { model?: string; effort?: string; permissionMode?: string }): void;
   /** Starts the agent of the chat again after it has failed. */

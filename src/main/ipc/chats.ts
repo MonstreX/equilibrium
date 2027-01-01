@@ -77,6 +77,7 @@ export class ChatDesk {
       chatCloseTasks: (tabId) => closeTasks(store, tabId),
       chatInterrupt: (tabId) => chats.interrupt(tabId),
       chatStopWork: (tabId, workId) => chats.stopWork(tabId, workId),
+      chatSendNow: (tabId, itemId) => chats.sendNow(tabId, itemId),
       chatAnswer: (tabId, itemId, answer) => chats.answer(tabId, itemId, answer),
       chatConfigure: (tabId, options) => chats.configure(tabId, options),
       chatRestart: (tabId) => chats.restart(tabId),

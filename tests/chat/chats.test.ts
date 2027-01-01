@@ -252,16 +252,54 @@ describe("Chats", () => {
     ready();
     await sent;
     expect(started()[0].options).toMatchObject({ permissionMode: "default" });
-    expect(agent.send.mock.calls).toMatchObject([[{ text: TEXT.text }, false]]);
+    expect(agent.send.mock.calls).toMatchObject([[{ text: TEXT.text }, true]]);
     expect(await items()).toMatchObject([{ text: TEXT.text, queued: false }]);
   });
 
-  it("lets a message go into the answer only if the user wants it so", async () => {
+  it("lets a message go into the answer, or wait if the user wants it so", async () => {
     await chats.open("t");
     await chats.send("t", TEXT);
-    store.state.settings.duringWork = "answer";
     await chats.send("t", { ...TEXT, text: "more" });
-    expect(agent.send.mock.calls.map(([, joins]) => joins)).toEqual([false, true]);
+    await chats.send("t", { ...TEXT, text: "/compact" });
+    store.state.settings.duringWork = "queue";
+    await chats.send("t", { ...TEXT, text: "last" });
+    expect(agent.send.mock.calls.map(([, joins]) => joins)).toEqual([true, true, true, false]);
+    // A command is taken only after the answer, whatever the setting says.
+    expect((await items()).slice(1)).toMatchObject([{ joins: true }, { joins: false }, { joins: false }]);
+  });
+
+  describe("a message that waits for the end of the answer", () => {
+    const takeBack = vi.fn(async (ids: string[]) => ids);
+    const waiting = async () => {
+      provider.start.mockImplementation(() => ({ ...agent, takeBack }));
+      store.state.settings.duringWork = "queue";
+      await chats.open("t");
+      await chats.send("t", TEXT);
+      await chats.send("t", { ...TEXT, text: "more" });
+      const item = (await items()).at(-1);
+      expect(item).toMatchObject({ text: "more", queued: true, joins: false });
+      return item?.id ?? "";
+    };
+
+    it("goes into it by the word of the user", async () => {
+      const id = await waiting();
+      await chats.sendNow("t", id);
+      expect(takeBack.mock.calls).toEqual([[[id]]]);
+      const [message, joins] = agent.send.mock.lastCall ?? [];
+      expect([message.text, joins]).toEqual(["more", true]);
+      // The agent leaves out a number it has seen.
+      expect(message.id).not.toBe(id);
+      expect(await items()).toMatchObject([{ text: TEXT.text }, { id: message.id, queued: true, joins: true }]);
+      expect(tab.waiting).toMatchObject([{ text: TEXT.text }, { id: message.id, text: "more" }]);
+    });
+
+    it("is not sent twice if the agent has just begun with it", async () => {
+      const id = await waiting();
+      takeBack.mockResolvedValueOnce([]);
+      await chats.sendNow("t", id);
+      expect(agent.send).toHaveBeenCalledTimes(2);
+      expect((await items()).at(-1)).toMatchObject({ id, text: "more" });
+    });
   });
 
   it("keeps what an agent tells of its choices, for the settings", async () => {

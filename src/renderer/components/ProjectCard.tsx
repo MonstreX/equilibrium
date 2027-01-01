@@ -11,6 +11,7 @@ import { putAside } from "../inactive";
 import { isResting, isUnheard, useGoneServer, usePlace } from "../machines";
 import { splitPath } from "../paths";
 import { ask, send, showError, useView } from "../state";
+import { AgentSign } from "./AgentSign";
 import { CommandsDialog } from "./CommandsDialog";
 import { GroupDialog } from "./GroupDialog";
 import { GroupItems } from "./GroupItems";
@@ -111,6 +112,7 @@ export function ProjectCard({ project, active }: Props) {
           <span className="project__icon">
             <ProjectIcon project={project} />
             <ProjectSign projectId={id} />
+            {shown && <AgentSign tab={shown} />}
             <LimitSign projectId={id} />
           </span>
           <span className="project__titles">

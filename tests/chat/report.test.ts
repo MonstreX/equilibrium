@@ -101,6 +101,10 @@ it("tells the app the common limits only, and nothing if there are none", () => 
   ];
   tellLimits({ limits }, { limits: both });
   expect(limits).toHaveBeenCalledExactlyOnceWith({ fiveHour, weekly: undefined });
+  // One of another length is known by it.
+  const month = { usedPercent: 60, resetsAt: AT, minutes: 43_200 };
+  tellLimits({ limits }, { limits: [{ kind: "week", ...month }] });
+  expect(limits).toHaveBeenLastCalledWith({ fiveHour: undefined, weekly: month });
 });
 
 it("keeps the parts that were told and the reasons of the others", async () => {

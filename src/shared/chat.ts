@@ -1,8 +1,13 @@
-import type { ChatItem } from "./types";
+import { aboutAgent } from "./agents";
+import type { ChatItem, ProviderId } from "./types";
 
 /** A message the agent has not taken yet. */
 export const isQueued = (item: ChatItem): item is Extract<ChatItem, { type: "user" }> =>
   item.type === "user" && item.queued === true;
+
+/** Whether the agent can take it into an answer that is under way. Commands always wait for the end. */
+export const canJoin = (provider: ProviderId, text: string): boolean =>
+  aboutAgent(provider).takesDuringWork && !text.trimStart().startsWith("/");
 
 /** With its time. A new one has begun `now`; of an old one without a time nobody knows it. */
 export function timed(items: ChatItem[], item: ChatItem, now: number | undefined): ChatItem {

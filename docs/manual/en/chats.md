@@ -28,9 +28,10 @@ The sign with a light running round small squares stands at the line of what the
 it, another one opens a single action with its output or its edit.
 
 - **Stop**: `Esc` or the red button. The conversation stays, you can go on from there.
-- A message sent now waits in the queue until the answer ends. If you want to correct the agent on its way, set **A message while the agent works** to
-  **Goes into the answer at once**. Claude Code and Codex then take it at their next step; for the others it waits in any case. The button for sending tells
-  what will happen.
+- A message sent now reaches Claude Code and Codex at their next step, as soon as the running command has ended. So you can correct the agent on its way.
+  For the others it waits until the answer ends, and so do commands. The button for sending tells what will happen.
+- If messages are to wait, set **A message while the agent works** to **Waits for the end of the answer**. **Send now** at a waiting message sends it into
+  the answer after all.
 - A question beside the work: `/btw what is done so far?` The answer comes in a panel of its own, the work goes on, and the conversation stays clean. Works
   with Claude Code and Codex.
 

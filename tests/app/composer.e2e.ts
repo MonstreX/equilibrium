@@ -117,13 +117,17 @@ it("tells whether a message goes into the answer or waits", async () => {
   await field().fill("slow");
   await press("Enter");
   await field().fill("more");
-  await button("Queue").waitFor();
-  await stage.call("updateSettings", { duringWork: "answer" });
   await button("Send into the answer").waitFor();
-  await field().fill("");
+  await stage.call("updateSettings", { duringWork: "queue" });
+  await button("Queue").click();
+  const more = stage.page.getByRole("article", { name: "Your message" }).filter({ hasText: "more" });
+  await more.getByRole("button", { name: "Send now" }).click();
+  await more.getByText("queued for the next step").waitFor();
+  expect(await more.count()).toBe(1);
+  expect(await more.getByRole("button", { name: "Send now" }).count()).toBe(0);
   await button("Stop").click();
   await until("the rest", async () => (await stage.tabState(await chat())) === "idle");
-  await stage.call("updateSettings", { duringWork: "queue" });
+  await stage.call("updateSettings", { duringWork: "answer" });
 });
 
 it("shows the sign of the account on the tab and among the last sessions if there are several", async () => {

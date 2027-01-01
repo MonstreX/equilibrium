@@ -1,0 +1,177 @@
+.usage {
+  display: grid;
+  gap: 2px;
+  min-inline-size: calc(6 * var(--rem));
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.usage__part--old {
+  opacity: 0.6;
+}
+
+.usage__part {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.usage__part--five-hours {
+  --usage-color: var(--color-five-hours);
+}
+
+.usage__part--week {
+  --usage-color: var(--color-week);
+}
+
+.usage__part--context {
+  --usage-color: var(--color-context);
+}
+
+.usage__track {
+  flex: 1;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--usage-color) 30%, transparent);
+}
+
+.usage__fill {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: var(--usage-color);
+}
+
+/* `ch` is the width of a digit. The sign of the percent is wider, and a full limit is bold. */
+.usage__percent {
+  flex: none;
+  inline-size: 5ch;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.usage__percent--high {
+  color: var(--color-warning);
+}
+
+.usage__percent--full {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+/* The room for the number is always the same, so all the bars have one length. */
+.usage--row {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+
+  & .usage__part {
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  & .usage__percent {
+    text-align: start;
+  }
+}
+
+/* Beside the choices under a message. */
+.usage--line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+
+  & .usage__part {
+    gap: var(--space-1);
+  }
+
+  & .usage__track {
+    flex: none;
+    inline-size: calc(2.6 * var(--rem));
+  }
+
+  & .usage__percent {
+    text-align: start;
+  }
+}
+
+/* Short bars in one line under the title of a tab. */
+.usage--mini {
+  display: flex;
+  gap: calc(0.3 * var(--rem));
+  min-inline-size: 0;
+
+  & .usage__part {
+    flex: 1;
+    max-inline-size: calc(3 * var(--rem));
+    min-inline-size: 0;
+  }
+
+  & .usage__track {
+    block-size: 3px;
+  }
+}
+
+/* Below the icon, in the free space of the card. */
+.limit-sign {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  inset-inline: 0;
+  display: grid;
+  gap: 1.5px;
+}
+
+.limit-sign__bar {
+  --usage-color: var(--color-week);
+
+  display: block;
+  overflow: hidden;
+  block-size: 2.5px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--color-text) 22%, var(--color-background));
+}
+
+.limit-sign__bar--five-hours {
+  --usage-color: var(--color-five-hours);
+}
+
+.limit-sign__bar--high {
+  --usage-color: var(--color-warning);
+}
+
+.limit-sign__bar--full {
+  --usage-color: var(--color-danger);
+}
+
+.limit-sign__fill {
+  display: block;
+  block-size: 100%;
+  background: var(--usage-color);
+}
+
+/* Across from the sign of what the agents do, and as large. */
+.agent-sign {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-start: -4px;
+  display: grid;
+  inline-size: calc(0.98 * var(--rem));
+  block-size: calc(0.98 * var(--rem));
+  padding: 1px;
+  border: 1.5px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+
+  & > .provider-icon {
+    inline-size: 100%;
+    block-size: 100%;
+    stroke-width: 2.8;
+  }
+}

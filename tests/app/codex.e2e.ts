@@ -208,8 +208,21 @@ it("stops an answer and goes on with the message in the queue", async () => {
   await idle(chat);
 });
 
-it("takes a message into the answer that is under way, if the user wants it so", async () => {
+it("takes a message that waits into the answer by a click", async () => {
+  await stage.call("updateSettings", { duringWork: "queue" });
+  await say("run New-Item hurried.txt");
+  await button("Deny").waitFor({ timeout: 25_000 });
+  await say("hurry up");
+  await button("Send now").click();
+  await stage.page.getByText("queued for the next step").waitFor();
+  await button("Allow").click();
+  await until("the answer to it", async () => (await log()).includes("echo: hurry up"), 25_000);
+  await idle(chat);
+  assert.equal(await stage.page.getByText("queued").count(), 0);
   await stage.call("updateSettings", { duringWork: "answer" });
+});
+
+it("takes a message into the answer that is under way", async () => {
   await say("run New-Item joined.txt");
   await button("Deny").waitFor({ timeout: 25_000 });
   await field().fill("also this");
@@ -219,7 +232,6 @@ it("takes a message into the answer that is under way, if the user wants it so",
   await until("the answer to it", async () => (await log()).includes("echo: also this"), 25_000);
   await idle(chat);
   assert.equal(await stage.page.getByText("queued").count(), 0);
-  await stage.call("updateSettings", { duringWork: "queue" });
 });
 
 it("goes on with the conversation after a failure", async () => {

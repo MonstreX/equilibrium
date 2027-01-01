@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -106,6 +106,8 @@ describe("the pictures an item names", () => {
     ].join("\n");
     expect(namedPictures(said(text))).toEqual(["out/chart.png", "my chart.svg", "C:/a b.png"]);
     expect(namedPictures(said(text, { streaming: true }))).toEqual([]);
+    const odd = "![x](out/chart(1).png) ![a [b] c](c.png) (![in a remark](d.png)) ![open [d](e.png)";
+    expect(namedPictures(said(odd))).toEqual(["out/chart(1).png", "c.png", "d.png"]);
   });
 
   it("are the one an agent has looked at, unless it gives the picture itself", () => {
@@ -161,6 +163,23 @@ describe("the copies", () => {
     const all = [0, 1, 2, 3].map((fromEnd) => copies.findTurn(["new", "old"], { words: "same", fromEnd }));
     expect(await Promise.all(all)).toEqual([urlOf("three"), null, urlOf("one"), null]);
     expect(await copies.findTurn(["new"], { words: "other", fromEnd: 0 })).toBeNull();
+  });
+
+  it("of which a note is broken are missing, and can be kept anew", async () => {
+    const copies = new Copies(folder);
+    await copies.keep("s", "a", urlOf("one"));
+    await copies.keepLast("s", "1", "same", urlOf("two"));
+    const notes = readdirSync(folder, { recursive: true, withFileTypes: true }).filter(({ name }) =>
+      name.endsWith(".json"),
+    );
+    for (const note of notes) writeFileSync(join(note.parentPath, note.name), "[{");
+    expect(await copies.find(["s"], "a")).toBeNull();
+    expect(await copies.findTurn(["s"], { words: "same", fromEnd: 0 })).toBeNull();
+    await copies.keep("s", "a", urlOf("three"));
+    await copies.keepLast("s", "2", "same", urlOf("four"));
+    expect(await copies.find(["s"], "a")).toBe(urlOf("three"));
+    expect(await copies.findTurn(["s"], { words: "same", fromEnd: 0 })).toBe(urlOf("four"));
+    expect(pictures().filter(({ name }) => name.endsWith(".new"))).toEqual([]);
   });
 
   it("are not made of what is too large or no picture", async () => {

@@ -74,3 +74,10 @@ export function describeRun({ tools }: Run): { text: string; failed: number } {
     failed: tools.filter(({ status }) => status === "error").length,
   };
 }
+
+/** Whether a limit has stopped the agent, and the conversation has moved to another account or agent since, without a word from the user. */
+export function isStoppedByLimit(items: ChatItem[]): boolean {
+  const last = items.findLastIndex(({ type }) => type !== "account" && type !== "agent" && type !== "notice");
+  const since = items.slice(last + 1);
+  return items[last]?.type === "limit" && since.some(({ type }) => type !== "notice");
+}

@@ -219,6 +219,9 @@ describe("a page of an agent", () => {
     expect(await inFrame(page, "asked.value")).toBe("");
     expect(await field().inputValue()).toBe("typed here");
     await field().fill("");
+    // To look into the page has counted as a click there, which lets it in for a second.
+    await stage.page.waitForTimeout(1100);
+    await field().focus();
     // A way the frame does not close: after some tries the page is stopped.
     const greedy = `<dialog id="asks"><input></dialog><button id="go" commandfor="asks" command="show-modal"></button>
       <script>setInterval(() => { asks.close(); go.click(); }, 60)</script>`;
@@ -240,6 +243,31 @@ describe("a page of an agent", () => {
     await field().click();
     await stage.page.keyboard.type("back", { delay: 30 });
     expect(await field().inputValue()).toBe("back");
+    await field().fill("");
+  });
+
+  it("gets no keys because the user was in another page that is gone", async () => {
+    await show('<input id="own">');
+    await field().fill(`pad${"\nline".repeat(300)}`);
+    await stage.page.keyboard.press("Enter");
+    await feed().getByText("got: pad").waitFor();
+    await rests();
+    const pages = feed().locator("iframe");
+    await until("no page is near", async () => (await pages.count()) === 0);
+    await feed().locator(".shown").last().scrollIntoViewIfNeeded();
+    await pages.last().waitFor();
+    await (await frame()).locator("#own").click();
+    await feed().evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+    await until("the page with the keys is gone", async () => (await pages.count()) === 0);
+    const greedy = `<dialog id="asks"><input></dialog><button id="go" commandfor="asks" command="show-modal"></button>
+      <script>setInterval(() => { asks.close(); go.click(); }, 60)</script>`;
+    await field().fill(`show page ${JSON.stringify({ html: greedy, title: "Greedy again" })}`);
+    await stage.page.keyboard.press("Enter");
+    // Nobody looks into the page here: that would count as a click.
+    const last = feed().locator(".shown").last();
+    await last.getByText("Greedy again").waitFor();
+    await last.getByRole("button", { name: "Start again" }).waitFor();
+    await rests();
     await field().fill("");
   });
 
@@ -292,7 +320,13 @@ describe("a page of an agent", () => {
     await until("pages far below do not run", async () => (await feed().locator("iframe").count()) < 4);
     await feed().evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
     await until("the last page runs", async () => (await feed().locator("iframe").count()) > 0);
-    await feed().evaluate((element) => element.scrollTo({ top: 0 }));
+    // What is loaded in the moment the user leaves the end does not take the user back there.
+    const top = await feed().evaluate((element) => {
+      element.scrollTo({ top: 0 });
+      element.querySelector("img")?.dispatchEvent(new Event("load"));
+      return element.scrollTop;
+    });
+    expect(top).toBe(0);
     await until("the last page is stopped", async () => {
       return (await feed().locator(".shown").last().locator("iframe").count()) === 0;
     });

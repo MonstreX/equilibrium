@@ -318,6 +318,7 @@ export const schemas = {
   chatCloseTasks: z.tuple([id]),
   chatInterrupt: z.tuple([id]),
   chatStopWork: z.tuple([id, z.string().min(1).max(200)]),
+  chatSendNow: z.tuple([id, z.string().min(1).max(200)]),
   chatAnswer: z.tuple([id, z.string().min(1).max(200), answer]),
   chatConfigure: z.tuple([id, chatOptions]),
   chatRestart: z.tuple([id]),

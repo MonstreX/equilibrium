@@ -25,8 +25,8 @@ export type PictureAsk = { item: string; index: number } | { item: string; path:
 export const dataUrlOf = ({ mediaType, base64 }: ChatImage): string => `data:${mediaType};base64,${base64}`;
 
 const PICTURE_FILE = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i;
-/** `![words](file.png)`, `![words](<a file.png> "title")` */
-const IN_TEXT = /!\[[^\]]*\]\(\s*(?:<([^>\n]+)>|([^\s)]+))/g;
+/** `![words](file.png)`, `![words](<a file.png> "title")`. Words may have brackets, and names parentheses, if they are in pairs. */
+const IN_TEXT = /!\[(?:[^[\]]|\[[^[\]]*\])*\]\(\s*(?:<([^>\n]+)>|((?:[^\s()]|\([^\s()]*\))+))/g;
 
 /** The file a picture of a formatted text is in, or `null` if it is not a file. */
 export const pictureFile = (href: string): string | null => fileLink(href, "")?.path ?? null;

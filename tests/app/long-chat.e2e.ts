@@ -92,7 +92,15 @@ it("says that an agent starts, over the end of the conversation and without movi
   await page.keyboard.press("Enter");
   await until("the agent rests", async () => (await stage.call("getTabStates"))[id] === "idle");
   await waitedFor();
-  const before = await page.locator(".answer").boundingBox();
+  // The last lines of the answer may reach the window a moment after the agent has come to rest.
+  const place = () => page.locator(".answer").boundingBox();
+  let before = await place();
+  await until("the whole answer", async () => {
+    await page.waitForTimeout(300);
+    const earlier = before;
+    before = await place();
+    return before?.height === earlier?.height;
+  });
   await stage.call("chatRestart", id);
   await until("the sign", async () => (await waitedFor()).includes("Starting the agent…"));
   expect(await page.locator(".answer").boundingBox()).toEqual(before);

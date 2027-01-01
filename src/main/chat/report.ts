@@ -25,7 +25,9 @@ export async function askParts<T extends Questions>(questions: T): Promise<{ tol
 export function tellLimits(events: Pick<AgentEvents, "limits">, { limits }: Pick<ChatReport, "limits">): void {
   const common = (wanted: ReportLimit["kind"]): LimitWindow | undefined => {
     const limit = limits.find(({ kind, model }) => kind === wanted && !model);
-    return limit && { usedPercent: limit.usedPercent, resetsAt: limit.resetsAt };
+    if (!limit) return undefined;
+    const { usedPercent, resetsAt, minutes } = limit;
+    return { usedPercent, resetsAt, ...(minutes ? { minutes } : {}) };
   };
   const [fiveHour, weekly] = [common("fiveHours"), common("week")];
   if (fiveHour || weekly) events.limits({ fiveHour, weekly });

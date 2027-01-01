@@ -95,12 +95,24 @@ export class Copies {
 
   private async noteOf<T extends Note | Note[]>(folder: string, name: string): Promise<T | undefined> {
     const text = await readFile(join(folder, `${hash(name)}${NOTE}`), "utf8").catch(() => undefined);
-    return text === undefined ? undefined : JSON.parse(text);
+    try {
+      return text === undefined ? undefined : JSON.parse(text);
+    } catch {
+      // Without its note a copy is missing, and can be kept anew.
+      return undefined;
+    }
   }
 
   private async putNote(folder: string, name: string, note: Note | Note[]): Promise<void> {
+    await this.putWhole(folder, `${hash(name)}${NOTE}`, JSON.stringify(note));
+  }
+
+  /** Under its name only when it is whole. */
+  private async putWhole(folder: string, name: string, data: string | Buffer): Promise<void> {
     await mkdir(folder, { recursive: true });
-    await writeFile(join(folder, `${hash(name)}${NOTE}`), JSON.stringify(note));
+    const begun = join(folder, `${randomUUID()}.new`);
+    await writeFile(begun, data);
+    await rename(begun, join(folder, name));
   }
 
   /** `null` also for one that had to make room. */
@@ -121,12 +133,8 @@ export class Copies {
     if (!start) return undefined;
     const data = Buffer.from(dataUrl.slice(start.length), "base64");
     if (data.length > LARGEST_COPY) return undefined;
-    await mkdir(folder, { recursive: true });
     const file = hash(data);
-    // Under its name only when it is whole.
-    const begun = join(folder, `${randomUUID()}.new`);
-    await writeFile(begun, data);
-    await rename(begun, join(folder, file));
+    await this.putWhole(folder, file, data);
     await this.putNote(folder, name, { file, type });
     await this.makeRoom();
     return { file, type };

@@ -28,6 +28,8 @@ export type ChatItem =
       text: string;
       images?: ChatImage[];
       queued?: boolean;
+      /** While it is queued: the agent takes it at its next step, and not only after the answer. */
+      joins?: boolean;
       /** What was said with other agents, which has gone to this one together with the message, and its mark. */
       handed?: string;
       mark?: string;

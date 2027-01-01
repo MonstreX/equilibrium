@@ -264,8 +264,14 @@ it("keeps the sign of a folded group in the narrow panel", async () => {
       .locator(".group__fold")
       .evaluate((one: HTMLElement) => one.click());
   await fold();
-  const agentIcon = card(project.id).locator(".provider-icon");
-  expect(await agentIcon.count()).toBe(0);
+  const [agent, work, whole] = [
+    await boxOf(`[data-sort-id="${project.id}"] .agent-sign`),
+    await boxOf(`[data-sort-id="${project.id}"] .project-sign`),
+    await boxOf(`[data-sort-id="${project.id}"] .project-icon`),
+  ];
+  // The agent and what it does stand at the two upper corners, equally far out.
+  expect(Math.abs(whole.start - agent.start - (work.end - whole.end))).toBeLessThanOrEqual(1);
+  const agentIcon = card(project.id).locator(".usage .provider-icon");
   await stage.call("updateSettings", { usageInProjects: true });
   await agentIcon.waitFor();
   expect(await agentIcon.evaluate((one) => one.checkVisibility({ opacityProperty: true }))).toBe(true);

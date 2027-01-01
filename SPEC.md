@@ -280,8 +280,9 @@ process that was killed.
     exchanged. It is there after a restart.
 - **C7.** Model, effort and permission mode are chosen below the input field. Levels have the names the agent gives them, untranslated. What a new chat begins with
   is said in the settings of the agent (N4).
-- **C8.** The answer can be stopped. A message sent during the work waits in a queue until the answer has ended. A setting sends it into the running
-  answer instead: Claude Code and Codex take it at their next step. For an agent that cannot do so it waits, and the button for sending says so.
+- **C8.** The answer can be stopped. A message sent during the work goes into the running answer, as in a terminal: Claude Code and Codex take it at
+  their next step. A setting lets it wait in a queue until the answer has ended instead; then a link at the message sends it into the answer after all.
+  For an agent that cannot do so it waits in any case, and the button for sending says so. Commands wait, too.
 - **C9.** Every text in a chat can be selected and copied, also code and output.
 - **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Resume" of the window "Session" (C22). For
   one project it opens from a project without tabs, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
@@ -390,6 +391,8 @@ process that was killed.
     What waits is named above the input field and can be cancelled. It waits for work in the background, too. The agent begins with nothing
     new meanwhile: messages in the queue, and those the user writes while it waits, go to the next account, or to this one after "Cancel".
   - "Log in", "Add an account…" and "Refresh limits" are there; after the login this chat goes on under that account.
+- **C24a.** When a limit has stopped an agent and the chat has moved to another account or agent, it asks whether to go on. One click sends the agent a message that says so; any other message
+  takes the question away.
 - **C25. Several agents in one chat** (ADR-0014). Another agent takes a chat over in the same tab, by the choice below the input field or by the card of a used up limit.
   - Before the change the app says what the next agent gets: with the next message of the user a shortened record of the chat, 60 000 letters at most. An agent that was in
     the chat before goes on with its own part and gets only what was said since. The message shows the record folded. A command (`/…`) goes without it, and the record follows
@@ -452,7 +455,7 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 - **L1.** The card of a project can show three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
   context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers can stand below the name
   of every tab, those with numbers stand below the input field of a chat. Each place is chosen in the settings; in the list of projects and on tabs they are
-  off at first. Without the bars the card has no sign of the provider either. The choice of an account always shows them.
+  off at first. Without the bars the sign of the provider stands in a circle at the upper left corner of the project's icon, across from the sign of the work (P4a). The choice of an account always shows them.
 - **L2.** The colour changes near the limit, at 75 % and 90 %. A limit of another length than five hours or a week is called by its length.
 - **L3.** Sources for Claude Code:
 

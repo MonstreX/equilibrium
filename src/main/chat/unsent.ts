@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { isQueued } from "@shared/chat";
 import type { ChatImage, ChatItem, ChatTab } from "@shared/types";
 import type { Store } from "../store";
 import type { ChatMessage } from "./agent";
@@ -27,6 +29,22 @@ export class Unsent {
     taken(this.store, tab, (other) => other === id);
     const rest = chat.items.filter((item) => item.id !== id);
     this.shown.setItems(tab.id, chat, rest);
+  }
+
+  /** Takes a message out of the queue of the agent, to be sent once more. There is none if the agent has begun with it. */
+  async fetch(tab: ChatTab, chat: Chat, id: string): Promise<ChatMessage | undefined> {
+    const { agent } = chat;
+    const item = chat.items.find((one) => one.id === id);
+    if (!agent?.takeBack || !item || !isQueued(item) || chat.unsent.has(id)) return undefined;
+    const back = await agent.takeBack([id]);
+    // Whoever has ended it meanwhile has seen to its queue.
+    if (!back.includes(id) || chat.agent !== agent) return undefined;
+    if (chat.carrier?.id === id) chat.carrier = undefined;
+    this.drop(tab, chat, id);
+    // Claude Code leaves out a message whose number it has seen before.
+    const message = { id: randomUUID(), text: item.text, images: item.images ?? [] };
+    this.keep(tab, chat, message);
+    return message;
   }
 
   /** What the agent has not taken goes back to the text field. `isLast`: there will be no next agent. */

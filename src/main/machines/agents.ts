@@ -134,6 +134,7 @@ const chatItem = z.discriminatedUnion("type", [
     text: long,
     images: images.optional(),
     queued: flag,
+    joins: flag,
     handed: long.optional(),
     mark: text.optional(),
   }),

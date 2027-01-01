@@ -59,8 +59,8 @@ The context is not a limit, but it uses them up: with every step the agent reads
 
 The chat shows a card with the time of the reset and your other accounts with what is left of their limits.
 
-1. **Continue as** another account: the conversation goes on at once.
-2. Another agent that is ready: it gets a shortened record with your next message.
+1. **Continue as** another account: the conversation moves there. Then **Go on** lets the agent take up the work where the limit has stopped it, or write something else.
+2. Another agent that is ready: **Go on** is there, too. It gets a shortened record of the conversation with that message or with your own.
 3. Or wait until the reset. The conversation stays where it is.
 
 ## Other agents

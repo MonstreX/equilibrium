@@ -46,6 +46,14 @@ describe("the state after a restart", () => {
     expect(open().state.settings).toEqual({ ...DEFAULT_SETTINGS, ...sizes, commandField: false });
   });
 
+  it("lets messages go into the answer after an earlier version, and then keeps the choice of the user", () => {
+    const save = (settings: object) => writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));
+    save({ duringWork: "queue" });
+    expect(open().state.settings.duringWork).toBe("answer");
+    save({ duringWork: "queue", usageOnIcons: true });
+    expect(open().state.settings.duringWork).toBe("queue");
+  });
+
   it("puts the bars of an earlier version away once, and then keeps the choice of the user", () => {
     const places = { usageInProjects: true, usageInTabs: true };
     const save = (settings: object) => writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));
