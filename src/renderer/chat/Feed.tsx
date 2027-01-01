@@ -153,14 +153,7 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
       return (
         <article className="answer">
           <Markdown text={item.text} growing={item.streaming} />
-          {!item.streaming && (
-            <div className="answer__side">
-              <div className="answer__tools">
-                <CopyButton text={item.text} />
-                <Said at={item.at} />
-              </div>
-            </div>
-          )}
+          {!item.streaming && <Beside item={item} />}
         </article>
       );
     case "thinking":
@@ -194,6 +187,17 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
   }
 });
 
+/** At the right of a message, the user's or the agent's. At the left there is only the sign of work. */
+const Beside = ({ item: { text, at } }: { item: Extract<ChatItem, { type: "user" | "text" }> }) => (
+  <div className="answer__side">
+    <div className="answer__tools">
+      {/* A message can be only pictures. */}
+      {text.trim() && <CopyButton text={text} />}
+      <Said at={at} />
+    </div>
+  </div>
+);
+
 /** What waits for the user, or has waited: in a saved conversation nobody can answer any more. */
 function Ask({ item, live }: { item: Extract<ChatItem, { type: "permission" | "question" | "limit" }>; live?: Live }) {
   if (item.type === "question" && item.answers) return <Answers questions={item.questions} answers={item.answers} />;
@@ -220,8 +224,7 @@ function Thinking({ onOpen, children }: { onOpen?(): void; children: ReactNode }
 function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>; busy: Busy }) {
   return (
     <article className={`question${item.queued ? " question--queued" : ""}`} aria-label={t().chat.yourMessage}>
-      {/* The sign of work stands in the same place. */}
-      {busy ? <Working busy={busy} /> : <Said at={item.at} />}
+      {busy && <Working busy={busy} />}
       {withKeys(item.images ?? []).map(({ key, image }) => (
         <img
           key={key}
@@ -238,6 +241,7 @@ function UserMessage({ item, busy }: { item: Extract<ChatItem, { type: "user" }>
           <p className="question__text">{item.handed}</p>
         </details>
       )}
+      <Beside item={item} />
     </article>
   );
 }

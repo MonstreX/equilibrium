@@ -129,7 +129,7 @@ it("copies the text selected in the conversation", async () => {
   assert(both.includes("hello there\n") && !both.includes("Copy"), both);
   // A press on a button does not copy the old selection again.
   await stage.app.evaluate(() => Object.assign(globalThis, { copied: "something else" }));
-  await page.locator(".chat__items summary, .chat__items button").first().hover();
+  await page.locator(".chat__items summary, .answer button").first().hover();
   await page.mouse.down();
   await page.mouse.up();
   await page.waitForTimeout(200);

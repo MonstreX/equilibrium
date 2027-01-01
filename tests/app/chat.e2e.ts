@@ -64,6 +64,27 @@ it("shows the answer with its code and names the tab by the first message", asyn
   assert(answer && words && copy);
   expect(answer.height).toBeCloseTo(words.height, 0);
   expect(copy.x).toBeGreaterThanOrEqual(words.x + words.width);
+  // So does the one of the user's message, in the same column, with the day and the time under it while the pointer is there.
+  const question = page.locator(".question").last();
+  const time = question.locator(".said");
+  await time.waitFor({ state: "hidden" });
+  await question.hover();
+  await time.waitFor({ state: "visible" });
+  const own = await question.getByRole("button", { name: "Copy", exact: true }).boundingBox();
+  const [bubble, said] = [await question.boundingBox(), await time.boundingBox()];
+  assert(own && bubble && said);
+  expect(own.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
+  expect(own.x + own.width / 2).toBeCloseTo(copy.x + copy.width / 2, 0);
+  expect(said.y).toBeGreaterThanOrEqual(own.y + own.height);
+  expect(said.y + said.height).toBeLessThanOrEqual(copy.y);
+  await stage.shot("chat-question-copy");
+  // The clipboard belongs to the user of this computer.
+  await stage.app.evaluate(({ clipboard }) => {
+    clipboard.writeText = async (text) => void Object.assign(globalThis, { copied: text });
+  });
+  await question.getByRole("button", { name: "Copy", exact: true }).click();
+  const copied = () => stage.app.evaluate(() => (globalThis as { copied?: string }).copied);
+  await until("the copy", async () => (await copied()) === "hello there");
   await page.locator(".project .usage__part--context", { hasText: "12%" }).waitFor();
   await idle();
 });
@@ -152,6 +173,8 @@ it("keeps a message in the queue and stops an answer", async () => {
   const [sign, bubble] = [await works.locator(".working").boundingBox(), await works.boundingBox()];
   assert(sign && bubble);
   expect(sign.x + sign.width).toBeLessThan(bubble.x);
+  const copy = await works.getByRole("button", { name: "Copy", exact: true }).boundingBox();
+  expect(copy?.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
   expect(Math.abs(sign.y + sign.height / 2 - bubble.y - bubble.height / 2)).toBeLessThan(2);
   const bar = page.getByRole("region", { name: "Status bar" });
   await page

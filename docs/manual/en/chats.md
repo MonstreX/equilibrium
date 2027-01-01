@@ -89,7 +89,7 @@ at most. You go on seeing everything. If the first agent comes back later, it re
 `Ctrl` + `F` searches in the open conversation, `F3` goes to the next match. Only the loaded part is searched: older messages come when you scroll up. To search in
 all conversations at once, see [Conversations](conversations.md#searching-by-what-was-said).
 
-Point at a message to see its time and the button to copy it.
+The button to copy a message stands at its right, for yours as for those of the agent. Point at the message to see the day and the time under it.
 
 ## From the chat to the terminal and back
 
