@@ -315,7 +315,7 @@ export function Composer({ info, tab, searching }: Props) {
         <TabUsage tab={tab} look="line" />
         <ShelfButton tabId={tabId} isEmpty={!text.trim()} shelf={tab.shelf} />
         <SendButtons
-          {...{ tabId, working }}
+          {...{ tabId, text, working }}
           provider={tab.provider}
           isLeaving={tab.switchTo !== undefined}
           empty={isEmpty || isParted}

@@ -132,6 +132,14 @@ describe("a page of an agent", () => {
     expect(await inFrame(page, its)).toBe(own);
     const box = await feed().locator(".shown__page").last().boundingBox();
     expect(Math.round(box?.height ?? 0)).toBe(200);
+    // What pages usually do with texts works as everywhere.
+    const usual = await show(`<div id="box"></div><script>
+      box.innerHTML = "<b>set</b>";
+      const more = document.createElement("script");
+      more.textContent = "box.append(' and run')";
+      box.after(more);
+    </script>`);
+    await usual.getByText("set and run").waitFor();
     await show(CHART, { title: "Visits by month", height: 260 });
     await stage.shot("pictures-page");
   });
@@ -142,6 +150,10 @@ describe("a page of an agent", () => {
       { urls: "stun:127.0.0.1:${udpPort}" },
       { urls: "turn:127.0.0.1:${tcpPort}?transport=tcp", username: "a", credential: "b" }] });
       pc.createDataChannel("x"); pc.createOffer().then((offer) => pc.setLocalDescription(offer));`;
+    // In such a frame the preload script does not run, and WebRTC would still be there.
+    const inHidden = `top.frames[0].postMessage("runs", "*"); parent.postMessage("runs", "*"); ${rtc.replace("iceServers: [", `iceServers: [{ urls: "turn:secret.page.test:${tcpPort}?transport=tcp", username: "a", credential: "b" },`)}
+      window.kept = pc;`;
+    const hidden = `javascript:${encodeURIComponent(inHidden).replaceAll("'", "%27")}`;
     const log = join(stage.dataDir, "net.json");
     await stage.app.evaluate(({ netLog }, path) => netLog.startLogging(path), log);
     const page = await show(`
@@ -150,6 +162,8 @@ describe("a page of an agent", () => {
       <form id="form" action="${at("form")}"><input name="x" value="1"></form>
       <script>
         window.said = {};
+        addEventListener("message", ({ data }) => { said.hidden = data; });
+        const own = { createHTML: (text) => text, createScript: (text) => text };
         const tries = {
           fetch: () => fetch("${at("fetch")}"),
           beacon: () => navigator.sendBeacon("${at("beacon")}", "x"),
@@ -159,6 +173,7 @@ describe("a page of an agent", () => {
           open: () => { if (!window.open("${at("open")}")) throw new Error("no window"); },
           top: () => { top.location = "${at("top")}"; },
           rtc: () => { ${rtc} },
+          policy: () => trustedTypes.createPolicy("default", own),
           form: () => { document.getElementById("form").submit(); },
         };
         (async () => {
@@ -168,14 +183,23 @@ describe("a page of an agent", () => {
           const inner = document.createElement("iframe");
           inner.srcdoc = ${JSON.stringify(`<script>fetch("${at("inner")}").catch(() => 0);${rtc}</script>`).replaceAll("</", "<\\/")};
           document.body.append(inner);
+          const late = document.createElement("iframe");
+          late.src = "${hidden}";
+          document.body.append(late);
+          const deep = document.createElement("iframe");
+          deep.srcdoc = '<iframe src="${hidden}"></iframe>';
+          document.body.append(deep);
           said.over = true;
         })();
-      </script>`);
+      </script>
+      <iframe src="${hidden}"></iframe>`);
     await until("all is tried", () => inFrame<boolean>(page, "window.said?.over === true"));
     expect(await inFrame(page, "window.said")).toMatchObject({
       ...{ fetch: "refused", app: "refused", storage: "refused", open: "refused", top: "refused", rtc: "refused" },
-      bridge: "undefined",
+      ...{ policy: "refused", bridge: "undefined" },
     });
+    await stage.page.waitForTimeout(1500);
+    expect(await inFrame(page, "said.hidden")).toBe(undefined);
     // Last of all it tries to go away with what it knows.
     await inFrame(page, `void (location.href = "${at("self")}?secret")`).catch(() => undefined);
     await stage.page.waitForTimeout(1500);

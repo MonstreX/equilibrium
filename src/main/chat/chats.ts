@@ -148,21 +148,15 @@ export class Chats {
   private pass(tabId: string, chat: Chat, message: ChatMessage, isNow = false): void {
     const { id } = message;
     const wantsIn = isNow || this.store.state.settings.duringWork === "answer";
-    letGo(chat, [id]);
-    // Between two turns the agent rests for a moment, though it has not come to the messages in its queue.
-    const others = this.tab(tabId).waiting?.some((other) => other.id !== id && !chat.unsent.has(other.id));
-    const resting = chat.info.status === "idle";
-    const item = chat.items.find((one) => one.id === id);
     const joins = wantsIn && canJoin(this.tab(tabId).provider, message.text);
-    if (item && isQueued(item))
-      this.shown.setItem(tabId, chat, resting && !others ? takenNow(item) : { ...item, joins });
-    if (resting) this.shown.setInfo(tabId, chat, { status: "working" });
+    this.unsent.passed(this.tab(tabId), chat, id, joins);
+    if (chat.info.status === "idle") this.shown.setInfo(tabId, chat, { status: "working" });
     const own = carrying(this.store, this.tab(tabId), chat, message);
     const { handed, mark } = chat.carrier?.id === id ? chat.carrier : {};
     const shown = chat.items.find((one) => one.id === id);
     // It may have waited for another agent before, which was to get the history with it.
     if (shown?.type === "user" && shown.handed !== handed) this.shown.setItem(tabId, chat, { ...shown, handed, mark });
-    chat.agent?.send(own, wantsIn);
+    chat.agent?.send(own, joins);
   }
 
   private isClosed(tabId: string): boolean {
@@ -239,7 +233,10 @@ export class Chats {
     chat.holding = true;
     const back = await agent.takeBack(ids).finally(() => (chat.holding = false));
     // Whoever has ended it meanwhile has seen to its queue.
-    if (chat.agent === agent) hold(chat, back);
+    if (chat.agent === agent) {
+      hold(chat, back);
+      this.unsent.waits(tabId, chat, back);
+    }
     await this.release(tabId);
   }
 
@@ -459,6 +456,7 @@ export class Chats {
         taken(this.store, tab, (id) => id === itemId);
         delivered(this.store, tab, chat, itemId);
       },
+      waits: (itemId) => this.unsent.waits(tabId, chat, [itemId]),
       reset: () => {
         // What waits in the queue belongs to the conversation that begins now.
         chat.past.clear();

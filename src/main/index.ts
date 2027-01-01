@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { APP_NAME } from "@shared/name";
 import { currentLanguage, t } from "@shared/texts";
-import { app, dialog, Menu, net, session } from "electron";
+import { app, dialog, Menu, session } from "electron";
 import { App } from "./app";
 import { desktop } from "./desktop";
 import { registerFrames, serveFrames } from "./frames";
+import { ownFetch } from "./own-fetch";
 import { resourceOf } from "./resources";
 import { devServer } from "./window";
 
@@ -29,7 +30,7 @@ if (app.requestSingleInstanceLock()) {
       askScript: resourceOf("ssh", "ask.cjs"),
       // On a server the installed app and any other one keep their states apart, too.
       data: app.isPackaged && !process.env.ADE_DATA_DIR ? "data" : `data-${shortHash(dataDir)}`,
-      load: (url, signal) => net.fetch(url, { signal }),
+      load: (url, signal) => ownFetch(url, { signal }),
     },
   );
   // For what Chromium itself shows, such as the window with colours. It takes another language only when it starts.
@@ -39,10 +40,10 @@ if (app.requestSingleInstanceLock()) {
   // channel, and as long as this process lives, nobody learns that the page has crashed.
   const prepared = ade.prepare();
   Promise.all([prepared, app.whenReady()])
-    .then(([core]) => {
+    .then(async ([core]) => {
       Menu.setApplicationMenu(null);
       session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
-      serveFrames(session.defaultSession, devServer());
+      await serveFrames(session.defaultSession, devServer());
       ade.stopOnQuit();
       ade.open(core);
     })

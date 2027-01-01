@@ -64,6 +64,8 @@ export interface AgentEvents {
   info(patch: Partial<ChatInfo>): void;
   /** The agent has taken a message. */
   taken(messageId: string): void;
+  /** A message that was to go into the answer waits for its end after all. */
+  waits?(messageId: string): void;
   /** The conversation has started anew. */
   reset(): void;
   limits(limits: Pick<Limits, "fiveHour" | "weekly">): void;

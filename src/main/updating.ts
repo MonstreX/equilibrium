@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { APP_NAME } from "@shared/name";
 import { t } from "@shared/texts";
 import { NOTES_FILE, RELEASES, type ReleaseNotes, type UpdatePeriod, type UpdateState } from "@shared/updates";
-import { app, net } from "electron";
+import { app } from "electron";
 import type { UpdateMethod, WindowHandlers } from "./ipc/dispatch";
+import { ownFetch } from "./own-fetch";
 import { resourceOf } from "./resources";
 import { placementOf } from "./update/placement";
 import { notesFrom } from "./update/release";
@@ -29,7 +30,7 @@ export function updaterOf(dataDir: string, tell: (state: UpdateState) => void): 
     data,
     source: SOURCE || RELEASES,
     // Nothing but the name of the app is told, no cookies and no kind of system.
-    ask: (url, options) => net.fetch(url, { ...options, credentials: "omit", headers: { "User-Agent": APP_NAME } }),
+    ask: (url, options) => ownFetch(url, { ...options, credentials: "omit", headers: { "User-Agent": APP_NAME } }),
     placement: () => placementOf({ program: process.execPath, args: process.argv.slice(1), data }),
     tell,
   });

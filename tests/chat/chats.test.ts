@@ -263,7 +263,7 @@ describe("Chats", () => {
     await chats.send("t", { ...TEXT, text: "/compact" });
     store.state.settings.duringWork = "queue";
     await chats.send("t", { ...TEXT, text: "last" });
-    expect(agent.send.mock.calls.map(([, joins]) => joins)).toEqual([true, true, true, false]);
+    expect(agent.send.mock.calls.map(([, joins]) => joins)).toEqual([true, true, false, false]);
     // A command is taken only after the answer, whatever the setting says.
     expect((await items()).slice(1)).toMatchObject([{ joins: true }, { joins: false }, { joins: false }]);
   });
@@ -291,6 +291,21 @@ describe("Chats", () => {
       expect(message.id).not.toBe(id);
       expect(await items()).toMatchObject([{ text: TEXT.text }, { id: message.id, queued: true, joins: true }]);
       expect(tab.waiting).toMatchObject([{ text: TEXT.text }, { id: message.id, text: "more" }]);
+    });
+
+    it("says so again if it does not go into the answer after all", async () => {
+      const id = await waiting();
+      await chats.sendNow("t", id);
+      const last = async () => (await items()).at(-1);
+      const own = (await last())?.id ?? "";
+      started()[1].waits?.(own);
+      expect(await last()).toMatchObject({ id: own, queued: true, joins: false });
+      await chats.sendNow("t", own);
+      expect(await last()).toMatchObject({ queued: true, joins: true });
+      // Another one is to go on after this answer.
+      tab.switchTo = { provider: tab.provider } as ChatTab["switchTo"];
+      await chats.hold("t");
+      expect(await last()).toMatchObject({ text: "more", queued: true, joins: false });
     });
 
     it("is not sent twice if the agent has just begun with it", async () => {

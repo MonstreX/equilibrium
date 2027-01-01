@@ -5,6 +5,9 @@ import type { ChatImage, ChatItem } from "./types";
 
 type ToolItem = Extract<ChatItem, { type: "tool" }>;
 
+/** As high as a page is without its own wish, and how high it may be; a longer one scrolls. */
+export const PAGE_HEIGHT = { usual: 400, least: 80, most: 1000 };
+
 /** Name of the server whose tools show something in the chat. */
 export const SHOW_SERVER = "ade-chat";
 

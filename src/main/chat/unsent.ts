@@ -3,7 +3,8 @@ import { isQueued } from "@shared/chat";
 import type { ChatImage, ChatItem, ChatTab } from "@shared/types";
 import type { Store } from "../store";
 import type { ChatMessage } from "./agent";
-import { joinTexts, nameTab, taken } from "./kept";
+import { letGo } from "./held";
+import { joinTexts, nameTab, taken, takenNow } from "./kept";
 import type { Chat, ChatEvents } from "./opened";
 import type { Shown } from "./shown";
 
@@ -29,6 +30,23 @@ export class Unsent {
     taken(this.store, tab, (other) => other === id);
     const rest = chat.items.filter((item) => item.id !== id);
     this.shown.setItems(tab.id, chat, rest);
+  }
+
+  /** The agent gets it now. `joins`: it goes into the answer that is under way. */
+  passed(tab: ChatTab, chat: Chat, id: string, joins: boolean): void {
+    letGo(chat, [id]);
+    const item = chat.items.find((one) => one.id === id);
+    if (!item || !isQueued(item)) return;
+    // Between two turns the agent rests for a moment, though it has not come to the messages in its queue.
+    const others = tab.waiting?.some((other) => other.id !== id && !chat.unsent.has(other.id));
+    const isBegun = chat.info.status === "idle" && !others;
+    this.shown.setItem(tab.id, chat, isBegun ? takenNow(item) : { ...item, joins });
+  }
+
+  /** They do not go into the answer that is under way after all. */
+  waits(tabId: string, chat: Chat, ids: string[]): void {
+    const joining = chat.items.filter((item) => isQueued(item) && item.joins && ids.includes(item.id));
+    for (const item of joining) this.shown.setItem(tabId, chat, { ...item, joins: false } as ChatItem);
   }
 
   /** Takes a message out of the queue of the agent, to be sent once more. There is none if the agent has begun with it. */

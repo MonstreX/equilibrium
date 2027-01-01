@@ -33,6 +33,13 @@ const bridge: Bridge = {
  */
 function closeOff(): void {
   for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection"]) Reflect.deleteProperty(globalThis, name);
+  // The page cannot have a second one of this name. Everything else goes as it would without the policy.
+  const asIs = (text: string) => text;
+  const noAddress = (script: string, _kind: string, place: string) => (place.startsWith("Location") ? null : script);
+  const { trustedTypes } = globalThis as unknown as {
+    trustedTypes: { createPolicy(name: string, rules: object): void };
+  };
+  trustedTypes.createPolicy("default", { createHTML: asIs, createScriptURL: asIs, createScript: noAddress });
   globalThis.focus = () => undefined;
   // The user has clicked into the page.
   const isUsed = () => navigator.userActivation.hasBeenActive;

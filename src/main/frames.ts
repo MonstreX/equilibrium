@@ -6,7 +6,7 @@ import { EVENT_CHANNEL } from "./ipc/connect";
 /**
  * The closed frame in which pages of agents run (ADR-0019). Each layer stands for itself: the frame is sandboxed by the
  * window, its policy allows no address, the session lets no page of the window out, and the preload script takes WebRTC
- * away, which no policy covers.
+ * away, which no policy covers, and keeps the page from frames where it would not run itself. Nor has the session a way out.
  */
 
 /** Same name as in the preload script. */
@@ -33,18 +33,25 @@ const POLICY = [
   "media-src data: blob:",
   "base-uri 'none'",
   "form-action 'none'",
+  // Lets the preload script refuse addresses with a script in them: a frame with one would run without the preload script.
+  "require-trusted-types-for 'script'",
+  "trusted-types *",
 ].join("; ");
 
 /** What the window itself is made of. */
 const OWN = new RegExp(`^(?:file|data|blob|devtools|chrome-extension|${FRAME_SCHEME}):`);
+
+/** Nothing listens there. What is left of WebRTC goes only through a proxy, see `guardFrames`. */
+const NOWHERE = "http://127.0.0.1:9";
 
 /** Has to be called before Electron is ready. */
 export function registerFrames(): void {
   protocol.registerSchemesAsPrivileged([{ scheme: FRAME_SCHEME, privileges: { standard: true, secure: true } }]);
 }
 
-/** `devServer`: where the window is loaded from while it is being developed. */
-export function serveFrames({ protocol: own, webRequest }: Session, devServer?: string): void {
+/** `devServer`: where the window is loaded from while it is being developed. What the app itself loads goes by `ownFetch`. */
+export async function serveFrames(windows: Session, devServer?: string): Promise<void> {
+  const { protocol: own, webRequest } = windows;
   own.handle(FRAME_SCHEME, () => {
     const headers = { "content-type": "text/html; charset=utf-8", "content-security-policy": POLICY };
     return new Response(HOST, { headers });
@@ -54,6 +61,8 @@ export function serveFrames({ protocol: own, webRequest }: Session, devServer?: 
   webRequest.onBeforeRequest(({ url, webContentsId }, answer) =>
     answer({ cancel: webContentsId !== undefined && !isOwn(url) }),
   );
+  const around = ["<-loopback>", ...(devServer ? [new URL(devServer).host] : [])];
+  await windows.setProxy({ proxyRules: NOWHERE, proxyBypassRules: around.join(";") });
 }
 
 /** Also the line by which the server tells of changes. */

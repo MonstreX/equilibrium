@@ -138,6 +138,7 @@ class CodexAgent implements ChatAgent {
     this.request("turn/steer", params).catch(() => {
       message.joins = false;
       if (this.joining.settle(id, false)) this.drop([id]);
+      else this.events.waits?.(id);
       this.next();
     });
   }

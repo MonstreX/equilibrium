@@ -1,4 +1,5 @@
 import { aboutAgent } from "@shared/agents";
+import { canJoin } from "@shared/chat";
 import { t } from "@shared/texts";
 import type { ChatImage, ProviderId } from "@shared/types";
 import { useEffect, useRef } from "react";
@@ -71,6 +72,8 @@ export function Pictures({ tabId, images }: { tabId: string; images: ChatImage[]
 interface SendProps {
   tabId: string;
   provider: ProviderId;
+  /** What is in the field. */
+  text: string;
   working: boolean;
   /** Another agent or account goes on after this answer, and gets what is sent until then. */
   isLeaving: boolean;
@@ -79,14 +82,15 @@ interface SendProps {
 }
 
 /** Whether a message goes into the running answer, and if not although the user wants it so, why. */
-export function wayDuringWork(provider: ProviderId, wantsAnswer: boolean, isLeaving: boolean) {
-  const { onlyQueue, forNext } = t().chat;
-  const joins = wantsAnswer && !isLeaving && aboutAgent(provider).takesDuringWork;
-  return { joins, reason: wantsAnswer && !joins ? (isLeaving ? forNext : onlyQueue) : undefined };
+export function wayDuringWork(provider: ProviderId, text: string, wantsAnswer: boolean, isLeaving: boolean) {
+  const { onlyQueue, forNext, commandWaits } = t().chat;
+  const joins = wantsAnswer && !isLeaving && canJoin(provider, text);
+  if (!wantsAnswer || joins) return { joins, reason: undefined };
+  return { joins, reason: isLeaving ? forNext : aboutAgent(provider).takesDuringWork ? commandWaits : onlyQueue };
 }
 
-export function SendButtons({ tabId, provider, working, isLeaving, empty, onSend }: SendProps) {
-  const { joins, reason } = wayDuringWork(provider, useSettings().duringWork === "answer", isLeaving);
+export function SendButtons({ tabId, provider, text, working, isLeaving, empty, onSend }: SendProps) {
+  const { joins, reason } = wayDuringWork(provider, text, useSettings().duringWork === "answer", isLeaving);
   const { send: usual, toAnswer, toQueue } = t().chat;
   const during = joins ? toAnswer : toQueue;
   return (

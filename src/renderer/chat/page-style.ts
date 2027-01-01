@@ -1,14 +1,12 @@
 import { DEFAULT_SETTINGS } from "@shared/defaults";
+import { PAGE_HEIGHT } from "@shared/pictures";
 import { chatFontOf } from "@shared/sections";
 import type { Settings, Theme } from "@shared/types";
 import { fontStack } from "../theme";
 
-/** As high as a page is without its own wish, and how high it may be. */
-const HEIGHT = { usual: 400, least: 80, most: 1000 };
-
 export function pageHeight(wished: unknown): number {
-  const height = typeof wished === "number" && Number.isFinite(wished) ? wished : HEIGHT.usual;
-  return Math.min(HEIGHT.most, Math.max(HEIGHT.least, Math.round(height)));
+  const height = typeof wished === "number" && Number.isFinite(wished) ? wished : PAGE_HEIGHT.usual;
+  return Math.min(PAGE_HEIGHT.most, Math.max(PAGE_HEIGHT.least, Math.round(height)));
 }
 
 /** The page of an agent in the colours of the chat. A whole document keeps its own start: a second one is ignored. */

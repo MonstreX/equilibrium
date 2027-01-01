@@ -2,7 +2,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Events } from "@shared/api";
 import { t } from "@shared/texts";
-import { type BrowserWindow, clipboard, dialog, ipcMain, net, shell } from "electron";
+import { type BrowserWindow, clipboard, dialog, ipcMain, shell } from "electron";
+import { ownFetch } from "../own-fetch";
 import {
   dispatch,
   type MachineMethod,
@@ -71,7 +72,7 @@ export function windowHandlers(
     },
     clipboardWrite: (text) => clipboard.writeText(text),
     clipboardRead: () => clipboard.readText(),
-    webPicture: (url) => loadPicture(webUrl(url), (address, options) => net.fetch(address, options)),
+    webPicture: (url) => loadPicture(webUrl(url), ownFetch),
     readyToClose,
   };
 }

@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { SHOW_SERVER } from "@shared/pictures";
+import { PAGE_HEIGHT, SHOW_SERVER } from "@shared/pictures";
 import { z } from "zod";
 
 const INSTRUCTIONS = `The chat the user reads can show more than text.
@@ -10,12 +10,9 @@ const INSTRUCTIONS = `The chat the user reads can show more than text.
 Use them where they help the user, not beside every answer.`;
 
 const PAGE = `Shows a small HTML page in the chat. Everything has to be inside of it: styles, scripts, data, and pictures as data:
-addresses. It has no network, no files and no storage, and it begins anew whenever the user comes back to it. It already has
+addresses. It has no network, no files, no storage and no javascript: addresses, and it begins anew whenever the user comes back to it. It already has
 the colours and the font of the chat; use the variables --background, --surface, --text, --muted, --accent, --border,
 --danger, --success and --warning for more.`;
-
-/** As high as the page may be in the chat; a longer one scrolls. */
-export const PAGE_HEIGHT = { least: 80, most: 1000 };
 
 /** The page only looks at something and changes nothing, so agents may use it also where they must not change anything. */
 const looks = { readOnlyHint: true };
@@ -54,7 +51,7 @@ export function createShowServer(show: Show): McpServer {
           .min(PAGE_HEIGHT.least)
           .max(PAGE_HEIGHT.most)
           .optional()
-          .describe("In pixels, 400 without it"),
+          .describe(`In pixels, ${PAGE_HEIGHT.usual} without it`),
       },
       annotations: looks,
     },

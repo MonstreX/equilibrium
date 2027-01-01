@@ -86,12 +86,14 @@ it("puts a text aside once, however often the button is pressed", async () => {
 });
 
 it("says that a message waits if another one goes on after the answer", () => {
-  expect(wayDuringWork("claude", true, false)).toEqual({ joins: true, reason: undefined });
+  expect(wayDuringWork("claude", "on", true, false)).toEqual({ joins: true, reason: undefined });
   const forNext = "It is for the one that goes on after this answer";
-  expect(wayDuringWork("claude", true, true)).toEqual({ joins: false, reason: forNext });
+  expect(wayDuringWork("claude", "on", true, true)).toEqual({ joins: false, reason: forNext });
   const onlyQueue = "This agent takes messages only after its answer";
-  expect(wayDuringWork("opencode", true, false)).toEqual({ joins: false, reason: onlyQueue });
-  expect(wayDuringWork("claude", false, false)).toEqual({ joins: false, reason: undefined });
+  expect(wayDuringWork("opencode", "on", true, false)).toEqual({ joins: false, reason: onlyQueue });
+  expect(wayDuringWork("claude", "on", false, false)).toEqual({ joins: false, reason: undefined });
+  const commandWaits = "Commands wait for the end of the answer";
+  expect(wayDuringWork("codex", "/tidy now", true, false)).toEqual({ joins: false, reason: commandWaits });
 });
 
 it("loses nothing that is typed while a text is being put aside, and nothing if that fails", async () => {

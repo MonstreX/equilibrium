@@ -199,6 +199,7 @@ it("compacts the conversation instead of telling the model so", async () => {
 });
 
 it("stops an answer and goes on with the message in the queue", async () => {
+  await stage.call("updateSettings", { duringWork: "queue" });
   await say("slow");
   await until("the first words", async () => (await log()).includes("part 1"));
   await say("after that");
@@ -206,6 +207,7 @@ it("stops an answer and goes on with the message in the queue", async () => {
   await button("Stop").click();
   await until("the next answer", async () => (await log()).includes("echo: after that"));
   await idle(chat);
+  await stage.call("updateSettings", { duringWork: "answer" });
 });
 
 it("takes a message that waits into the answer by a click", async () => {

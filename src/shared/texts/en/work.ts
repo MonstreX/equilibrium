@@ -39,6 +39,7 @@ export const work = {
     toQueue: "Queue",
     toAnswer: "Send into the answer",
     onlyQueue: "This agent takes messages only after its answer",
+    commandWaits: "Commands wait for the end of the answer",
     forNext: "It is for the one that goes on after this answer",
     quote: "Quote",
     shelf: "Put aside",
