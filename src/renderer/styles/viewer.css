@@ -1,24 +1,40 @@
-/* The time of a message, under its button. */
+/* The time of a message, in one line: at the right of its button, or above it where there is no room. Never under it, where the
+   pointer would cover it. */
 .said {
-  display: grid;
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
   color: var(--color-muted);
   font-size: var(--text-caption);
   font-variant-numeric: tabular-nums;
-  /* So low that it ends before the button of the next message, also beside a message of one line. */
+  /* As high as the gap between two messages. */
   line-height: 1;
-  text-align: center;
-  /* The day and the time have a line each, also "12/29" and "10:22 PM". */
   white-space: nowrap;
   user-select: none;
   /* Neither seen nor copied until the pointer comes. */
   visibility: hidden;
 
-  .chat__items--dated & {
-    visibility: visible;
+  /* Room for "12/29 10:22 PM" beside the widest messages; without the day it takes less. */
+  @container (inline-size >= 72em) {
+    inset: 0 auto 0 calc(100% + var(--space-1));
+    block-size: max-content;
+    margin-block: auto;
   }
 
-  .answer:hover &,
-  .question:hover & {
+  .chat__items--dated & {
+    visibility: visible;
+
+    @container (inline-size >= 67em) {
+      inset: 0 auto 0 calc(100% + var(--space-1));
+      block-size: max-content;
+      margin-block: auto;
+    }
+  }
+
+  :is(.answer, .question):is(:hover, :has(.answer__tools > :focus-visible)) & {
     visibility: visible;
   }
 }
@@ -32,12 +48,26 @@
 
 .answer__tools {
   position: sticky;
-  inset-block-start: var(--space-2);
-  display: grid;
-  justify-items: center;
+  /* Below the padding of the conversation, where the time above it has room. */
+  inset-block-start: 0;
+  inline-size: calc(1.6 * var(--rem));
+  block-size: calc(1.6 * var(--rem));
 
+  /* Not hidden, so that the keys reach it. */
   & > .copy-button {
-    block-size: calc(1.5 * var(--rem));
+    opacity: 0;
+  }
+
+  & > .copy-button:focus-visible,
+  :is(.answer, .question):hover & > .copy-button {
+    opacity: 1;
+  }
+
+  /* On a level with the first line of the user's message, where no time above it needs the room. */
+  .question & {
+    @container (inline-size >= 72em) {
+      margin-block-start: var(--space-2);
+    }
   }
 }
 
@@ -71,6 +101,7 @@
 /* As the work area behind it: the conversation looks as in a chat. */
 .viewer__feed {
   position: relative;
+  container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;

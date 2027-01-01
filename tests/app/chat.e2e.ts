@@ -64,19 +64,27 @@ it("shows the answer with its code and names the tab by the first message", asyn
   assert(answer && words && copy);
   expect(answer.height).toBeCloseTo(words.height, 0);
   expect(copy.x).toBeGreaterThanOrEqual(words.x + words.width);
-  // So does the one of the user's message, in the same column, with the day and the time under it while the pointer is there.
+  // So does the one of the user's message, in the same column. Both come with the pointer, and with them the day and the time.
   const question = page.locator(".question").last();
   const time = question.locator(".said");
+  const buttons = page.locator(".answer__tools > .copy-button");
+  const seen = () => buttons.evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity).join(" "));
+  await page.getByRole("textbox", { name: "Message", exact: true }).hover();
   await time.waitFor({ state: "hidden" });
+  expect(await seen()).toBe("0 0");
   await question.hover();
   await time.waitFor({ state: "visible" });
+  expect(await seen()).toBe("1 0");
   const own = await question.getByRole("button", { name: "Copy", exact: true }).boundingBox();
   const [bubble, said] = [await question.boundingBox(), await time.boundingBox()];
   assert(own && bubble && said);
   expect(own.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
   expect(own.x + own.width / 2).toBeCloseTo(copy.x + copy.width / 2, 0);
-  expect(said.y).toBeGreaterThanOrEqual(own.y + own.height);
-  expect(said.y + said.height).toBeLessThanOrEqual(copy.y);
+  // In one line above the button, as there is no room beside it.
+  expect(said.width).toBeGreaterThan(3 * said.height);
+  expect(said.y + said.height).toBeLessThanOrEqual(own.y + 1);
+  expect(said.y + said.height).toBeLessThanOrEqual(bubble.y + 1);
+  expect(said.x + said.width).toBeLessThanOrEqual(own.x + own.width + 1);
   await stage.shot("chat-question-copy");
   // The clipboard belongs to the user of this computer.
   await stage.app.evaluate(({ clipboard }) => {
@@ -85,6 +93,14 @@ it("shows the answer with its code and names the tab by the first message", asyn
   await question.getByRole("button", { name: "Copy", exact: true }).click();
   const copied = () => stage.app.evaluate(() => (globalThis as { copied?: string }).copied);
   await until("the copy", async () => (await copied()) === "hello there");
+  // The keys reach what the pointer does.
+  const field = page.getByRole("textbox", { name: "Message", exact: true });
+  await field.click();
+  expect(await seen()).toBe("0 0");
+  for (let step = 0; step < 20 && (await seen()) !== "0 1"; step++) await page.keyboard.press("Shift+Tab");
+  expect(await seen()).toBe("0 1");
+  expect(await page.locator(".answer .said").last().isVisible()).toBe(true);
+  await field.click();
   await page.locator(".project .usage__part--context", { hasText: "12%" }).waitFor();
   await idle();
 });

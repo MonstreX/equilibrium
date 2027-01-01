@@ -74,6 +74,11 @@ it("opens over the middle while the pointer is on it, and everything stays where
       if ((target as HTMLElement).classList.contains("sidebar__body"))
         own.dataset.moved = `${own.dataset.moved ?? ""} ${propertyName}`;
     });
+    // A quarter of a second is too short to be looked for from here.
+    own.addEventListener("transitionrun", (event) => {
+      const { target, propertyName } = event as TransitionEvent;
+      if ((target as HTMLElement).classList.contains("sidebar__body--closing")) own.dataset.closes = propertyName;
+    });
   });
   const moved = () => panel.getAttribute("data-moved");
   await page.locator(`.project[data-sort-id="${lab.id}"] .project__icon`).hover();
@@ -85,9 +90,10 @@ it("opens over the middle while the pointer is on it, and everything stays where
   await page.locator(`.project[data-sort-id="${shop.id}"] .project__name`).click();
   await until("the project", async () => (await stage.call("getState")).activeProjectId === shop.id);
   await over.waitFor();
+  expect(await panel.getAttribute("data-closes")).toBe(null);
   await away();
-  await page.locator(".sidebar__body--closing").waitFor();
   await over.waitFor({ state: "detached" });
+  expect(await panel.getAttribute("data-closes")).toBe("clip-path");
 });
 
 it("stays open for its menus, and for the keys", async () => {

@@ -229,17 +229,30 @@ it("goes on with the conversation, and hands it over", async () => {
   await answer.locator(".said").waitFor({ state: "visible" });
   expect(plain(await answer.locator(".said").innerText())).toBe(`3/2 ${clock(FIRST_DAY)}`);
   await stage.shot("chat-time");
-  // The longest time in English takes two lines as well, and there is room for it in a narrow window.
-  await stage.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 700));
-  await until("the narrow window", async () => (await page.evaluate(() => window.innerWidth)) < 1000);
-  const sizes = await answer.locator(".said").evaluate((time) => {
-    const [day, clock] = time.children;
-    day.textContent = "12/29";
-    clock.textContent = "10:22 PM";
-    const items = time.closest(".chat__items") as HTMLElement;
-    const line = Number.parseFloat(getComputedStyle(time).lineHeight);
-    return { lines: Math.round(time.clientHeight / line), over: items.scrollWidth - items.clientWidth };
-  });
-  expect(sizes).toEqual({ lines: 2, over: 0 });
+  // The longest time in English has one line as well: above the button in a narrow window, at its right in a wide one.
+  const placed = async (width: number) => {
+    await stage.app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0].setSize(to, 700), width);
+    await until("the window", async () => Math.abs((await page.evaluate(() => window.innerWidth)) - width) < 50);
+    return answer.locator(".said").evaluate((time) => {
+      const [day, clock] = time.children;
+      day.textContent = "12/29";
+      clock.textContent = "10:22 PM";
+      const items = time.closest(".chat__items") as HTMLElement;
+      const button = time.previousElementSibling as HTMLElement;
+      const [own, other] = [day.getBoundingClientRect(), clock.getBoundingClientRect()];
+      const [all, beside] = [time.getBoundingClientRect(), button.getBoundingClientRect()];
+      const middle = all.top + all.height / 2;
+      return {
+        isOneLine: own.top === other.top && own.right < other.left,
+        place: all.left >= beside.right && middle > beside.top && middle < beside.bottom ? "right" : "",
+        isAbove: all.bottom <= beside.top + 1,
+        over: items.scrollWidth - items.clientWidth,
+      };
+    });
+  };
+  expect(await placed(900)).toEqual({ isOneLine: true, place: "", isAbove: true, over: 0 });
+  expect(await placed(1900)).toEqual({ isOneLine: true, place: "right", isAbove: false, over: 0 });
+  await answer.getByText("It is blue now.").hover();
+  await stage.shot("chat-time-wide");
   assert.deepEqual(stage.problems, []);
 });

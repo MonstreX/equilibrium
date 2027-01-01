@@ -1,6 +1,7 @@
 .chat {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
 }
@@ -13,7 +14,7 @@
   gap: var(--space-3);
   min-block-size: 0;
   padding-block: var(--space-4);
-  /* There is always room for the sign of work at the left and for the button and the time of a message at the right. */
+  /* There is always room for the sign of work at the left and for the button of a message at the right. */
   padding-inline: max(calc(2.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2)
     max(calc(4.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2);
   overflow-y: auto;
@@ -100,7 +101,9 @@
 .answer__side {
   position: absolute;
   inset-block: 0;
-  inset-inline-start: calc(100% + var(--space-1));
+  inset-inline-start: 100%;
+  /* Without a gap, where the pointer would leave the message on its way to the button. */
+  padding-inline-start: var(--space-1);
 }
 
 .markdown {

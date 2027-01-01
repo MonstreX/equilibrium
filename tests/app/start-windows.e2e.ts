@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
@@ -20,7 +20,7 @@ import { compile, makeStart } from "../../scripts/start";
 vi.setConfig({ testTimeout: 40_000, hookTimeout: 60_000 });
 
 const SCRIPTS = resolve(import.meta.dirname, "../../scripts");
-const REMOVE = { recursive: true, force: true, maxRetries: 10, retryDelay: 200 };
+const REMOVE = { recursive: true, force: true, maxRetries: 15, retryDelay: 200 };
 
 let root: string;
 let folder: string;
@@ -108,12 +108,23 @@ it("shows one splash for two clicks, and none when the app is open", async () =>
   const link = join(root, "link");
   symlinkSync(folder, link, "junction");
   const linked = [`cd /d "${link}"`, `${start} linked`];
-  const changes = await watch(8000, "window 1500", [
+  const changes = await watch(10_000, "window 1500", [
     commands(start, start, pause(4), `${start} again`, pause(1), ...linked),
   ]);
   expect(told(changes).filter((one) => one === "+ SomeStart")).toHaveLength(1);
   // The app itself knows what to do with another start of it.
   expect(started()).toEqual(["", "again", "linked"]);
+});
+
+it("is dark with every theme", () => {
+  const look = join(root, "look.exe");
+  const logo = `/resource:${resolve(SCRIPTS, "../resources/logo/equilibrium.png")},logo.png`;
+  compile(look, ["/main:Look", logo, join(import.meta.dirname, "start-look.cs"), join(SCRIPTS, "start.cs")]);
+  const colors = () => execFileSync(look, { env: { ...process.env, ADE_DATA_DIR: root }, encoding: "utf8" }).trim();
+  expect(colors()).toBe("#16181D #D7DAE0");
+  // A build of one day has left the colours of a light theme there.
+  writeFileSync(join(root, "splash.txt"), "#ffffff #1f2430");
+  expect(colors()).toBe("#16181D #D7DAE0");
 });
 
 it("goes away when the app ends without a window", async () => {

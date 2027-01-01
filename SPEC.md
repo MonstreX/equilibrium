@@ -204,8 +204,8 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
 
 ### Start
 
-- **U9.** In Windows a small window with the logo, the name and the moving sign of work is there at once when the app is started by a shortcut, also while a slow disk still reads the app. It has the colours of
-  the theme and goes away when the window of the app comes. An app that is open already comes to the front without it. Shortcuts to the app from before, also those pinned to the taskbar, get it by themselves.
+- **U9.** In Windows a small window with the logo, the name and the moving sign of work is there at once when the app is started by a shortcut, also while a slow disk still reads the app. It is always
+  dark and goes away when the window of the app comes. An app that is open already comes to the front without it. Shortcuts to the app from before, also those pinned to the taskbar, get it by themselves.
 
 ### Restoring
 
@@ -321,7 +321,8 @@ process that was killed.
   chosen above the list. If the folder is no project yet, the app offers to add it and goes on there.
 - **C10f.** From its menu a conversation can be renamed, archived and brought back, deleted for good (after a question), and its number copied. Name and
   archive are those of the agents themselves. One that is open in a tab is neither deleted nor archived.
-- **C10g.** In a chat the time of a message is seen by pointing at it: below the copy button of an answer, at the left of a question.
+- **C10g.** Pointing at a message in a chat, the user's or the agent's, shows at its right the copy button with the day and the time in one line: beside the button, or above it in a narrow chat. At the left
+  there is only the sign of work.
 - **C10h.** The list of all conversations opens at once as it was found last and is renewed then. Only changed files are read again. Without an open
   list nothing is searched.
   - Above it stand the systems: the computer and every WSL that is not hidden in the settings, each with a tick, the number found and its

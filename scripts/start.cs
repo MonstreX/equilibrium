@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -15,7 +14,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 static class Native
 {
@@ -144,6 +142,8 @@ static class OpenWindows
 class Splash : Form
 {
     const int Turn = 1100, Pulse = 1600, Patience = 120000;
+    /// Dark with every theme, as the user wants it: those of the dark theme of the app.
+    static readonly Color Back = Color.FromArgb(0x16, 0x18, 0x1d), Words = Color.FromArgb(0xd7, 0xda, 0xe0);
     /// Where the squares stand, in the order of the light.
     static readonly Point[] Squares =
     {
@@ -164,12 +164,12 @@ class Splash : Form
 
     public Exception Failure { get { return failure; } }
 
-    public Splash(string title, Color back, Color text, Func<Process> start)
+    public Splash(string title, Func<Process> start)
     {
         this.start = start;
         Text = title;
-        BackColor = back;
-        ForeColor = text;
+        BackColor = Back;
+        ForeColor = Words;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         DoubleBuffered = true;
@@ -201,7 +201,7 @@ class Splash : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        var round = 2;
+        var round = 3; // the small corners
         Native.DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int)); // Windows 10 does not know it
     }
 
@@ -283,7 +283,7 @@ static class Program
             {
                 // Another click while the app is on its way.
                 if (!isFirst) return 0;
-                return Show(title, data, program);
+                return Show(title, program);
             }
         }
         catch (Exception error) { return Fail(title, program, error); }
@@ -291,11 +291,9 @@ static class Program
 
     static string AppOf(string self) { return self.Substring(0, self.Length - Own.Length) + ".exe"; }
 
-    static int Show(string title, string data, string program)
+    static int Show(string title, string program)
     {
-        Color back, text;
-        Colors(data, out back, out text);
-        using (var splash = new Splash(title, back, text, () =>
+        using (var splash = new Splash(title, () =>
         {
             Files.Fetch(program);
             return Start(program);
@@ -324,25 +322,6 @@ static class Program
     {
         return Regex.Replace(Environment.CommandLine, "^\\s*(\"[^\"]*\"|\\S+)\\s*", "");
     }
-
-    /// The app leaves the colours of its theme for its next start. Without them those of Windows have to do.
-    static void Colors(string data, out Color back, out Color text)
-    {
-        var words = Regex.Match(Saved(Path.Combine(data, "splash.txt")), "^#([0-9a-f]{6}) #([0-9a-f]{6})\\s*$", RegexOptions.IgnoreCase);
-        const string place = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
-        var isLight = !words.Success && Equals(Registry.GetValue(place, "AppsUseLightTheme", 1), 1);
-        back = ColorOf(words.Success ? words.Groups[1].Value : isLight ? "ffffff" : "16181d");
-        text = ColorOf(words.Success ? words.Groups[2].Value : isLight ? "1f2430" : "d7dae0");
-    }
-
-    static string Saved(string file)
-    {
-        try { return File.ReadAllText(file); }
-        catch (IOException) { return ""; }
-        catch (UnauthorizedAccessException) { return ""; }
-    }
-
-    static Color ColorOf(string hex) { return Color.FromArgb(255, Color.FromArgb(int.Parse(hex, NumberStyles.HexNumber))); }
 
     static string NumberOf(string text)
     {

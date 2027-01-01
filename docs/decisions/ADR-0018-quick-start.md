@@ -23,7 +23,7 @@ Measured on that hard disk, past the memory of Windows, alone and with four othe
 - **`Equilibrium.exe` stays the app**, under this name. The published versions copy and start the file with this name from the new build when they update themselves, so nothing else may have it. It can still be started itself,
   only without the splash; the app does so after an update.
 - **The app leads its own shortcuts there**, some seconds after its start: those in the Start menu, on the desktop and pinned to the taskbar that start this very `Equilibrium.exe`. Others stay as they are.
-- The app leaves the two colours of its theme in `splash.txt` in its data. Without that file the splash follows Windows.
+- The splash is dark with every theme, by the word of the user. So the app has nothing to leave for it.
 - No splash if a window of the app is open. A second click during a start does nothing. If the app ends without a window, or none comes for two minutes, the splash goes away; if the app cannot be started, a message says why.
 
 ## Alternatives
