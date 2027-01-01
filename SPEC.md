@@ -342,7 +342,7 @@ process that was killed.
 - **C11.** Limits and context are shown as bars below the input field, beside the choice of the model.
 - **C12–C15.** See "Chat and terminal".
 - **C16.** While the agent works, a sign turns: beside the message until the answer begins, then beside the last thing it does or writes, in the
-  middle of its line. The usual model and effort are marked with a star.
+  middle of its line. It is the one at the icons of projects (P4a), a little larger and on a plate. The usual model and effort are marked with a star.
 - **C17.** After a change of the account a note stays in the conversation: from which to which, when, and that the session is the same. It lives while
   the chat is open.
 - **C18.** `/status` and `/usage` open a panel above the input field: limits with their resets, context, use of the session; version, session,
@@ -449,13 +449,13 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 
 ## 8. Limits
 
-- **L1a.** Below the icon of a project stand two thin bars as soon as a limit of an account is half used under which an agent is open there: the fullest short limit
+- **L1a.** Below the icon of a project stand two thin bars, equally thick, as soon as a limit of an account is half used under which an agent is open there: the fullest short limit
   (green) and the fullest long one (blue), yellow from 75 %, red from 90 %. All numbers, accounts and times are in the hint. Below the half there is nothing.
   The limits of all accounts with an open agent are read again about every five minutes, from the same source as `/usage`.
 - **L1.** The card of a project can show three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
   context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers can stand below the name
   of every tab, those with numbers stand below the input field of a chat. Each place is chosen in the settings; in the list of projects and on tabs they are
-  off at first. Without the bars the sign of the provider stands in a circle at the upper left corner of the project's icon, across from the sign of the work (P4a). The choice of an account always shows them.
+  off at first. Without the bars the sign of the provider stands before the path of the project. The signs of the providers have the form of their real ones. The choice of an account always shows them.
 - **L2.** The colour changes near the limit, at 75 % and 90 %. A limit of another length than five hours or a week is called by its length.
 - **L3.** Sources for Claude Code:
 

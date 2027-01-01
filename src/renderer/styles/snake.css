@@ -3,7 +3,7 @@
 .snake {
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  gap: 9%;
+  gap: var(--snake-gap, 9%);
   inline-size: 100%;
   block-size: 100%;
 

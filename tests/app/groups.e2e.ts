@@ -264,13 +264,16 @@ it("keeps the sign of a folded group in the narrow panel", async () => {
       .locator(".group__fold")
       .evaluate((one: HTMLElement) => one.click());
   await fold();
-  const [agent, work, whole] = [
-    await boxOf(`[data-sort-id="${project.id}"] .agent-sign`),
-    await boxOf(`[data-sort-id="${project.id}"] .project-sign`),
+  const [whole, agent, path] = [
     await boxOf(`[data-sort-id="${project.id}"] .project-icon`),
+    await boxOf(`[data-sort-id="${project.id}"] .agent-sign`),
+    await boxOf(`[data-sort-id="${project.id}"] .project__path`),
   ];
-  // The agent and what it does stand at the two upper corners, equally far out.
-  expect(Math.abs(whole.start - agent.start - (work.end - whole.end))).toBeLessThanOrEqual(1);
+  // The agent stands between the icon of the project and its path.
+  expect(agent.start).toBeGreaterThan(whole.end);
+  expect(agent.end).toBeLessThanOrEqual(path.start);
+  const work = await boxOf(`[data-sort-id="${project.id}"] .project-sign`);
+  expect(work.end - work.start).toBe(10);
   const agentIcon = card(project.id).locator(".usage .provider-icon");
   await stage.call("updateSettings", { usageInProjects: true });
   await agentIcon.waitFor();

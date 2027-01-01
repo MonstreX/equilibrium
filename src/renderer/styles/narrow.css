@@ -38,6 +38,11 @@
     justify-content: flex-end;
   }
 
+  & .agent-sign {
+    order: 1;
+    margin-inline: calc(-1 * var(--space-1)) -1px;
+  }
+
   & [aria-expanded="false"] > .chevron {
     scale: -1 1;
   }

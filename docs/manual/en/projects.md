@@ -39,7 +39,7 @@ You need not look into every tab. The corner of a project's picture shows the mo
 
 A tab shows the same by the picture of its agent. A closed group shows the signs of all its projects, and a click on one leads there.
 
-At the left upper corner of the picture stands the sign of the agent in the active tab. Two thin bars below the picture mean: a limit of its agents is at least half used. Green is the limit of five hours, blue that of the week. More about them is in
+Before the path stands the sign of the agent in the active tab. Two thin bars below the picture mean: a limit of its agents is at least half used. Green is the limit of five hours, blue that of the week. More about them is in
 [Accounts and limits](accounts.md#the-bars).
 
 ## Tabs

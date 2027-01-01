@@ -161,6 +161,10 @@ it("opens a tab under another account and shows what every tab has used", async 
   const sign = card().locator(".limit-sign");
   await sign.and(page.getByTitle(/Week: 85%/)).waitFor();
   assert.equal(await sign.locator(".limit-sign__bar").count(), 2);
+  const thick = await sign
+    .locator(".limit-sign__bar, .limit-sign__fill")
+    .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height));
+  assert.deepEqual(thick, [2, 2, 2, 2]);
   assert.equal(await sign.locator(".limit-sign__bar--week.limit-sign__bar--high").count(), 1);
   const [below, image, whole] = [
     (await sign.boundingBox()) ?? assert.fail("no sign"),

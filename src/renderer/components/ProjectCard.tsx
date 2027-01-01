@@ -1,7 +1,7 @@
 import { isHost, isServer, serverOf } from "@shared/env";
 import { activePane } from "@shared/panes";
 import { t } from "@shared/texts";
-import type { Project } from "@shared/types";
+import type { Project, Tab } from "@shared/types";
 import { useRef, useState } from "react";
 import { envName } from "../accounts";
 import { showProject } from "../active";
@@ -27,11 +27,18 @@ interface Props {
   active: boolean;
 }
 
-/** The folder, and before it the server it is on. */
-function Place({ project: { env, path }, isGone }: { project: Project; isGone: boolean }) {
+interface PlaceProps {
+  project: Project;
+  shown: Tab | null | undefined;
+  isGone: boolean;
+}
+
+/** The folder, and before it the agent of the active tab and the server the folder is on. */
+function Place({ project: { env, path }, shown, isGone }: PlaceProps) {
   const [start, end] = splitPath(path);
   return (
     <span className="project__place">
+      {shown && <AgentSign tab={shown} />}
       {isServer(env) && (
         <span className="project__machine" title={isGone ? t().servers.gone : undefined}>
           <Icon name="server" />
@@ -112,12 +119,11 @@ export function ProjectCard({ project, active }: Props) {
           <span className="project__icon">
             <ProjectIcon project={project} />
             <ProjectSign projectId={id} />
-            {shown && <AgentSign tab={shown} />}
             <LimitSign projectId={id} />
           </span>
           <span className="project__titles">
             <span className="project__name">{name}</span>
-            <Place project={project} isGone={gone !== undefined} />
+            <Place project={project} shown={shown} isGone={gone !== undefined} />
           </span>
           {switching && <span className="project__note">{t().project.switching}</span>}
           {!switching && shown && <TabUsage tab={shown} look="row" />}

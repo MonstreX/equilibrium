@@ -129,13 +129,13 @@
 /* What the agents of the project do. The ring keeps the sign apart from an icon of the same colour. */
 .project-sign {
   position: absolute;
-  inset-block-start: -4px;
-  inset-inline-end: -4px;
+  inset-block-start: -3px;
+  inset-inline-end: -3px;
   isolation: isolate;
   display: grid;
-  inline-size: calc(0.98 * var(--rem));
-  block-size: calc(0.98 * var(--rem));
-  border: 1.5px solid var(--color-surface);
+  inline-size: calc(3 * round(0.15 * var(--rem), 1px) + 4px);
+  block-size: calc(3 * round(0.15 * var(--rem), 1px) + 4px);
+  border: 1px solid var(--color-surface);
   border-radius: 50%;
   background: var(--color-surface);
   color: var(--color-muted);
@@ -143,18 +143,15 @@
   & > .icon {
     inline-size: 100%;
     block-size: 100%;
-    stroke-width: 3.5;
+    stroke-width: 4;
   }
 }
 
-/* A little larger than the dots, or its cubes run into each other. */
+/* Three cubes of whole points, usually two, and the gaps of one between them fill the sign: so they are sharp. */
 .project-sign--working {
-  inset-block-start: -5px;
-  inset-inline-end: -5px;
-  inline-size: calc(0.85 * var(--rem) + 4px);
-  block-size: calc(0.85 * var(--rem) + 4px);
-  border-width: 2px;
-  border-radius: var(--radius-small);
+  --snake-gap: 1px;
+
+  border-radius: 3px;
   color: var(--color-text);
 }
 
@@ -269,8 +266,13 @@
   stroke-width: 2;
 }
 
+.provider-icon__sign {
+  fill: currentColor;
+  stroke: none;
+}
+
 .provider-icon--claude {
-  stroke: var(--color-claude);
+  color: var(--color-claude);
 }
 
 .tab-icon {

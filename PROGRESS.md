@@ -22,7 +22,8 @@ from 50 % on (L1a), the bars in the list of projects and on tabs are off at firs
 one click goes on after a limit has stopped the work (C24a); a message during the work goes into the answer, or there by a link at the message (C8).
 
 After 0.4.0, not released yet: the app looks for updates by the usual addresses of a release and not by the interface of GitHub for programs, which answers an address only 60 times
-an hour (ADR-0013). Versions up to 0.4.0 still ask that one.
+an hour (ADR-0013). Versions up to 0.4.0 still ask that one. The signs of the agents have their real forms, in the list of projects the sign stands before the path (L1),
+the signs at the icons are smaller, the bars there equally thick (L1a), and the sign of work in a chat is smaller and no longer blue (C16).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

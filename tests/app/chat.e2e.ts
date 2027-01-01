@@ -191,6 +191,8 @@ it("keeps a message in the queue and stops an answer", async () => {
   const [sign, bubble] = [await works.locator(".working").boundingBox(), await works.boundingBox()];
   assert(sign && bubble);
   expect(sign.x + sign.width).toBeLessThan(bubble.x);
+  // Three cubes of three points, two gaps of one, and the plate around them.
+  expect(sign.width).toBe(19);
   const copy = await works.getByRole("button", { name: "Copy", exact: true }).boundingBox();
   expect(copy?.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
   expect(Math.abs(sign.y + sign.height / 2 - bubble.y - bubble.height / 2)).toBeLessThan(2);

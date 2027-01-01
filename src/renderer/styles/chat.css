@@ -73,7 +73,7 @@
   position: relative;
   align-self: end;
   /* Room for the sign of work. */
-  max-inline-size: calc(100% - calc(1.1 * var(--rem)) - var(--space-2));
+  max-inline-size: calc(100% - 3 * round(0.22 * var(--rem), 1px) - 10px - var(--space-2));
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-large);
   background: var(--color-hover);
@@ -303,10 +303,16 @@
   position: absolute;
   inset-block: 0;
   inset-inline-end: calc(100% + var(--space-2));
-  inline-size: calc(1.1 * var(--rem));
-  block-size: calc(1.1 * var(--rem));
+  --snake-gap: 1px;
+
+  /* Cubes of whole points, usually three, with gaps of one, and the plate around them. */
+  inline-size: calc(3 * round(0.22 * var(--rem), 1px) + 10px);
+  block-size: calc(3 * round(0.22 * var(--rem), 1px) + 10px);
   margin-block: auto;
-  color: var(--color-accent);
+  padding: 4px;
+  border-radius: var(--radius-small);
+  background: var(--color-hover);
+  color: var(--color-text);
 }
 
 /* Takes the gap before it back, so that nothing moves when the sign comes and goes. */
@@ -317,7 +323,7 @@
 }
 
 .working-here > .working {
-  inset-block: auto calc(0.2 * var(--rem));
+  inset-block: auto 1px;
 }
 
 /* An action has a frame, and opened it is higher than its line: there the sign stands in the middle of this line, also if the

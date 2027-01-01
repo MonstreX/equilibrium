@@ -124,17 +124,20 @@
   inset-block-start: calc(100% + 2px);
   inset-inline: 0;
   display: grid;
-  gap: 1.5px;
+  gap: 1px;
 }
 
+/* Borders and not boxes: a border always has whole points of the screen, so both bars are equally thick at every scale. */
 .limit-sign__bar {
   --usage-color: var(--color-week);
 
-  display: block;
-  overflow: hidden;
-  block-size: 2.5px;
-  border-radius: 2px;
-  background: color-mix(in oklab, var(--color-text) 22%, var(--color-background));
+  display: grid;
+
+  &::before {
+    grid-area: 1 / 1;
+    border-block-start: 2px solid color-mix(in oklab, var(--color-text) 22%, var(--color-background));
+    content: "";
+  }
 }
 
 .limit-sign__bar--five-hours {
@@ -150,28 +153,20 @@
 }
 
 .limit-sign__fill {
-  display: block;
-  block-size: 100%;
-  background: var(--usage-color);
+  grid-area: 1 / 1;
+  border-block-start: 2px solid var(--usage-color);
 }
 
-/* Across from the sign of what the agents do, and as large. */
+/* The sign itself is 14 points large, the rest is the edge of its picture. It makes the line no higher. */
 .agent-sign {
-  position: absolute;
-  inset-block-start: -4px;
-  inset-inline-start: -4px;
   display: grid;
-  inline-size: calc(0.98 * var(--rem));
-  block-size: calc(0.98 * var(--rem));
-  padding: 1px;
-  border: 1.5px solid var(--color-surface);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-text);
+  flex: none;
+  align-self: center;
+  margin-block: -3px;
+  margin-inline: -1px calc(-1 * var(--space-1));
 
   & > .provider-icon {
-    inline-size: 100%;
-    block-size: 100%;
-    stroke-width: 2.8;
+    inline-size: calc(1.25 * var(--rem));
+    block-size: calc(1.25 * var(--rem));
   }
 }
