@@ -17,7 +17,7 @@ After 0.3.0, not released yet: an installer for Windows (U8, ADR-0017), which `n
 connect can be stopped (R5); the panel with the projects can show only icons and opens under the pointer (P6j); thin scroll bars; a light round small squares as the sign of work;
 a quicker start from a hard disk and a splash in Windows (U9, ADR-0018); full access of Codex holds at once (C4); long conversations no longer hold up typing; words while something is opened (P5);
 pictures of results and files in chats, and tools for agents to show a picture or a small page with scripts (C27, C28, ADR-0019);
-`/compact` in a chat with Codex; the context of Claude Code in a chat is counted of the whole window of the model, as in a terminal; an open chat renews the limits.
+`/compact` in a chat with Codex; an open chat renews the limits.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

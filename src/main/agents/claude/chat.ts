@@ -40,7 +40,7 @@ import { ClaudeModels } from "./models";
 import { type QueueKeeper, type SettingsReader, type SideAsker, spawnClaude } from "./process";
 import { claudeCommand } from "./program";
 import { ClaudeReader, QUESTION_TOOL, questionItem } from "./reader";
-import { claudeReport, contextPercent } from "./report";
+import { claudeReport } from "./report";
 import { claudeSessions } from "./sessions";
 
 type AskItem = Extract<ChatItem, { type: "permission" | "question" }>;
@@ -449,10 +449,10 @@ class ClaudeAgent implements ChatAgent {
     );
   }
 
-  /** A failure only leaves the last number in place. */
+  /** The number of `/context` and of the status line: of the window after which Claude Code compacts. A failure leaves the last one. */
   private readContext(): void {
     this.query.getContextUsage({ detail: "summary" }).then(
-      (usage) => this.events.info({ contextPercent: contextPercent(usage) }),
+      ({ percentage }) => this.events.info({ contextPercent: Math.min(100, percentage) }),
       () => undefined,
     );
   }

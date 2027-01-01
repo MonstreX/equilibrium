@@ -52,7 +52,7 @@ merged and where the former folder is kept as a whole. Nothing is deleted.
 
 Limits are known for Claude Code and Codex. Where the bars are shown is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
 
-The context is not a limit, but it uses them up: with every step the agent reads all of it again. So the fuller it is, the quicker the limits go. The agent shortens a long conversation by itself and forgets details then; Claude Code can do so long before the bar is full. You can do it earlier with `/compact`, and for new work a new session is better than a full one.
+The context is not a limit, but it uses them up: with every step the agent reads all of it again. So the fuller it is, the quicker the limits go. Near its end the agent shortens the conversation by itself and forgets details then. With Claude Code that end is usually near 400,000 tokens, also for models with a larger window; `/autocompact` changes it. You can do it earlier with `/compact`, and for new work a new session is better than a full one.
 
 ## When a limit is used up
 

@@ -57,11 +57,11 @@ const start = (more: Partial<AgentStart> = {}) =>
     events satisfies AgentEvents,
   );
 
-it("tells the context as a part of the whole window, and not of the part before a compaction", async () => {
+it("tells the context as Claude Code itself counts it, and not of the whole window of the model", async () => {
   start();
   await say({ type: "system", subtype: "init", model: "m", permissionMode: "default" });
   await say({ type: "result", subtype: "success", result: "done" });
-  await vi.waitFor(() => expect(events.info).toHaveBeenCalledWith({ contextPercent: 12 }));
+  await vi.waitFor(() => expect(events.info).toHaveBeenCalledWith({ contextPercent: 30 }));
 });
 
 it("calls a stopped turn stopped, also if the next message comes before its end", async () => {
