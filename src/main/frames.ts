@@ -44,6 +44,9 @@ const OWN = new RegExp(`^(?:file|data|blob|devtools|chrome-extension|${FRAME_SCH
 /** Nothing listens there. What is left of WebRTC goes only through a proxy, see `guardFrames`. */
 const NOWHERE = "http://127.0.0.1:9";
 
+/** From there Chromium takes the words for the spelling in the text fields, in Linux at the first start. */
+const SPELLING = "*.gvt1.com";
+
 /** Has to be called before Electron is ready. */
 export function registerFrames(): void {
   protocol.registerSchemesAsPrivileged([{ scheme: FRAME_SCHEME, privileges: { standard: true, secure: true } }]);
@@ -61,7 +64,7 @@ export async function serveFrames(windows: Session, devServer?: string): Promise
   webRequest.onBeforeRequest(({ url, webContentsId }, answer) =>
     answer({ cancel: webContentsId !== undefined && !isOwn(url) }),
   );
-  const around = ["<-loopback>", ...(devServer ? [new URL(devServer).host] : [])];
+  const around = ["<-loopback>", SPELLING, ...(devServer ? [new URL(devServer).host] : [])];
   await windows.setProxy({ proxyRules: NOWHERE, proxyBypassRules: around.join(";") });
 }
 

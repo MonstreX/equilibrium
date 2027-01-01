@@ -33,7 +33,7 @@ of the agent: it is there again after a restart without anything of our own. Onl
 | The app refuses every navigation of a frame | telling something by the address it goes to |
 | The preload script takes WebRTC out of the frames | connections that no policy covers |
 | The policy asks for Trusted Types, and the preload script refuses every `javascript:` address by them | a frame where the preload script does not run |
-| The session of the window has a proxy where nothing listens, and WebRTC may not go around a proxy. What the app itself loads has a session of its own | connections, if one of the two before had a gap |
+| The session of the window has a proxy where nothing listens, and WebRTC may not go around a proxy. What the app itself loads has a session of its own. Only the words for the spelling still come this way, from `*.gvt1.com` | connections, if one of the two before had a gap |
 | No names are looked up in advance | telling something by the names asked of the DNS |
 
 The page comes into the frame by one message of the window, no other sender is taken, and is written there by the frame itself, so the window still writes no foreign HTML into itself, and the rule `no-raw-html` stays as it is. Every page has a number of its own in its address and so a process of its own: an endless

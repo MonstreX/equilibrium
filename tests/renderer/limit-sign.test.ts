@@ -79,6 +79,9 @@ it("names a limit of another length by its length", () => {
   expect(limitName("fiveHours", 300)).toBe("Five hours");
   expect(limitName("week", 10_080)).toBe("Week");
   expect(limitName("fiveHours", 180)).toBe("3 hours");
+  expect(limitName("fiveHours", 299)).toBe("5 hours");
+  expect(limitName("fiveHours", 90)).toBe("90 minutes");
+  expect(limitName("fiveHours", 15)).toBe("15 minutes");
   expect(limitName("week", 43_200)).toBe("30 days");
   setLanguage("ru");
   expect(limitName("week", 43_200)).toBe("30 дней");

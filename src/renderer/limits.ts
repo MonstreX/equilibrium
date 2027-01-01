@@ -21,8 +21,9 @@ export function level(percent: number): UsagePart["level"] {
   return percent >= 75 ? "high" : "normal";
 }
 
-const inUnits = (unit: "hour" | "day") =>
+const inUnits = (unit: "minute" | "hour" | "day") =>
   perLanguage((language) => new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "long" }));
+const inMinutes = inUnits("minute");
 const hours = inUnits("hour");
 const days = inUnits("day");
 const USUAL = { fiveHours: 5 * 60, week: 7 * 24 * 60 };
@@ -30,7 +31,11 @@ const USUAL = { fiveHours: 5 * 60, week: 7 * 24 * 60 };
 /** What a limit is called: agents may have limits of other lengths than the usual ones. */
 export function limitName(kind: keyof typeof USUAL, minutes: number | undefined): string {
   if (!minutes || minutes === USUAL[kind]) return t().usage[kind];
-  return minutes < 48 * 60 ? hours().format(Math.round(minutes / 60)) : days().format(Math.round(minutes / 60 / 24));
+  if (minutes >= 48 * 60) return days().format(Math.round(minutes / 60 / 24));
+  const whole = Math.round(minutes / 60);
+  // Agents may be a minute or two beside the hour.
+  const isWhole = whole > 0 && Math.abs(minutes - whole * 60) <= 5;
+  return isWhole ? hours().format(whole) : inMinutes().format(minutes);
 }
 
 /** A window whose end has passed starts again from zero. */

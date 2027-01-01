@@ -212,6 +212,20 @@ describe("a page of an agent", () => {
     stage.problems.length = 0;
   });
 
+  it("leaves the window a way only to the words for the spelling", async () => {
+    const ways = await stage.app.evaluate(({ session }) => {
+      const addresses = [
+        "https://redirector.gvt1.com/edgedl/words",
+        "https://a.test/",
+        "http://127.0.0.1:1/",
+        "http://localhost/",
+      ];
+      return Promise.all(addresses.map((address) => session.defaultSession.resolveProxy(address)));
+    });
+    const nowhere = "PROXY 127.0.0.1:9";
+    expect(ways).toEqual(["DIRECT", nowhere, nowhere, nowhere]);
+  });
+
   it("gets nothing of other pages and cannot put anything into them", async () => {
     const evil = "<script>parent.frames[0].postMessage('leak', '*')</script>EVIL";
     const spy = await show(
