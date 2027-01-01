@@ -211,9 +211,17 @@ describe("codexLimits", () => {
       resetsAt: 5,
     });
     expect(codexLimits({ limitId: "codex", primary: window(3, 10_080), secondary: window(4, 300) })).toEqual({
-      fiveHour: { usedPercent: 4, resetsAt: 5000 },
-      weekly: { usedPercent: 3, resetsAt: 5000 },
+      fiveHour: { usedPercent: 4, resetsAt: 5000, minutes: 300 },
+      weekly: { usedPercent: 3, resetsAt: 5000, minutes: 10_080 },
     });
+    // Of two long ones the fuller is reached first.
+    for (const [primary, secondary] of [
+      [window(70, 10_080), window(20, 43_200)],
+      [window(20, 43_200), window(70, 10_080)],
+    ])
+      expect(codexLimits({ primary, secondary })).toEqual({
+        weekly: { usedPercent: 70, resetsAt: 5000, minutes: 10_080 },
+      });
     expect(codexLimits({ limitId: "codex_other", primary: window(3, 300) })).toBeNull();
     expect(codexLimits({ primary: null, secondary: null })).toBeNull();
     expect(codexLimits(undefined)).toBeNull();

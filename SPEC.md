@@ -88,10 +88,10 @@ A thin line below the work area; it can be hidden in the settings.
   offers to add it. What went wrong is said in the dialog, which stays open.
 - **P2.** The card of a project is simple and has two rows. First: an icon two lines high, beside it the name and below that the path;
   if the path does not fit, its beginning and end are seen. Second: the sign of the provider and the bars of the active tab in one
-  line, see L1. There are no tabs in the card. The environment (if it is WSL) is in the hint. Accounts are chosen for tabs, not in
+  line, if the user wants them there, see L1. There are no tabs in the card. The environment (if it is WSL) is in the hint. Accounts are chosen for tabs, not in
   the menu of the project.
 - **P3.** Icon: from the files of the project if one is found, otherwise a letter on a colour. Name and icon can be changed.
-- **P4.** Label of a tab: the icon of its agent and the name, below them three bars (L1). The active tab is lighter. The icon shows the
+- **P4.** Label of a tab: the icon of its agent and the name, below them three bars, if the user wants them (L1). The active tab is lighter. The icon shows the
   state: it shimmers during the work and pales after it; what is urgent (a question, a permission, an error) takes its place.
 - **P4a.** The corner of the project's icon shows what the agents of all its tabs do, the most urgent first: a pulsing yellow dot waits
   for an answer, a light that runs round eight small squares works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
@@ -446,11 +446,14 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 
 ## 8. Limits
 
-- **L1.** The card of a project shows three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
-  context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers stand below the name
-  of every tab, those with numbers also below the input field of a chat. Each of the three places can be switched off in the settings; the card
-  then keeps the sign of the provider. The choice of an account always shows them.
-- **L2.** The colour changes near the limit.
+- **L1a.** Below the icon of a project stand two thin bars as soon as a limit of an account is half used under which an agent is open there: the fullest short limit
+  (green) and the fullest long one (blue), yellow from 75 %, red from 90 %. All numbers, accounts and times are in the hint. Below the half there is nothing.
+  The limits of all accounts with an open agent are read again about every five minutes, from the same source as `/usage`.
+- **L1.** The card of a project can show three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
+  context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers can stand below the name
+  of every tab, those with numbers stand below the input field of a chat. Each place is chosen in the settings; in the list of projects and on tabs they are
+  off at first. Without the bars the card has no sign of the provider either. The choice of an account always shows them.
+- **L2.** The colour changes near the limit, at 75 % and 90 %. A limit of another length than five hours or a week is called by its length.
 - **L3.** Sources for Claude Code:
 
 | Source | When | Format |

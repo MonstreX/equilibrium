@@ -21,7 +21,8 @@
   gap: var(--space-1) var(--space-2);
   align-items: center;
   min-inline-size: 0;
-  padding: var(--space-2) 0;
+  /* With room for the bars below the icon. */
+  padding: calc(var(--space-2) + 2px) 0;
   border: 0;
   background: none;
   text-align: start;
@@ -123,6 +124,43 @@
     inline-size: calc(2.4 * var(--rem));
     block-size: calc(2.4 * var(--rem));
   }
+}
+
+/* Below the icon, in the free space of the card. */
+.limit-sign {
+  position: absolute;
+  inset-block-start: calc(100% + 2px);
+  inset-inline: 0;
+  display: grid;
+  gap: 1.5px;
+}
+
+.limit-sign__bar {
+  --usage-color: var(--color-week);
+
+  display: block;
+  overflow: hidden;
+  block-size: 2.5px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--color-text) 22%, var(--color-background));
+}
+
+.limit-sign__bar--five-hours {
+  --usage-color: var(--color-five-hours);
+}
+
+.limit-sign__bar--high {
+  --usage-color: var(--color-warning);
+}
+
+.limit-sign__bar--full {
+  --usage-color: var(--color-danger);
+}
+
+.limit-sign__fill {
+  display: block;
+  block-size: 100%;
+  background: var(--usage-color);
 }
 
 /* What the agents of the project do. The ring keeps the sign apart from an icon of the same colour. */

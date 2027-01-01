@@ -71,7 +71,12 @@ export const settings = {
       notifyDone: "Windows notification when an agent has finished",
       keys: "Keyboard shortcuts",
     },
-    usageIn: { projects: "In the list of projects", tabs: "In tabs", chat: "Below the input field of a chat" },
+    usageIn: {
+      icons: "Below the icons of projects, from 50 %",
+      projects: "In the list of projects",
+      tabs: "In tabs",
+      chat: "Below the input field of a chat",
+    },
     duringWork: { queue: "Waits for the end of the answer", answer: "Goes into the answer at once" },
     agents: {
       add: "Add…",

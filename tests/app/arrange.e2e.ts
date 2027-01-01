@@ -217,7 +217,7 @@ it("shows the icon beside the name and the path, and both ends of a long path", 
   }
   assert(cuts >= 2, "the longer ones do not fit");
   assert(await page.locator(".sidebar__list").evaluate((list) => list.scrollWidth <= list.clientWidth));
-  await stage.call("updateSettings", { leftWidth: 268 });
+  await stage.call("updateSettings", { leftWidth: 268, usageInProjects: true });
   await until("the usual width", async () => (await page.locator(".sidebar").boundingBox())?.width === 268);
   await until("the limits", async () => (await page.locator(".project .usage__fill").count()) >= 2);
   const widths = await cardOf(project.id)

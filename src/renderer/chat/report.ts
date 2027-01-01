@@ -1,6 +1,6 @@
 import { t } from "@shared/texts";
 import type { ChatReport, Limits, ReportLimit } from "@shared/types";
-import { level, type UsagePart, usedNow } from "../limits";
+import { level, limitName, type UsagePart, usedNow } from "../limits";
 
 /** A bar of the panel. */
 export interface Meter {
@@ -34,7 +34,8 @@ export function metersOf(
   const meters = limits.map((limit): Meter => {
     const { kind, model, resetsAt } = limit;
     const percent = Math.min(100, Math.round(usedNow(limit, now)));
-    const name = [t().usage[kind], model].filter(Boolean).join(" · ");
+    const length = kind === "extra" ? t().usage.extra : limitName(kind, limit.minutes);
+    const name = [length, model].filter(Boolean).join(" · ");
     const isOver = resetsAt !== null && resetsAt <= now;
     const id = `${kind} ${model ?? ""}`;
     return { id, part: PARTS[kind], name, percent, level: level(percent), resetsAt: isOver ? null : resetsAt };

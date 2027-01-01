@@ -258,13 +258,15 @@ it("keeps the sign of a folded group in the narrow panel", async () => {
   await stage.call("updateSettings", { arrangement: "projects-main-files" });
   await page.locator(".sidebar--left .sidebar__body--icons").waitFor();
 
-  // Without the pointer, which would open the panel. Under the icon of a project stays the one of its agent.
+  // Without the pointer, which would open the panel. With the bars in the list, the icon of a project has the one of its agent below it.
   const fold = () =>
     group("Trials")
       .locator(".group__fold")
       .evaluate((one: HTMLElement) => one.click());
   await fold();
   const agentIcon = card(project.id).locator(".provider-icon");
+  expect(await agentIcon.count()).toBe(0);
+  await stage.call("updateSettings", { usageInProjects: true });
   await agentIcon.waitFor();
   expect(await agentIcon.evaluate((one) => one.checkVisibility({ opacityProperty: true }))).toBe(true);
   const [under, above] = [

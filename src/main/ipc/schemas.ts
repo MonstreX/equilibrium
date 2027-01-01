@@ -152,6 +152,7 @@ const settings = z.strictObject({
   leftNarrow: z.boolean(),
   rightHidden: z.boolean(),
   statusBar: z.boolean(),
+  usageOnIcons: z.boolean(),
   usageInProjects: z.boolean(),
   usageInTabs: z.boolean(),
   usageInChat: z.boolean(),

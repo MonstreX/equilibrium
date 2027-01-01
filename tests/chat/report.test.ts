@@ -63,10 +63,10 @@ describe("the report of Codex", () => {
     const { limits, plan } = codexReport({ limits: { rateLimits: null, rateLimitsByLimitId } }, undefined);
     expect(plan).toBe("plus");
     expect(limits).toEqual([
-      { kind: "fiveHours", usedPercent: 10, resetsAt: AT },
-      { kind: "week", usedPercent: 11, resetsAt: null },
-      { kind: "fiveHours", model: "Codex Spark", usedPercent: 50, resetsAt: AT },
-      { kind: "week", model: "Codex Spark", usedPercent: 51, resetsAt: null },
+      { kind: "fiveHours", usedPercent: 10, resetsAt: AT, minutes: 300 },
+      { kind: "week", usedPercent: 11, resetsAt: null, minutes: 10_080 },
+      { kind: "fiveHours", model: "Codex Spark", usedPercent: 50, resetsAt: AT, minutes: 300 },
+      { kind: "week", model: "Codex Spark", usedPercent: 51, resetsAt: null, minutes: 10_080 },
     ]);
   });
 

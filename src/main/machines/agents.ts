@@ -103,6 +103,7 @@ export const account = z.object({
 const limitWindow = z.object({
   usedPercent: z.number(),
   resetsAt: moment.nullable(),
+  minutes: z.number().positive().optional(),
 }) satisfies z.ZodType<LimitWindow>;
 export const limits = z.object({
   accountId: id,

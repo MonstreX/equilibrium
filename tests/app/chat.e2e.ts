@@ -101,6 +101,7 @@ it("shows the answer with its code and names the tab by the first message", asyn
   expect(await seen()).toBe("0 1");
   expect(await page.locator(".answer .said").last().isVisible()).toBe(true);
   await field.click();
+  await stage.call("updateSettings", { usageInProjects: true, usageInTabs: true });
   await page.locator(".project .usage__part--context", { hasText: "12%" }).waitFor();
   await idle();
 });
@@ -127,8 +128,8 @@ it("shows limits and context only where the user wants them", async () => {
     await until("only these bars are gone", async () =>
       (await shown()).every((count, i) => count === (i === index ? 0 : 1)),
     );
-    // The card still says which agent it is.
-    expect(await page.locator(".project--active .provider-icon--claude").count()).toBe(1);
+    // The sign of the agent in the card belongs to its bars: alone it would only take a line.
+    expect(await page.locator(".project--active .provider-icon--claude").count()).toBe(index === 0 ? 0 : 1);
     await turn(name);
     await until("the bars are back", async () => (await shown()).every((count) => count === 1));
   }

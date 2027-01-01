@@ -46,11 +46,12 @@ merged and where the former folder is kept as a whole. Nothing is deleted.
 | Blue | The limit of the week |
 | Magenta | The context: how much of its memory for this conversation the agent has filled |
 
-- From 80 % the number changes its colour, from 95 % once more.
-- Pale bars are older than a quarter of an hour. An open chat asks for new numbers about every five minutes, **Refresh limits** in the choice below the input field at once.
+- Below the picture of a project the two bars of the limits appear when one of them reaches 50 %. They belong to all agents that are open in the project; of several accounts the fullest counts.
+- From 75 % the colour changes to yellow, from 90 % to red.
+- Pale bars are older than a quarter of an hour. The app asks for new numbers of open agents about every five minutes, **Refresh limits** in the choice below the input field at once.
 - The hint of the bars says when each limit is reset and under which account you work.
 
-Limits are known for Claude Code and Codex. Where the bars are shown is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
+Limits are known for Claude Code and Codex. A chat shows all three bars below the input field. They can also stand in the list of projects and on tabs: that is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
 
 The context is not a limit, but it uses them up: with every step the agent reads all of it again. So the fuller it is, the quicker the limits go. Near its end the agent shortens the conversation by itself and forgets details then. With Claude Code that end is usually near 400,000 tokens, also for models with a larger window; `/autocompact` changes it. You can do it earlier with `/compact`, and for new work a new session is better than a full one.
 

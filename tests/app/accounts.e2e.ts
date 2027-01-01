@@ -47,6 +47,10 @@ it("finds the existing profiles and shows the limits of the current one", async 
   // Without a tab there is nothing to show.
   assert.equal(await page.locator(".usage").count(), 0);
   server = await stage.openShell(project, CMD);
+  // By default only the sign below the icon tells of the limits, and only while an agent is open.
+  await page.locator(".tab-bar__tab--active").waitFor();
+  assert.equal(await page.locator(".project .usage__part, .tab-bar .usage__part").count(), 0);
+  await stage.call("updateSettings", { usageInProjects: true, usageInTabs: true });
   await under("Main");
   await part("five-hours", "7%");
   await part("week", "85%");
@@ -153,6 +157,26 @@ it("opens a tab under another account and shows what every tab has used", async 
   assert(Math.abs(icon.y + icon.height / 2 - title.y - title.height / 2) <= 1);
   assert(bars[0] > Math.max(icon.y + icon.height, title.y + title.height));
   assert.doesNotMatch(await active.innerText(), /%/);
+  // The week of the account is at 85 %, so both limits stand below the icon, inside of the card.
+  const sign = card().locator(".limit-sign");
+  await sign.and(page.getByTitle(/Week: 85%/)).waitFor();
+  assert.equal(await sign.locator(".limit-sign__bar").count(), 2);
+  assert.equal(await sign.locator(".limit-sign__bar--week.limit-sign__bar--high").count(), 1);
+  const [below, image, whole] = [
+    (await sign.boundingBox()) ?? assert.fail("no sign"),
+    (await card().locator(".project-icon").boundingBox()) ?? assert.fail("no icon"),
+    (await card().boundingBox()) ?? assert.fail("no card"),
+  ];
+  assert(below.y >= image.y + image.height && below.y + below.height <= whole.y + whole.height);
+  assert(Math.abs(below.width - image.width) <= 1);
+  await stage.call("updateSettings", { usageOnIcons: false });
+  await sign.waitFor({ state: "detached" });
+  await stage.call("updateSettings", { usageOnIcons: true, usageInProjects: false, usageInTabs: false });
+  await page.locator(".tab-bar .usage__part").first().waitFor({ state: "detached" });
+  await sign.waitFor();
+  await page.locator(".sidebar").screenshot({ path: "test-results/limit-sign.png" });
+  await stage.call("updateSettings", { usageInProjects: true, usageInTabs: true });
+  await sign.waitFor();
   // Every agent has written once and more: its context is its own, the limits are those of its account.
   await stage.showTab(agent);
   await under("Main");

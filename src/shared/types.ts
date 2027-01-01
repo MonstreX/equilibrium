@@ -83,11 +83,15 @@ export interface LimitWindow {
   usedPercent: number;
   /** Unix milliseconds. */
   resetsAt: number | null;
+  /** How long it is, if the agent tells so. Otherwise it is as long as its name says. */
+  minutes?: number;
 }
 
 export interface Limits {
   accountId: string;
+  /** The short limit, of a day at most. */
   fiveHour?: LimitWindow;
+  /** The long one, a week or more. */
   weekly?: LimitWindow;
   /** Unix milliseconds of the last successful reading. */
   updatedAt: number;

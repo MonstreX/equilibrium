@@ -8,6 +8,7 @@ import { ChatView } from "./chat/ChatView";
 import { Dialogs } from "./components/Dialogs";
 import { EmptyProject } from "./components/EmptyProject";
 import { FindFile } from "./components/FindFile";
+import { LimitKeeper } from "./components/LimitSign";
 import { LoginNext } from "./components/LoginNext";
 import { LoginWindow } from "./components/LoginWindow";
 import { MachineGone, MachineParted } from "./components/MachineGone";
@@ -88,6 +89,7 @@ function Workspace() {
         style={{ order: partsOf(settings.arrangement).indexOf("main") }}
       >
         <TabBar projectId={activeProjectId} />
+        <LimitKeeper />
         <SiteRequests />
         <LoginNext />
         {partedServer && <MachineParted machineId={partedServer} />}

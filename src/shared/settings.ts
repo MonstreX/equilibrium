@@ -61,6 +61,8 @@ export interface Settings {
   rightHidden: boolean;
   /** The line under the central area. */
   statusBar: boolean;
+  /** Below the icon of a project, as soon as a limit is half used. */
+  usageOnIcons: boolean;
   /** Where the bars of limits and context are shown. */
   usageInProjects: boolean;
   usageInTabs: boolean;

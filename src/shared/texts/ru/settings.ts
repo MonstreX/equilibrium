@@ -72,7 +72,12 @@ export const settings: typeof pattern = {
       notifyDone: "Уведомление Windows, когда агент закончил",
       keys: "Горячие клавиши",
     },
-    usageIn: { projects: "В списке проектов", tabs: "В табах", chat: "Под полем ввода чата" },
+    usageIn: {
+      icons: "Под значками проектов, с 50 %",
+      projects: "В списке проектов",
+      tabs: "В табах",
+      chat: "Под полем ввода чата",
+    },
     duringWork: { queue: "Ждёт конца ответа", answer: "Сразу уходит в ответ" },
     agents: {
       add: "Добавить…",

@@ -39,7 +39,7 @@ You need not look into every tab. The corner of a project's picture shows the mo
 
 A tab shows the same by the picture of its agent. A closed group shows the signs of all its projects, and a click on one leads there.
 
-The three bars in the card of a project are the limit of five hours (green), of the week (blue) and the context (magenta). More about them is in
+Two thin bars below the picture of a project mean: a limit of its agents is at least half used. Green is the limit of five hours, blue that of the week. More about them is in
 [Accounts and limits](accounts.md#the-bars).
 
 ## Tabs

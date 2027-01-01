@@ -2,6 +2,7 @@ import { t } from "@shared/texts";
 import { changeSettings, useSettings } from "../state";
 
 const PLACES = [
+  { name: "usageOnIcons", place: "icons" },
   { name: "usageInProjects", place: "projects" },
   { name: "usageInTabs", place: "tabs" },
   { name: "usageInChat", place: "chat" },

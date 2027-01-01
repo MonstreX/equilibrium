@@ -17,8 +17,20 @@ export interface UsagePart {
 }
 
 export function level(percent: number): UsagePart["level"] {
-  if (percent >= 95) return "full";
-  return percent >= 80 ? "high" : "normal";
+  if (percent >= 90) return "full";
+  return percent >= 75 ? "high" : "normal";
+}
+
+const inUnits = (unit: "hour" | "day") =>
+  perLanguage((language) => new Intl.NumberFormat(language, { style: "unit", unit, unitDisplay: "long" }));
+const hours = inUnits("hour");
+const days = inUnits("day");
+const USUAL = { fiveHours: 5 * 60, week: 7 * 24 * 60 };
+
+/** What a limit is called: agents may have limits of other lengths than the usual ones. */
+export function limitName(kind: keyof typeof USUAL, minutes: number | undefined): string {
+  if (!minutes || minutes === USUAL[kind]) return t().usage[kind];
+  return minutes < 48 * 60 ? hours().format(Math.round(minutes / 60)) : days().format(Math.round(minutes / 60 / 24));
 }
 
 /** A window whose end has passed starts again from zero. */
@@ -67,8 +79,8 @@ export function usageHint(
   };
   return [
     ...(account ? [t().usage.account(account)] : []),
-    ...line(t().usage.fiveHours, limits?.fiveHour),
-    ...line(t().usage.week, limits?.weekly),
+    ...line(limitName("fiveHours", limits?.fiveHour?.minutes), limits?.fiveHour),
+    ...line(limitName("week", limits?.weekly?.minutes), limits?.weekly),
     ...(context === undefined ? [] : [`${t().usage.context}: ${Math.round(context)}%`]),
     ...(limits ? [limitsTime(limits)] : []),
   ].join("\n");

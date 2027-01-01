@@ -14,6 +14,7 @@ import { ask, send, showError, useView } from "../state";
 import { CommandsDialog } from "./CommandsDialog";
 import { GroupDialog } from "./GroupDialog";
 import { GroupItems } from "./GroupItems";
+import { LimitSign } from "./LimitSign";
 import { Menu, MenuGroup, MenuItem } from "./Menu";
 import { ProjectDialog } from "./ProjectDialog";
 import { ProjectIcon } from "./ProjectIcon";
@@ -110,6 +111,7 @@ export function ProjectCard({ project, active }: Props) {
           <span className="project__icon">
             <ProjectIcon project={project} />
             <ProjectSign projectId={id} />
+            <LimitSign projectId={id} />
           </span>
           <span className="project__titles">
             <span className="project__name">{name}</span>

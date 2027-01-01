@@ -49,6 +49,10 @@ interface Earlier {
   sidebarsSwapped?: boolean;
 }
 
+/** Until 1.1.2027 the bars of the limits stood everywhere. Now they are below the icons, and the others come back only by choice. */
+const quietBars = (settings: Partial<Settings>): Partial<Settings> =>
+  settings.usageOnIcons === undefined ? { usageInProjects: false, usageInTabs: false } : {};
+
 /** Until 30.12.2026 new chats had only a choice of their permissions, in a setting for each agent. It goes out of `settings`. */
 function takeModes(settings: Record<string, unknown>): Settings["newChats"] {
   const newChats: Settings["newChats"] = {};
@@ -81,7 +85,7 @@ function parseState(text: string): AppState | "broken" {
       format: STATE_FORMAT,
       // The login has ended with the app.
       tabs: saved.tabs.filter(({ projectId }) => projectId !== NO_PROJECT),
-      settings: { ...DEFAULT_SETTINGS, ...settings, language, arrangement },
+      settings: { ...DEFAULT_SETTINGS, ...settings, ...quietBars(settings), language, arrangement },
     };
   } catch {
     return "broken";

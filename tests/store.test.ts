@@ -46,6 +46,15 @@ describe("the state after a restart", () => {
     expect(open().state.settings).toEqual({ ...DEFAULT_SETTINGS, ...sizes, commandField: false });
   });
 
+  it("puts the bars of an earlier version away once, and then keeps the choice of the user", () => {
+    const places = { usageInProjects: true, usageInTabs: true };
+    const save = (settings: object) => writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));
+    save(places);
+    expect(open().state.settings).toMatchObject({ usageOnIcons: true, usageInProjects: false, usageInTabs: false });
+    save({ ...places, usageOnIcons: false });
+    expect(open().state.settings).toMatchObject({ usageOnIcons: false, ...places });
+  });
+
   it("takes over the sides of the panels from an earlier version", () => {
     writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings: { sidebarsSwapped: true } }));
     expect(open().state.settings).toEqual({ ...DEFAULT_SETTINGS, arrangement: "files-main-projects" });
