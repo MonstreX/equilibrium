@@ -55,13 +55,19 @@ function useBranches(projectId: string): GitBranches | null {
   const seen = useRef("");
   useEffect(() => {
     let isCurrent = version !== "";
-    bridge.invoke("gitBranches", projectId).then((read) => {
-      const now = JSON.stringify(read);
-      if (!isCurrent || now === seen.current) return;
-      setKnown(read);
-      if (seen.current) markChanged(projectId);
-      seen.current = now;
-    }, showError);
+    bridge.invoke("gitBranches", projectId).then(
+      (read) => {
+        const now = JSON.stringify(read);
+        if (!isCurrent || now === seen.current) return;
+        setKnown(read);
+        if (seen.current) markChanged(projectId);
+        seen.current = now;
+      },
+      (error) => {
+        // Nobody has asked for it to be read once more, and the panel itself says why git does not answer.
+        if (isCurrent && !seen.current) showError(error);
+      },
+    );
     return () => {
       isCurrent = false;
     };

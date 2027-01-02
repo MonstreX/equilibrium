@@ -66,5 +66,6 @@ it("stops, and leaves the field as it is", async () => {
   await panel.getByRole("button", { name: "Commit", exact: true }).click();
   await until("the commit", async () => git("log", "--all", "-1", "--format=%s") === "still mine");
   await ask.waitFor();
-  expect(await message.inputValue()).toBe("");
+  // The history has the commit a moment before the window hears that git has ended.
+  await until("the empty field", async () => (await message.inputValue()) === "");
 });

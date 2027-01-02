@@ -38,7 +38,8 @@ The manual for users is in `docs/manual`, in English and Russian. The app itself
 
 Last whole runs, of 0.4.0: 1899 unit tests, 624 tests of the built app on Windows and 498 on Debian, none failed.
 On 2027-01-02, with everything above: 683 on Windows passed and one failed, `long-chat`: three rules of the styles (`* + *`, `:checked + span`, `li + li`) made the browser work out a whole long conversation with every
-part of an answer, since a line stands below it. They are corrected, a test looks for such rules, and the files they touch passed after it. Nothing since 0.4.0 was run on Debian.
+part of an answer, since a line stands below it. They are corrected, and a test looks for such rules. The next whole run, after the corrections of the review: 684 passed and two of `files` failed, as a message of git about a setting that was broken for a moment stayed over the window.
+The panel does not show it any more when it only reads once more; the files this touches passed after it. Nothing since 0.4.0 was run on Debian.
 Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after the first time passed. The cause is not known.
 
 ## Known defects

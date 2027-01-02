@@ -119,6 +119,9 @@ it("shows a change made in a file that is open, and why git does not answer", as
   const before = readFileSync(config);
   writeFileSync(config, "[broken\n");
   await panel.getByText(/bad config/).waitFor();
+  // The branches are read from time to time: that must leave no message that somebody has to close.
+  await page.waitForTimeout(6000);
+  expect(await page.locator(".toast").count()).toBe(0);
   writeFileSync(config, before);
   await panel.getByRole("button", { name: /Another commit/ }).waitFor();
 });
