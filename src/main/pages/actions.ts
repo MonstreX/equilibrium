@@ -13,8 +13,6 @@ const TEXT_LIMIT = 20_000;
 const LOAD_MS = 20_000;
 const CODE_MS = 15_000;
 const FIT_MS = 2000;
-/** The first picture of a hidden page may never come, for example if it has a frame; the next one does. */
-const PICTURE_MS = [1500, 3000, 6000];
 
 const EMPTY = { console: "The console is empty.", requests: "There were no requests." };
 
@@ -118,7 +116,7 @@ export class Actions {
   private async screenshot(): Promise<{ data: string; note?: string }> {
     const { width, height } = await this.size();
     await this.steps.admitFrames((box) => isSeen(box, { width, height }));
-    const data = await this.picture();
+    const data = await this.steps.picture();
     const share = Math.min(1, MAX_SIDE / Math.max(width, height));
     // Screens with larger dots give larger pictures; here one dot is one unit of the page.
     const picture = nativeImage
@@ -128,16 +126,6 @@ export class Actions {
       data: picture.toPNG().toString("base64"),
       note: share < 1 ? `Divide coordinates in this picture by ${share.toFixed(3)} before you use them.` : undefined,
     };
-  }
-
-  private async picture(): Promise<string> {
-    for (const limit of PICTURE_MS) {
-      const shot = this.steps.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
-      const done = await within(limit, shot).catch(() => undefined);
-      this.steps.queue.check();
-      if (done) return done.data;
-    }
-    throw new Error("The page did not give a picture in time.");
   }
 
   private async click(target: Target, times: number, button: "left" | "right"): Promise<void> {

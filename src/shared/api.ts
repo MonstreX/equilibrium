@@ -1,6 +1,7 @@
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { MachineQuestion, MachineState } from "./machines";
 import type { NewProject } from "./new-project";
+import type { PickedBox, PickedElement, PickView } from "./picked";
 import type { PictureAsk } from "./pictures";
 import type {
   FoundSessions,
@@ -378,6 +379,12 @@ export interface Api {
   browserNavigate(tabId: string, url: string): void;
   browserAction(tabId: string, action: "back" | "forward" | "reload" | "devtools" | "realSize"): void;
   browserState(tabId: string): BrowserState | null;
+  /** The page stands still, so that the user can choose elements in a picture of it. The points belong to the page. */
+  browserPick(tabId: string): PickView;
+  browserPickAt(tabId: string, x: number, y: number): PickedBox | null;
+  browserPickScroll(tabId: string, x: number, y: number, right: number, down: number): PickView;
+  browserPickTake(tabId: string, element: number): PickedElement;
+  browserPickEnd(tabId: string): void;
   browserAgents(): BrowserAgentsState;
   /** Takes the page back from the agents until they get their next message. */
   browserTake(tabId: string): void;

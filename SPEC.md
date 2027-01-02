@@ -520,6 +520,11 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 - **B11.** A link to `localhost` from a chat or a terminal opens in the built-in browser, others in the usual one. If the server is open in a tab already,
   that tab is shown.
 - **B12.** The settings switch off the built-in browser for such links and the access of the agents.
+- **B13. An element for the chat.** A button in the bar lets the user choose elements of the page: the page stands still, the element under the pointer has a frame with
+  its name and size, a click opens a note, `Enter` adds it, and the next one can be chosen. A picture of the element, the note, its path, size, role and text go into the field of the
+  chat that was seen last in the project, numbered; nothing is sent by itself. The wheel moves the page, `Esc` ends choosing, also another page and an agent that needs this one. The
+  page does not learn of it. What is typed into fields is never told, nor a password in an address; the text of the page stands only in a quote. Of a frame of another site only
+  the frame itself can be chosen.
 
 ## 11. Themes
 

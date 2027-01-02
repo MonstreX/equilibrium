@@ -20,6 +20,17 @@ It works in the tab you see, and a line at the top says **An agent is using the 
 
 Claude Code and Codex have the browser in chats and in terminals, other agents only in chats.
 
+## Show the agent an element
+
+Instead of describing a place on the page, point at it:
+
+1. Press **Choose an element for the chat**, the crosshair at the right of the address. The page stands still.
+2. Click the element, write what is to be done with it and press `Enter`. An empty note is fine, too.
+3. Choose more if you like: each one gets a number. The wheel moves the page.
+4. **To the chat** leads to the field of the chat you saw last. The pictures and descriptions are there; add what you want and send it. `Esc` ends choosing.
+
+What is typed into fields of the page does not get into the description, but the picture shows what you see.
+
 ## Which sites it may use
 
 - On `localhost` and `127.0.0.1` it works without asking: that is your own computer, or in a project on a server that [server](servers.md#what-is-different).

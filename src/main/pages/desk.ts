@@ -7,6 +7,7 @@ import type { Order, Outcome, Report } from "../browser/orders";
 import { Driver } from "./driver";
 import type { Page, PageEvents } from "./page";
 import { Pages, type Through } from "./pages";
+import { Picking } from "./picking";
 
 export interface PagesDeskEvents {
   state(state: BrowserState): void;
@@ -24,12 +25,17 @@ type PageCalls = {
   [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>>;
 };
 
+type PageCall = "browserLayout" | "browserNavigate" | "browserAction" | "browserState";
+type PickCall = Extract<keyof Api, `browserPick${string}`>;
+
 /** The built-in browser in the process with the window: for the interface and for the agents, which are in the core. */
 export class PagesDesk {
   private readonly pages: Pages;
   private readonly drivers = new WeakMap<Page, Driver>();
   /** Who does the orders that are not done yet. */
   private readonly orders = new Map<string, Driver>();
+  /** Pages in which the user chooses elements. */
+  private readonly picks = new Map<string, Picking>();
   /** Tabs with an agent at work, as the core has told it. */
   private driven = new Set<string>();
 
@@ -57,7 +63,9 @@ export class PagesDesk {
     window.on("minimize", place);
     window.on("restore", place);
     window.webContents.on("did-start-navigation", ({ isMainFrame, isSameDocument }) => {
-      if (isMainFrame && !isSameDocument) this.pages.hide();
+      if (!isMainFrame || isSameDocument) return;
+      for (const tabId of [...this.picks.keys()]) this.endPick(tabId);
+      this.pages.hide();
     });
     // The pages are children of the window and must not end with it before their time.
     window.on("close", () => this.pages.hide());
@@ -94,13 +102,15 @@ export class PagesDesk {
 
   /** The user has taken the page back or wants to see its real size. */
   release(tabId: string): void {
+    this.endPick(tabId);
     this.leaveBehind(this.opened(tabId)?.end());
     this.changed(tabId);
   }
 
-  handlers(): Pick<PageCalls, "browserLayout" | "browserNavigate" | "browserAction" | "browserState"> {
+  handlers(): Pick<PageCalls, PageCall | PickCall> {
     const { pages } = this;
     return {
+      ...this.pickHandlers(),
       browserLayout: async (tabId, rect) => {
         // The window tells about a tab once more when it has just been closed or its project put aside.
         if (!pages.tab(tabId)) return;
@@ -122,6 +132,44 @@ export class PagesDesk {
       },
       browserState: (tabId) => this.state(tabId),
     };
+  }
+
+  private pickHandlers(): Pick<PageCalls, PickCall> {
+    const pick = (tabId: string) => {
+      const one = this.picks.get(tabId);
+      if (!one) throw new Error(t().picking.gone);
+      return one;
+    };
+    return {
+      browserPick: async (tabId) => {
+        this.endPick(tabId);
+        await this.opened(tabId)?.freed;
+        const page = this.pages.opened(tabId);
+        if (!page || page.contents.isCrashed()) throw new Error(t().picking.gone);
+        if (this.driven.has(tabId)) throw new Error(t().picking.driven);
+        const one = new Picking(page, () => this.endPick(tabId));
+        this.picks.set(tabId, one);
+        try {
+          return await one.begin();
+        } catch (error) {
+          if (this.picks.get(tabId) === one) this.endPick(tabId);
+          throw error;
+        }
+      },
+      browserPickAt: (tabId, x, y) => pick(tabId).at({ x, y }),
+      browserPickScroll: (tabId, x, y, right, down) => pick(tabId).scroll({ x, y }, right, down),
+      browserPickTake: (tabId, element) => pick(tabId).take(element),
+      browserPickEnd: (tabId) => this.endPick(tabId),
+    };
+  }
+
+  /** `driven`: an agent needs the page, and the protocol with it. */
+  private endPick(tabId: string, driven = false): void {
+    const one = this.picks.get(tabId);
+    if (!one) return;
+    this.picks.delete(tabId);
+    one.end(driven);
+    if (!driven) this.settle(tabId);
   }
 
   private eventsOf(tabId: string): PageEvents {
@@ -147,7 +195,10 @@ export class PagesDesk {
     const driver = this.driver(order.tabId);
     this.orders.set(order.id, driver);
     // The core tells it only once, and this process may have been started later.
-    if (order.command.do !== "look") this.driven.add(order.tabId);
+    if (order.command.do !== "look") {
+      this.endPick(order.tabId, true);
+      this.driven.add(order.tabId);
+    }
     return driver.perform(order);
   }
 
@@ -168,6 +219,8 @@ export class PagesDesk {
   }
 
   private settle(tabId: string): void {
+    // The driver would take the protocol away from the choice; it settles the page after that.
+    if (this.picks.has(tabId)) return;
     this.leaveBehind(this.opened(tabId)?.settle());
   }
 

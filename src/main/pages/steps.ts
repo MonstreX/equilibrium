@@ -6,6 +6,8 @@ import { Queue } from "./queue";
 const SETTLE_MS = 5000;
 const WAKE_MS = 2000;
 const REST_MS = 1000;
+/** The first picture of a hidden page may never come, for example if it has a frame; the next one does. */
+const PICTURE_MS = [1500, 3000, 6000];
 /** A page may be busy for a while with something of its own, for example when it has just been loaded. */
 const HANGS_MS = 2000;
 /** Whether the page is being drawn: animations and the wheel of the mouse wait for that. */
@@ -60,6 +62,17 @@ export class Steps {
   /** Belongs to no order, so nothing cancels it. */
   raw<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
     return this.page.contents.debugger.sendCommand(method, params) as Promise<T>;
+  }
+
+  /** What of the page can be seen, as a PNG in base64. */
+  async picture(): Promise<string> {
+    for (const limit of PICTURE_MS) {
+      const shot = this.send<{ data: string }>("Page.captureScreenshot", { format: "png" });
+      const done = await within(limit, shot).catch(() => undefined);
+      this.queue.check();
+      if (done) return done.data;
+    }
+    throw new Error("The page did not give a picture in time.");
   }
 
   async loaded(limit = SETTLE_MS): Promise<void> {

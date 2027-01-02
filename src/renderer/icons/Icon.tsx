@@ -31,6 +31,7 @@ const SIGNS = {
   oneColumn: "M4 5h16v14H4zM8 10h8M8 14h8",
   panelNarrow: "M4 5h16v14H4zM9.5 5v14M16.5 9.5L14 12l2.5 2.5",
   panelWide: "M4 5h16v14H4zM9.5 5v14M14 9.5l2.5 2.5-2.5 2.5",
+  pick: "M12 5.500a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13M12 2.500v5.500M12 16v5.500M2.500 12H8M16 12h5.500",
   pause: "M8.500 6v12M15.500 6v12",
   play: "M7.500 5l11 7-11 7z",
   plus: "M12 5v14M5 12h14",

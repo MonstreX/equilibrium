@@ -7,6 +7,7 @@ import { IconButton } from "../components/IconButton";
 import type { IconName } from "../icons/Icon";
 import { useMachines, usePlace as useServer } from "../machines";
 import { bridge, send, showError } from "../state";
+import { PickingBar, PickingLayer, usePicker } from "./Picking";
 import { usePlace } from "./place";
 import { loadPage, useBrowser } from "./store";
 
@@ -108,22 +109,39 @@ export function BrowserView({ tab, env }: { tab: BrowserTab; env: EnvId }) {
   const driven = useBrowser((view) => view.driven.includes(id));
   const place = useRef<HTMLDivElement>(null);
   // An empty page would only hide the interface.
-  usePlace(id, place, !state?.error && Boolean(state?.url || tab.url));
+  const isThere = !state?.error && Boolean(state?.url || tab.url);
+  const url = state?.url ?? "";
+  const mayPick = isThere && !driven && url !== "" && state?.loading === false;
+  const picker = usePicker(tab, url, mayPick);
+  const { view, chat } = picker;
+  usePlace(id, place, isThere && !view);
   useEffect(() => {
     loadPage(id).catch(showError);
   }, [id]);
   const { browser } = t();
-  const hint = useHint(env, state?.url ?? "");
+  const hint = useHint(env, url);
   return (
     <section className={`browser${driven ? " browser--driven" : ""}`} aria-label={browser.name}>
       <header className="browser__bar">
         <Action tabId={id} action="back" label={browser.back} icon="back" disabled={!state?.canGoBack} />
         <Action tabId={id} action="forward" label={browser.forward} icon="forward" disabled={!state?.canGoForward} />
         <Action tabId={id} action="reload" label={browser.reload} title={browser.reloadKeys} icon="refresh" />
-        <Address tab={tab} url={state?.url || tab.url} />
+        {/* The address keeps its place, so that the page does not move. */}
+        <div className="browser__middle">
+          <Address tab={tab} url={state?.url || tab.url} />
+          {view && <PickingBar picker={picker} />}
+        </div>
         <span className="browser__loading" role="status">
           {state?.loading ? browser.loading : ""}
         </span>
+        <IconButton
+          icon="pick"
+          label={t().picking.choose}
+          title={driven ? t().picking.driven : undefined}
+          aria-pressed={view !== null}
+          disabled={!mayPick}
+          onClick={picker.toggle}
+        />
         <Action tabId={id} action="devtools" label={browser.devTools} title={browser.devToolsKeys} icon="code" />
       </header>
       <AgentBar tabId={id} driven={driven} />
@@ -134,6 +152,7 @@ export function BrowserView({ tab, env }: { tab: BrowserTab; env: EnvId }) {
             {hint && <p>{hint}</p>}
           </div>
         )}
+        {view && chat && <PickingLayer tabId={id} chatId={chat.id} view={view} picker={picker} />}
       </div>
     </section>
   );

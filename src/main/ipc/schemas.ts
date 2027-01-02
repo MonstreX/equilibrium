@@ -30,6 +30,9 @@ const commit = z
 const line = z.string().max(1_000_000);
 const address = z.string().max(8192);
 const side = z.int().min(0).max(20_000);
+/** In a page, which may have any zoom. */
+const point = z.number().min(0).max(100_000);
+const distance = z.number().min(-100_000).max(100_000);
 const fileText = z.string().max(4_000_000);
 const version = z.string().regex(/^[0-9a-f]{64}$/);
 const cols = z.int().min(2).max(2000);
@@ -308,6 +311,11 @@ export const schemas = {
   browserNavigate: z.tuple([id, address]),
   browserAction: z.tuple([id, z.enum(["back", "forward", "reload", "devtools", "realSize"])]),
   browserState: z.tuple([id]),
+  browserPick: z.tuple([id]),
+  browserPickAt: z.tuple([id, point, point]),
+  browserPickScroll: z.tuple([id, point, point, distance, distance]),
+  browserPickTake: z.tuple([id, z.int().min(0)]),
+  browserPickEnd: z.tuple([id]),
   browserAgents: z.tuple([]),
   browserTake: z.tuple([id]),
   answerSite: z.tuple([id, z.enum(["once", "always", "deny"])]),

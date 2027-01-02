@@ -13,7 +13,8 @@
   border-block-end: 1px solid var(--color-border);
 }
 
-.browser__address {
+.browser__middle {
+  position: relative;
   flex: 1;
   min-inline-size: 0;
 }
@@ -49,6 +50,113 @@
 .browser--driven {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
+}
+
+/* The page standing still, where elements of it are chosen. */
+.browser__picking {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  background: var(--color-background);
+  color: var(--color-muted);
+}
+
+.browser__picking .button {
+  flex: none;
+  padding-block: 0;
+}
+
+.browser__picking > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picking {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-background);
+  outline: none;
+  container-type: size;
+}
+
+/* As large as the page was, or smaller if its place has become smaller meanwhile. */
+.picking__page {
+  position: relative;
+  inline-size: min(100cqi, 100cqb * var(--ratio), var(--most));
+  aspect-ratio: var(--ratio);
+}
+
+.picking__picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.picking__frame {
+  position: absolute;
+  inset: var(--y) auto auto var(--x);
+  inline-size: var(--width);
+  block-size: var(--height);
+  outline: 2px solid var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 15%, transparent);
+  pointer-events: none;
+}
+
+.picking__name {
+  position: absolute;
+  inset: auto auto 100% -2px;
+  padding: 1px var(--space-2);
+  background: var(--color-accent);
+  color: var(--color-background);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.picking__name--below {
+  inset: 100% auto auto -2px;
+}
+
+.picking__pin {
+  position: absolute;
+  inset: max(0px, calc(var(--y) - 0.7 * var(--rem))) auto auto
+    min(calc(var(--x) + var(--width) - 0.7 * var(--rem)), calc(100% - 1.5 * var(--rem)));
+  display: grid;
+  place-items: center;
+  min-inline-size: calc(1.4 * var(--rem));
+  block-size: calc(1.4 * var(--rem));
+  border-radius: calc(0.7 * var(--rem));
+  background: var(--color-accent);
+  color: var(--color-background);
+  font-size: var(--text-small);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* Inside of the picture also in a narrow place. */
+.picking__note {
+  position: absolute;
+  inset: min(calc(var(--y) + var(--height) + var(--space-2)), calc(100% - 7 * var(--rem))) auto auto
+    clamp(0px, var(--x), calc(100% - min(100%, 18 * var(--rem))));
+  display: grid;
+  gap: var(--space-2);
+  inline-size: min(100%, calc(18 * var(--rem)));
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: calc(0.4 * var(--rem));
+  background: var(--color-surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 40%);
+}
+
+.picking__buttons {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
 }
 
 .site-request {

@@ -38,6 +38,19 @@ export function siteOf(url: string): string | null {
   return isLocalHost(hostname) ? null : host;
 }
 
+/** An address to be told to others: without a password and a place in the page, and its question may be a secret, too. */
+export function plainAddress(address: string): string {
+  if (!URL.canParse(address)) return "";
+  const url = new URL(address);
+  // Such an address may hold the whole document.
+  if (!/^(https?|file):$/.test(url.protocol)) return url.protocol;
+  url.username = "";
+  url.password = "";
+  url.hash = "";
+  if (!isLocalHost(url.hostname)) url.search = "";
+  return url.href;
+}
+
 /** An address of the web, unlike `about:srcdoc`, `blob:` or `data:`, which do not say whose they are. */
 export const isWeb = (url: string): boolean => /^https?:/i.test(url);
 
