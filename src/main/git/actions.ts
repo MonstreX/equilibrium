@@ -3,7 +3,7 @@ import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { commitsSince, currentBranch, gitBranches, remotesOf } from "./branches";
 import { git } from "./call";
-import type { GitWriter } from "./write";
+import type { GitWriter, Write } from "./write";
 
 /** What the user can do with a repository. Git itself refuses where something would be lost; its message reaches the user. */
 
@@ -66,6 +66,31 @@ export async function gitPull(writer: GitWriter, env: EnvId, path: string): Prom
   });
 }
 
+/** Sends exactly this commit, without tags. Gives what the server has said. */
+export async function sendBranch(
+  write: Write,
+  env: EnvId,
+  path: string,
+  { remote, branch, hash }: GitPushed,
+): Promise<string> {
+  let told = "";
+  try {
+    await write(["push", "--no-follow-tags", remote, `${hash}:refs/heads/${branch}`], {
+      canStop: true,
+      told: (text) => {
+        told = text;
+      },
+    });
+  } catch (error) {
+    const { message } = error as Error;
+    throw /\((fetch first|non-fast-forward)\)/.test(message) ? new Error(t().git.pushRefused(message)) : error;
+  }
+  if ((await currentBranch(env, path)).upstream) return told;
+  // The commits are there. That the branch is not followed is no reason to say that they are not.
+  await write(["branch", `--set-upstream-to=refs/remotes/${remote}/${branch}`, branch]).catch(() => undefined);
+  return told;
+}
+
 /** Sends the commit that the user has seen, and nothing else: not the tags, and no newer commit. */
 export async function gitPush(writer: GitWriter, env: EnvId, path: string, what: GitPushed): Promise<void> {
   const { remote, branch, hash } = what;
@@ -74,14 +99,6 @@ export async function gitPush(writer: GitWriter, env: EnvId, path: string, what:
     if (!remotes.includes(remote)) throw new Error(t().git.noRemote);
     // An agent may have committed since.
     if (current.branch !== branch || current.hash !== hash) throw new Error(t().git.moved);
-    try {
-      await write(["push", "--no-follow-tags", remote, `${hash}:refs/heads/${branch}`], { canStop: true });
-    } catch (error) {
-      const { message } = error as Error;
-      throw /\((fetch first|non-fast-forward)\)/.test(message) ? new Error(t().git.pushRefused(message)) : error;
-    }
-    if (current.upstream) return;
-    // The commits are there. That the branch is not followed is no reason to say that they are not.
-    await write(["branch", `--set-upstream-to=refs/remotes/${remote}/${branch}`, branch]).catch(() => undefined);
+    await sendBranch(write, env, path, what);
   });
 }

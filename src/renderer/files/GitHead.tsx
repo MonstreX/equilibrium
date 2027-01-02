@@ -9,6 +9,7 @@ import { BranchMenu } from "./BranchMenu";
 import { canStop, closePush, type GitWork, stopGit, useGitWork, usePushAsked } from "./git-work";
 import { MoreMenu } from "./MoreMenu";
 import { NewBranch } from "./NewBranch";
+import { PullAsked } from "./PullDialog";
 import { PushDialog } from "./PushDialog";
 import { type GitAction, serverActions } from "./server-actions";
 import { markChanged, useLiveVersion } from "./store";
@@ -96,6 +97,7 @@ export function GitHead({ project, status }: { project: Project; status: GitStat
         <NewBranch project={project} branch={branch} name={newName} onClose={() => setNewName(null)} />
       )}
       {toPush && <PushDialog project={project} what={toPush} onClose={() => closePush(project.id)} />}
+      <PullAsked project={project} />
     </header>
   );
 }

@@ -263,6 +263,17 @@ export const core = {
       `This branch and ${upstream} both have commits the other one does not have, so Pull has changed no file. Bring ${upstream} into this branch with “Merge…” in the menu “⋯”, or ask the agent.\n\n${message}`,
     pushRefused: (message: string) =>
       `The server has commits that are missing here. Pull first, then Push again.\n\n${message}`,
+    noBase: "The server has no other branch a pull request could go into.",
+    serverMoved:
+      "The server has another state of this branch than the one shown here, so no pull request was made. Do a Fetch and look again.",
+    pullAfterPush: (message: string) =>
+      `The commits are on the server, but there is no pull request yet.\n\n${message}`,
+    pullFailed: (message: string) => `There is no pull request yet.\n\n${message}`,
+    ghMissing: "The program gh was not found, so the page of GitHub opens with these words.",
+    ghLogin:
+      "The program gh is not logged in, so the page of GitHub opens with these words. Log in once in a terminal: “gh auth login”.",
+    ghFailed: (message: string) =>
+      `The program gh cannot be used, so the page of GitHub opens with these words: ${message}`,
     cannotUndo: "The first commit and a merge cannot be undone here.",
     noStash: "Nothing is laid aside.",
     stashKept: (message: string) =>

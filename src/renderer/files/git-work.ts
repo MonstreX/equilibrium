@@ -21,7 +21,7 @@ interface Running {
 export const useGitWork = create<Record<string, Running | undefined>>(() => ({}));
 
 /** One thing at a time; the buttons are not there meanwhile. Tells whether it was done. */
-async function during(projectId: string, work: GitWork, action: () => Promise<void>): Promise<boolean> {
+export async function during(projectId: string, work: GitWork, action: () => Promise<void>): Promise<boolean> {
   if (useGitWork.getState()[projectId]) {
     showNotice(t().gitPanel.isBusy);
     return false;

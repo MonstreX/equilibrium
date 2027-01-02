@@ -148,6 +148,17 @@
   flex: 0 1 auto;
 }
 
+.changes__lines {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.changes__name[aria-current] {
+  background: var(--color-hover);
+}
+
 /* The end of a path says more than its start, so the start is cut off. */
 .changes__folder {
   flex: 1 2 0;

@@ -36,7 +36,7 @@ One or two columns are chosen above the changes.
 2. Write what is done.
 3. Press **Commit** or `Ctrl` + `Enter`. **Commit and Push** then shows the commits that would go to the server.
 
-The star in the corner of the field has the agent write the message: that of the chat you used last in this project, as it knows what was done. Its conversation stays as it is. Read the message before the commit; `Ctrl` + `Z` brings back what you had typed.
+The star in the corner of the field has the agent write the message, a title and a short list of the changes: that of the chat you used last in this project, as it knows what was done. Its conversation stays as it is. Read the message before the commit; `Ctrl` + `Z` brings back what you had typed.
 It costs a little of the limits, so it never happens by itself. Of files that may hold passwords or keys, such as `.env`, the agent gets only the names.
 
 The message stays until the commit is made, also after a restart. If a hook of the repository refuses, you see all it says.
@@ -63,6 +63,21 @@ The button **⋯** beside them has all actions. One that is not possible now is 
   **Abort merge** makes the files what they were before.
 - **Stash…** takes all changes out of the files, new files too, and keeps them. **Stash pop** puts the newest ones back. If they do not fit any more, they stay kept, and the app says so.
 - **Undo last commit** takes the commit away and leaves its changes ticked; its message is in the field again. That is only possible as long as no server has it.
+
+### Pull request
+
+**Pull request…** is in the menu **⋯** and in the window of a Push. It shows everything before anything goes: the branch it goes into, the commits, the files with their differences, and what is not committed and stays here.
+Commits in bold are not on the server yet. The title and the description come from your commits; change them, or let the agent write both with the star.
+
+Three buttons send something, and nothing goes without them:
+
+- **Push** sends only the commits.
+- **Pull request** makes only the pull request, for the commits the server has already.
+- **Push + Pull request** does both.
+
+If anything has changed since you opened the window, for example by a commit of an agent, nothing is sent. The window shows what is new, and you press the button again.
+
+The pull request is made by the program `gh` of GitHub, with its own login (`gh auth login` in a terminal). Without it the page of GitHub opens with the same words. On other servers the page opens whose address the server tells after the Push.
 
 In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last **Fetch**.
 

@@ -1,7 +1,7 @@
 import type { Described } from "@shared/git";
 import type { ChatAgent } from "../chat/agent";
 import { Asides } from "../chat/asides";
-import { askForMessage, plainAnswer, stagedChanges } from "../git/described";
+import { askForMessage, askForPull, plainAnswer, pullChanges, stagedChanges } from "../git/described";
 import type { GitWriter } from "../git/write";
 import type { Store } from "../store";
 import type { Handlers } from "./dispatch";
@@ -26,11 +26,14 @@ export class Describing {
     } satisfies Partial<Handlers>;
   }
 
-  private async ask(tabId: string, { amends }: Described): Promise<string> {
+  private async ask(tabId: string, what: Described): Promise<string> {
     const { env, path } = this.store.project(this.store.tab(tabId).projectId);
     const { text } = await this.asides.ask(tabId, async () => ({
-      // In its turn: what the user has ticked a moment ago may still be on its way into the index.
-      question: askForMessage(await this.writer.run(env, path, () => stagedChanges(env, path, amends))),
+      question:
+        what.kind === "pull"
+          ? askForPull(await pullChanges(env, path, what.base, what.hash))
+          : // In its turn: what the user has ticked a moment ago may still be on its way into the index.
+            askForMessage(await this.writer.run(env, path, () => stagedChanges(env, path, what.amends))),
       history: [],
     }));
     return plainAnswer(text);

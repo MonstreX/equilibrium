@@ -4,6 +4,7 @@ import type { Project } from "@shared/types";
 import { Modal } from "../components/Dialogs";
 import { CommitText } from "./CommitText";
 import { push } from "./git-work";
+import { askPull } from "./pull";
 
 interface Props {
   project: Project;
@@ -35,6 +36,16 @@ export function PushDialog({ project, what, onClose }: Props) {
       <div className="modal__buttons">
         <button type="button" className="button" onClick={onClose}>
           {t().words.cancel}
+        </button>
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            onClose();
+            void askPull(project.id);
+          }}
+        >
+          {words.pullMenu}
         </button>
         <button
           type="button"

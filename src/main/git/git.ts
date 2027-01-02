@@ -157,7 +157,7 @@ export async function gitLog(env: EnvId, path: string, count: number, range: str
 const literal = (file: string) => `:(literal)${file}`;
 
 /** Reads a diff up to the limit; the rest is not even waited for. */
-async function readDiff(env: EnvId, path: string, args: string[]): Promise<Pick<GitDiff, "text" | "cut">> {
+export async function readDiff(env: EnvId, path: string, args: string[]): Promise<Pick<GitDiff, "text" | "cut">> {
   const result = await git(env, path, args, { maxBuffer: MAX_DIFF });
   if (result.cut) return { text: result.stdout.slice(0, result.stdout.lastIndexOf("\n") + 1), cut: true };
   if (result.code !== 0) throw failure(result);

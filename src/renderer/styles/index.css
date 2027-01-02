@@ -35,6 +35,7 @@
 @import "./file-tree.css" layer(blocks);
 @import "./git.css" layer(blocks);
 @import "./commits.css" layer(blocks);
+@import "./pull.css" layer(blocks);
 @import "./browser.css" layer(blocks);
 @import "./marks.css" layer(blocks);
 @import "./status.css" layer(blocks);

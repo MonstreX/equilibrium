@@ -1,3 +1,5 @@
+import type { GitPullSent, GitPullWanted, GitPullWay, GitToPull } from "./pull-request";
+
 /** What the window and the core tell each other about the repository of a project. */
 
 export interface GitFileChange {
@@ -10,6 +12,8 @@ export interface GitFileChange {
   dir?: true;
   /** How much of the change goes into the next commit; nothing of it without this. */
   staged?: "part" | "all";
+  /** Lines that came and went, where they are counted. */
+  lines?: { added: number; removed: number };
 }
 
 export interface GitDiff {
@@ -131,15 +135,17 @@ export interface GitToPush extends GitPushed {
   total: number;
   /** The server does not know the branch yet. */
   isNew: boolean;
+  /** The last commit the server has of it. */
+  sent?: string;
   /** Commits of the server that are missing here: it will refuse. */
   behind: number;
 }
 
-/** What an agent is asked to describe: the commit that is about to be made, or with `amends` the last one with it. */
-export interface Described {
-  kind: "commit";
-  amends?: boolean;
-}
+/**
+ * What an agent is asked to describe: the commit that is about to be made, or with `amends` the last one with it; or the
+ * pull request from one commit into the branch of another. Its first line is the title.
+ */
+export type Described = { kind: "commit"; amends?: boolean } | { kind: "pull"; base: string; hash: string };
 
 export interface GitApi {
   gitStatus(projectId: string): GitStatus;
@@ -168,6 +174,12 @@ export interface GitApi {
   gitPull(projectId: string): number;
   gitToPush(projectId: string): GitToPush;
   gitPush(projectId: string, what: GitPushed): void;
+  /** What a pull request into `base` would have, without it into the main branch of the server. */
+  gitToPull(projectId: string, base?: string): GitToPull;
+  gitPullDiff(projectId: string, base: string, hash: string, file: string): GitDiff;
+  /** Asks the server, if the program for that is there. */
+  gitPullWay(projectId: string, remote: string, branch: string): GitPullWay;
+  gitSendPull(projectId: string, wanted: GitPullWanted): GitPullSent;
   /** Ends the Commit, Fetch, Pull or Push that is under way. */
   gitStop(projectId: string): void;
 }

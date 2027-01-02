@@ -367,6 +367,8 @@ const answers = {
     if (question === "refused") throw new Error("Unsupported control request subtype");
     if (question === "limit") return { response: "(API error: 429 the limit)", synthetic: true };
     const [, file] = question.match(/^1\t0\t(.+)$/m) ?? [];
+    if (question.startsWith("Write the title and the description of the pull request"))
+      return { response: "Search all of the history\n\n- One\n- Two" };
     if (question.startsWith("Write the message of the commit"))
       return { response: `\`\`\`\nAdd ${file}\n\nIt was asked for.\n\`\`\`` };
     const before = history.map(({ question, response }) => `${question} = ${response}`).join("; ");

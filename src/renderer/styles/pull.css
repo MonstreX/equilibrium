@@ -1,0 +1,65 @@
+/* The window of a pull request: the words on one side, what goes on the other. */
+.modal--pull {
+  inline-size: min(calc(76 * var(--rem)), 94vw);
+  max-block-size: 94vh;
+}
+
+.pull__base {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-block-end: var(--space-3);
+
+  & > .field {
+    inline-size: auto;
+    max-inline-size: calc(24 * var(--rem));
+  }
+}
+
+.pull {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (width < 760px) {
+  .pull {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pull__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+/* Room for the button in its corner. */
+.pull__name {
+  padding-inline-end: calc(2.2 * var(--rem));
+}
+
+.pull__text {
+  flex: 1;
+  min-block-size: calc(12 * var(--rem));
+  resize: vertical;
+}
+
+.pull__commits {
+  max-block-size: 20vh;
+  margin-block: 0;
+}
+
+.pull__files {
+  max-block-size: 22vh;
+  overflow-y: auto;
+}
+
+.pull__diff {
+  max-block-size: 30vh;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+}

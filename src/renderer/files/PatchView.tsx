@@ -29,8 +29,16 @@ function Cell({ line, number, colours }: { line?: PatchLine; number?: number; co
   );
 }
 
-function HunkView({ hunk, language }: { hunk: Hunk; language: string | undefined }) {
-  const { diffColumns } = useSettings();
+interface HunkProps {
+  hunk: Hunk;
+  language: string | undefined;
+  /** Without it as many as the user has chosen. */
+  columns?: 1 | 2;
+}
+
+export function HunkView({ hunk, language, columns }: HunkProps) {
+  const settings = useSettings();
+  const diffColumns = columns ?? settings.diffColumns;
   const { colours, tooLong } = useSides(hunk.lines, language);
   return (
     <div className={`patch__hunk patch__hunk--columns-${diffColumns}`}>
@@ -102,7 +110,7 @@ function ColumnsButton() {
 }
 
 /** What the user has to know about the changes that are not shown. */
-function Missing({ diff: { cut, hidden, unread = [] } }: { diff: GitDiff }) {
+export function Missing({ diff: { cut, hidden, unread = [] } }: { diff: GitDiff }) {
   return (
     <>
       {(cut || hidden > 0) && (

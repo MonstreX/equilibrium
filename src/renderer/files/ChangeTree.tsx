@@ -45,6 +45,9 @@ interface Place {
   commit: string | null;
   /** Without it nothing can be ticked. */
   onTick?: OnTick;
+  /** With it a click only chooses a file, and the difference does not open in a tab. */
+  onChoose?(path: string): void;
+  chosen?: string;
 }
 
 interface FileProps extends Place {
@@ -54,8 +57,9 @@ interface FileProps extends Place {
   folder?: string;
 }
 
-function FileRow({ projectId, commit, change, name, folder, onTick }: FileProps) {
-  const { path, status, dir, staged = "none" } = change;
+function FileRow({ projectId, commit, change, name, folder, onTick, onChoose, chosen }: FileProps) {
+  const { path, status, dir, staged = "none", lines } = change;
+  const open = onChoose ?? ((file: string) => send("openDiff", projectId, commit, file));
   return (
     <div className="changes__row">
       {onTick && <TickBox label={path} tick={staged} onTick={(isOn) => onTick([change], isOn)} />}
@@ -63,12 +67,19 @@ function FileRow({ projectId, commit, change, name, folder, onTick }: FileProps)
         type="button"
         className="changes__name"
         title={withStatus(path, status)}
-        onClick={() => send("openDiff", projectId, commit, path)}
+        aria-current={path === chosen || undefined}
+        onClick={() => open(path)}
       >
         <FileIcon name={path} folder={dir && "closed"} />
         <span className={`git-panel__path${statusClass(status)}`}>{name}</span>
         <StatusText status={status} />
         {folder && <span className="changes__folder">{folder}</span>}
+        {lines && (
+          <span className="changes__lines">
+            <span className="patch__added">+{lines.added}</span>{" "}
+            <span className="patch__removed">−{lines.removed}</span>
+          </span>
+        )}
       </button>
     </div>
   );
@@ -81,7 +92,7 @@ interface PartProps extends Place {
 }
 
 function Part({ tree, ...rest }: PartProps) {
-  const { projectId, commit, isOpen, onFold, onTick } = rest;
+  const { projectId, commit, isOpen, onFold, onTick, onChoose, chosen } = rest;
   return (
     <ul className="changes__part">
       {tree.folders.map(({ name, path, tree: inside }) => {
@@ -108,7 +119,7 @@ function Part({ tree, ...rest }: PartProps) {
       })}
       {tree.leaves.map(({ name, item }) => (
         <li key={name}>
-          <FileRow {...{ projectId, commit, name, onTick }} change={item} />
+          <FileRow {...{ projectId, commit, name, onTick, onChoose, chosen }} change={item} />
         </li>
       ))}
     </ul>

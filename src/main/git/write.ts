@@ -23,6 +23,8 @@ interface WriteOptions {
    * of two branches.
    */
   canStop?: boolean;
+  /** Gets what git has said beside its output, such as the words of a server. */
+  told?(text: string): void;
 }
 
 /** Runs one command of git that writes, and gives what it has printed. */
@@ -87,7 +89,10 @@ export class GitWriter {
       result = await attempt();
     }
     // It may have been ready just before it was stopped.
-    if (result.code === 0) return result.stdout;
+    if (result.code === 0) {
+      options.told?.(result.stderr);
+      return result.stdout;
+    }
     goOn();
     const { message } = failure(result);
     if (isLocked(result)) throw new Error(t().git.locked(message));

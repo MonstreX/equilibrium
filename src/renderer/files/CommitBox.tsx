@@ -3,7 +3,7 @@ import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { useCallback, useState } from "react";
 import { showNotice } from "../state";
-import { showField, stopWriting } from "./agent-message";
+import { putMessage, showField, stopWriting } from "./agent-message";
 import { setDraft, useDraft } from "./commit-draft";
 import { askPush, commit, useGitWork } from "./git-work";
 import { useLastCommit } from "./last-commit";
@@ -82,7 +82,14 @@ export function CommitBox({ project: { id }, ticked, outside, merging }: Props) 
             void make(false);
           }}
         />
-        <MessageButton projectId={id} amends={amends !== undefined} reason={merging ? words.mergeHasWords : nothing} />
+        <MessageButton
+          projectId={id}
+          place={id}
+          label={words.agentWrites}
+          what={{ kind: "commit", amends: amends !== undefined }}
+          reason={merging ? words.mergeHasWords : nothing}
+          put={(text) => putMessage(id, text)}
+        />
       </div>
       <label className="commit-box__amend" title={cannotAmend ?? words.amendHint}>
         <input

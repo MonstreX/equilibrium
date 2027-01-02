@@ -66,7 +66,8 @@ export async function currentBranch(env: EnvId, path: string): Promise<Current> 
   return { branch, hash, upstream, from, there, pushesTo };
 }
 
-const numberOf = async (env: EnvId, path: string, range: string[]) =>
+/** How many commits are in a range. */
+export const numberOf = async (env: EnvId, path: string, range: string[]) =>
   Number(await output(env, path, ["rev-list", "--count", ...range, "--"]));
 
 /** The number of a commit; nothing if there is none of this name. */
@@ -94,7 +95,7 @@ export async function gitToPush(env: EnvId, path: string): Promise<GitToPush> {
     numberOf(env, path, range),
     known ? numberOf(env, path, [`${hash}..${known}`]) : 0,
   ]);
-  return { remote, branch, hash, commits, total, isNew: !known, behind };
+  return { remote, branch, hash, commits, total, isNew: !known, behind, ...(known && { sent: known }) };
 }
 
 /** How many commits have come since `before`; it was empty if there was none. */

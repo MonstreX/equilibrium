@@ -5,6 +5,7 @@ import { gitCommit, gitLastCommit, gitStage, gitUndoCommit } from "../git/commit
 import { gitDiff } from "../git/git";
 import { gitCommitDetails, gitHistory } from "../git/history";
 import { gitAbortMerge, gitMerge, gitStash, gitStashPop } from "../git/merge";
+import { gitPullDiff, gitPullWay, gitSendPull, gitToPull } from "../git/pull-request";
 import type { GitWatcher } from "../git/watch";
 import type { GitWriter } from "../git/write";
 import type { Store } from "../store";
@@ -45,6 +46,9 @@ export class GitDesk {
       gitCommitDetails: within(gitCommitDetails),
       gitDiff: within(gitDiff),
       gitToPush: within(gitToPush),
+      gitToPull: within(gitToPull),
+      gitPullDiff: within(gitPullDiff),
+      gitPullWay: within(gitPullWay),
       gitLastCommit: within(gitLastCommit),
       gitCheckout: writing(gitCheckout),
       gitNewBranch: writing(gitNewBranch),
@@ -58,6 +62,7 @@ export class GitDesk {
       gitFetch: writing(gitFetch),
       gitPull: writing(gitPull),
       gitPush: writing(gitPush),
+      gitSendPull: writing(gitSendPull),
       gitStop: within((env, path) => this.writer.stop(env, path)),
     } satisfies Partial<CoreHandlers>;
   }

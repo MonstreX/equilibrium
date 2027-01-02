@@ -7,6 +7,7 @@ import { Icon } from "../icons/Icon";
 import { stashPop, undoCommit } from "./git-work";
 import { useLastCommit } from "./last-commit";
 import { MergeDialog } from "./MergeDialog";
+import { askPull } from "./pull";
 import { StashDialog } from "./StashDialog";
 import type { GitAction } from "./server-actions";
 
@@ -41,6 +42,7 @@ function Items({ project, status, known, actions, isOff, onNew, onMerge, onStash
   const busy = isOff ? words.isBusy : undefined;
   const merging = status.merging && words.isMerging;
   const noBranch = status.branch === null ? t().git.notOnBranch : undefined;
+  const noServer = known.remotes.length === 0 ? t().git.noRemote : undefined;
   const noChanges = status.changes.length === 0 ? t().changes.none : undefined;
   return (
     <>
@@ -50,6 +52,9 @@ function Items({ project, status, known, actions, isOff, onNew, onMerge, onStash
             {name}
           </MenuItem>
         ))}
+        <MenuItem icon="pull" reason={busy ?? noServer ?? noBranch} onSelect={() => void askPull(project.id)}>
+          {words.pullMenu}
+        </MenuItem>
       </MenuGroup>
       <MenuGroup>
         <MenuItem icon="plus" reason={busy} onSelect={onNew}>

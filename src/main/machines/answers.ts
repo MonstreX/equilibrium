@@ -1,4 +1,5 @@
 import type { Api } from "@shared/api";
+import type { GitPullSent, GitPullWay, GitToPull } from "@shared/pull-request";
 import type { FileEntry, GitCommit, GitFileChange, TerminalTab } from "@shared/types";
 import { z } from "zod";
 import { account, agentAnswers } from "./agents";
@@ -42,13 +43,43 @@ const content = z.object({
   editable: z.boolean().optional(),
 }) satisfies z.ZodType<Answer<"readFile">>;
 
+const difference = z.object({
+  ...{ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() },
+}) satisfies z.ZodType<Answer<"gitDiff">>;
+
 const change = z.object({
   path: z.string(),
   status: z.string(),
   oldPath: z.string().optional(),
   dir: z.literal(true).optional(),
   staged: z.enum(["part", "all"]).optional(),
+  lines: z.object({ added: z.number(), removed: z.number() }).optional(),
 }) satisfies z.ZodType<GitFileChange>;
+
+const toPull = z.object({
+  ...{ remote: z.string(), branch: z.string(), hash: z.string(), sent: z.string().optional() },
+  ...{ unsent: z.number(), behind: z.number(), bases: texts, base: z.string(), baseHash: z.string() },
+  ...{ isMain: z.literal(true).optional(), total: z.number(), files: z.array(change), uncommitted: texts },
+  commits: z.array(
+    z.object({
+      ...{ hash: z.string(), author: z.string(), date: z.number(), subject: z.string() },
+      isLocal: z.literal(true).optional(),
+    }),
+  ),
+}) satisfies z.ZodType<GitToPull>;
+
+const pullWay = z.object({
+  kind: z.enum(["gh", "page", "server"]),
+  why: z.string().optional(),
+  open: z.object({ number: z.number(), title: z.string(), url: z.string() }).optional(),
+}) satisfies z.ZodType<GitPullWay>;
+
+const pullSent = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("moved") }),
+  z.object({ kind: z.literal("pushed") }),
+  z.object({ kind: z.literal("created"), url: z.string() }),
+  z.object({ kind: z.literal("page"), url: z.string(), hasText: z.boolean() }),
+]) satisfies z.ZodType<GitPullSent>;
 
 const status = z.object({
   isRepo: z.boolean(),
@@ -203,9 +234,13 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   gitPull: z.number(),
   gitToPush: z.object({
     ...{ remote: z.string(), branch: z.string(), hash: z.string(), commits: z.array(commit) },
-    ...{ total: z.number(), isNew: z.boolean(), behind: z.number() },
+    ...{ total: z.number(), isNew: z.boolean(), behind: z.number(), sent: z.string().optional() },
   }),
   gitPush: nothing,
+  gitToPull: toPull,
+  gitPullDiff: difference,
+  gitPullWay: pullWay,
+  gitSendPull: pullSent,
   gitStop: nothing,
   gitHistory: z.object({
     commits: z.array(
@@ -226,7 +261,7 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   gitCommitDetails: commit.omit({ subject: true }).extend({
     ...{ mail: z.string(), message: z.string(), files: z.array(change) },
   }),
-  gitDiff: z.object({ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() }),
+  gitDiff: difference,
 };
 
 /** How the names of this computer come into an answer that has some. */
