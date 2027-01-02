@@ -1,95 +1,62 @@
 import { t } from "@shared/texts";
-import type { GitCommit, GitStatus, Project } from "@shared/types";
-import { useEffect, useState } from "react";
-import { FileIcon } from "../icons/FileIcon";
-import { bridge, send, showError } from "../state";
-import { CommitText } from "./CommitText";
-import { StatusText } from "./FileTree";
+import type { Project } from "@shared/types";
+import { type KeyboardEvent, useId } from "react";
+import { Icon } from "../icons/Icon";
+import { Changes } from "./Changes";
+import { Commits } from "./Commits";
 import { GitHead } from "./GitHead";
-import { statusClass, withStatus } from "./status";
-import { useFiles, useVersion } from "./store";
+import { type GitTab, useFiles } from "./store";
 
-const PAGE = 100;
+const TABS = [
+  { id: "changes", icon: "edit" },
+  { id: "commits", icon: "clock" },
+] as const satisfies { id: GitTab; icon: string }[];
 
-function Changes({ project, status }: { project: Project; status: GitStatus }) {
-  const { changes } = status;
-  return (
-    <section className="git-panel__section">
-      <header className="git-panel__header">
-        <h3>{t().changes.count(changes.length)}</h3>
-        {changes.length > 0 && (
-          <button type="button" className="button" onClick={() => send("openDiff", project.id, null)}>
-            {t().changes.showAll}
-          </button>
-        )}
-      </header>
-      <ul>
-        {changes.map(({ path, status: change, dir }) => (
-          <li key={path}>
-            <button
-              type="button"
-              className="git-panel__item"
-              title={withStatus(path, change)}
-              onClick={() => send("openDiff", project.id, null, path)}
-            >
-              <FileIcon name={path} folder={dir && "closed"} />
-              <span className={`git-panel__path${statusClass(change)}`}>
-                <bdi>{path}</bdi>
-              </span>
-              <StatusText status={change} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+const openTab = (gitTab: GitTab) => useFiles.setState({ gitTab });
+
+interface TabsProps {
+  /** Of the element that shows the open one. */
+  panelId: string;
+  open: GitTab;
+  /** How many files differ from the last commit. */
+  changed: number;
 }
 
-function Commits({ project }: { project: Project }) {
-  const version = useVersion(project.id);
-  /** How many the user wants to see; the whole list is read again, so it has no gaps after a new commit. */
-  const [count, setCount] = useState(PAGE);
-  const [commits, setCommits] = useState<GitCommit[]>([]);
-  useEffect(() => {
-    let current = version >= 0;
-    bridge.invoke("gitLog", project.id, count).then((read) => {
-      if (current) setCommits(read);
-    }, showError);
-    return () => {
-      current = false;
-    };
-  }, [project.id, version, count]);
+function Tabs({ panelId, open, changed }: TabsProps) {
+  const walk = ({ key, currentTarget }: KeyboardEvent<HTMLElement>) => {
+    if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+    // There are two: each arrow leads to the other one.
+    const index = TABS.findIndex(({ id }) => id !== open);
+    openTab(TABS[index].id);
+    currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[index].focus();
+  };
   return (
-    <section className="git-panel__section">
-      <header className="git-panel__header">
-        <h3>{t().changes.commits}</h3>
-      </header>
-      <ul>
-        {commits.map((commit) => (
-          <li key={commit.hash}>
-            <button
-              type="button"
-              className="git-panel__item"
-              title={`${commit.hash.slice(0, 8)} ${commit.subject}`}
-              onClick={() => send("openDiff", project.id, commit.hash)}
-            >
-              <CommitText commit={commit} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {commits.length >= count && (
-        <button type="button" className="button" onClick={() => setCount(commits.length + PAGE)}>
-          {t().changes.more}
+    <div className="git-tabs" role="tablist" onKeyDown={walk}>
+      {TABS.map(({ id, icon }) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          className={`git-tabs__tab git-tabs__tab--${id}`}
+          aria-selected={id === open}
+          aria-controls={panelId}
+          tabIndex={id === open ? 0 : -1}
+          onClick={() => openTab(id)}
+        >
+          <Icon name={icon} />
+          <span>{t().gitPanel.tabs[id]}</span>
+          {id === "changes" && changed > 0 && <span className="git-tabs__count">{changed}</span>}
         </button>
-      )}
-    </section>
+      ))}
+    </div>
   );
 }
 
 export function GitPanel({ project }: { project: Project }) {
   const status = useFiles((view) => view.status[project.id]);
   const problem = useFiles((view) => view.problem[project.id]);
+  const open = useFiles((view) => view.gitTab);
+  const panelId = useId();
   // Git usually says itself what to do.
   if (problem) return <p className="side-panel__note side-panel__note--problem">{problem}</p>;
   if (!status) return null;
@@ -97,8 +64,10 @@ export function GitPanel({ project }: { project: Project }) {
   return (
     <div className="git-panel">
       <GitHead project={project} status={status} />
-      <Changes project={project} status={status} />
-      <Commits project={project} />
+      <Tabs panelId={panelId} open={open} changed={status.changes.length} />
+      <div className="git-panel__open" id={panelId} role="tabpanel" aria-label={t().gitPanel.tabs[open]}>
+        {open === "changes" ? <Changes project={project} status={status} /> : <Commits project={project} />}
+      </div>
     </div>
   );
 }

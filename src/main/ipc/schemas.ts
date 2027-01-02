@@ -148,6 +148,7 @@ const settings = z.strictObject({
   terminalFontSize: fontSize,
   arrangement: z.enum(ARRANGEMENTS),
   diffColumns: z.union([z.literal(1), z.literal(2)]),
+  changesLook: z.enum(["tree", "list"]),
   leftWidth: z.number().min(180).max(600),
   rightWidth: z.number().min(180).max(900),
   leftHidden: z.boolean(),

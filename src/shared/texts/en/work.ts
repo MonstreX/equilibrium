@@ -328,7 +328,6 @@ export const work = {
     noBranch: "none",
     count: (count: number) => `Changes: ${count}`,
     showAll: "Show all",
-    commits: "Commits",
     more: "More",
     notRepo: "The project folder is not a git repository.",
     states: { added: "new", removed: "deleted", renamed: "renamed" },

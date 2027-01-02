@@ -1,3 +1,187 @@
+/* Only the list between the head and the message is scrolled. */
+.git-panel,
+.git-panel__open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-block-size: 0;
+}
+
+.git-panel {
+  block-size: 100%;
+}
+
+.git-panel__open {
+  flex: 1;
+}
+
+.git-tabs {
+  display: flex;
+  flex: none;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.git-tabs__tab {
+  --tool: var(--color-tool-orange);
+
+  display: flex;
+  flex: 1;
+  gap: calc(0.4 * var(--rem));
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  padding: calc(0.4 * var(--rem));
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  &[aria-selected="true"] {
+    border-block-end-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  & > .icon {
+    color: var(--tool);
+  }
+}
+
+.git-tabs__tab--commits {
+  --tool: var(--color-tool-violet);
+}
+
+.git-tabs__count {
+  padding-inline: calc(0.45 * var(--rem));
+  border-radius: var(--radius-large);
+  background: var(--color-active);
+  font-size: var(--text-small);
+}
+
+.changes__bar {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.changes__count {
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.changes__list {
+  flex: 1;
+  min-block-size: calc(4 * var(--rem));
+  overflow-y: auto;
+}
+
+/* The rows of a long list that are out of sight cost nothing. */
+.changes__item {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc(1.8 * var(--rem));
+}
+
+.changes__part .changes__part {
+  padding-inline-start: calc(1.385 * var(--rem));
+}
+
+.changes__row {
+  display: flex;
+  gap: calc(0.3 * var(--rem));
+  align-items: center;
+  border-radius: var(--radius-small);
+
+  &:hover {
+    background: var(--color-hover);
+  }
+}
+
+.changes__tick {
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.changes__name {
+  display: flex;
+  flex: 1;
+  gap: calc(0.3 * var(--rem));
+  align-items: center;
+  min-inline-size: 0;
+  padding: calc(0.15 * var(--rem)) 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.changes__text,
+.git-panel__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-panel__path {
+  flex: 0 1 auto;
+}
+
+/* The end of a path says more than its start, so the start is cut off. */
+.changes__folder {
+  flex: 1 2 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  direction: rtl;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-box {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.commit-box__message {
+  min-block-size: calc(3 * var(--rem));
+  max-block-size: 40vh;
+  resize: vertical;
+}
+
+.commit-box__amend {
+  display: flex;
+  gap: calc(0.4 * var(--rem));
+  align-items: center;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+}
+
+.commit-box__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: end;
+}
+
 /* The branch takes the room that the buttons leave. */
 .git-head {
   display: flex;

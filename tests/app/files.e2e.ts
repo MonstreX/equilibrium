@@ -91,6 +91,7 @@ it("shows uncommitted changes and commits in one and two columns", async () => {
   await page.locator(".patch__row").first().waitFor();
   await stage.shot("files-diff");
   await button("One column").click();
+  await panel.getByRole("tab", { name: "Commits" }).click();
   await panel.getByRole("button", { name: /The first commit/ }).click();
   await until("the commit", async () => (await text()).includes("src/main.ts"));
 });

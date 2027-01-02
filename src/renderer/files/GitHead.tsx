@@ -1,4 +1,4 @@
-import type { GitBranches, GitToPush } from "@shared/git";
+import type { GitBranches } from "@shared/git";
 import { t } from "@shared/texts";
 import type { GitStatus, Project } from "@shared/types";
 import { useEffect, useState } from "react";
@@ -6,7 +6,17 @@ import { Loader } from "../components/Loader";
 import { Icon, type IconName } from "../icons/Icon";
 import { bridge, showError } from "../state";
 import { BranchMenu } from "./BranchMenu";
-import { canStop, fetchAll, type GitWork, pull, stopGit, useGitWork } from "./git-work";
+import {
+  askPush,
+  canStop,
+  closePush,
+  fetchAll,
+  type GitWork,
+  pull,
+  stopGit,
+  useGitWork,
+  usePushAsked,
+} from "./git-work";
 import { NewBranch } from "./NewBranch";
 import { PushDialog } from "./PushDialog";
 import { useVersion } from "./store";
@@ -75,11 +85,10 @@ export function GitHead({ project, status }: { project: Project; status: GitStat
   const known = useBranches(project.id);
   const work = useGitWork((all) => all[project.id]?.work);
   const [newName, setNewName] = useState<string | null>(null);
-  const [toPush, setToPush] = useState<GitToPush | null>(null);
+  const toPush = usePushAsked((all) => all[project.id]);
   const isOff = !known || work !== undefined;
   const noServer = known?.remotes.length === 0 && t().git.noRemote;
   const noBranch = branch === null && t().git.notOnBranch;
-  const askPush = () => bridge.invoke("gitToPush", project.id).then(setToPush, showError);
   return (
     <header className="git-head">
       <BranchMenu project={project} branch={branch} known={known ?? { branches: [], remotes: [] }} onNew={setNewName} />
@@ -111,14 +120,14 @@ export function GitHead({ project, status }: { project: Project; status: GitStat
             reason={noServer || noBranch}
             count={ahead}
             disabled={isOff}
-            onClick={() => void askPush()}
+            onClick={() => void askPush(project.id)}
           />
         </div>
       )}
       {newName !== null && (
         <NewBranch project={project} branch={branch} name={newName} onClose={() => setNewName(null)} />
       )}
-      {toPush && <PushDialog project={project} what={toPush} onClose={() => setToPush(null)} />}
+      {toPush && <PushDialog project={project} what={toPush} onClose={() => closePush(project.id)} />}
     </header>
   );
 }

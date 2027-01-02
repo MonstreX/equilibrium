@@ -73,6 +73,7 @@ export const settings = {
       localLinks: "Open links to localhost in the built-in browser",
       agentBrowser: "Agents can use the built-in browser",
       diffColumns: "Changes",
+      changesLook: "Changed files",
       fileIcons: "Icons of files and folders",
       wrapLines: "Wrap long lines in files",
       markdownSource: "Markdown files",
@@ -278,6 +279,8 @@ export const settings = {
     noIcons: "No icons",
     oneColumn: "One column",
     twoColumns: "Two columns",
+    asTree: "Tree with folders",
+    asList: "List",
     look: { font: "font", size: "size", asInterface: "As the interface", asCode: "As the code" },
     keyGroups: {
       everywhere: "Everywhere",

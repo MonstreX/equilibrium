@@ -263,6 +263,7 @@ export const core = {
       `This branch and ${upstream} both have commits the other one does not have, so Pull has changed no file. Merge ${upstream} into this branch: ask the agent, or use “git merge” in a terminal.\n\n${message}`,
     pushRefused: (message: string) =>
       `The server has commits that are missing here. Pull first, then Push again.\n\n${message}`,
+    onServer: "The last commit is on a server already, so it is not changed any more. Make a new one.",
     moved: "The branch has changed since its commits were shown. Look at them again.",
     stopped: "Stopped.",
     locked: (message: string) =>

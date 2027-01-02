@@ -312,7 +312,6 @@ export const work: typeof en = {
     noBranch: "нет",
     count: (count) => `Изменения: ${count}`,
     showAll: "Показать все",
-    commits: "Коммиты",
     more: "Ещё",
     notRepo: "Папка проекта не под контролем git.",
     states: { added: "новый", removed: "удалён", renamed: "переименован" },

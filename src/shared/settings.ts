@@ -56,6 +56,8 @@ export interface Settings extends ChatLook {
   arrangement: Arrangement;
   /** A change side by side or one under the other. */
   diffColumns: 1 | 2;
+  /** The changed files with their folders, or one under the other. */
+  changesLook: "tree" | "list";
   leftWidth: number;
   rightWidth: number;
   leftHidden: boolean;

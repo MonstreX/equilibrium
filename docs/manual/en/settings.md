@@ -24,6 +24,7 @@
 | **Browser** | **Agents can use the built-in browser** | Off: they have none |
 | **Servers** | **Agents on servers when the app is closed** | Go on or end, see [Projects on a server](servers.md#when-you-close-the-app) |
 | **Files and git** | **Changes** | One or two columns |
+| | **Changed files** | As a tree with folders or as a list |
 | **Notifications** | **Sound when an agent asks** | And others for its end; each has a button to listen |
 
 Notifications of the system are off at first. Sounds are on. The number on the icon in the taskbar (Windows) is yellow for agents that wait and green for answers you have not read.

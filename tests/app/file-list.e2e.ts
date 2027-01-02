@@ -127,7 +127,7 @@ it("follows the status in the tab of an open file and in the Git tab", async () 
   await entry("nested new").waitFor();
   const closed = await iconOf("nested new");
   await panel().getByRole("button", { name: "Git", exact: true }).click();
-  assert.equal(await iconOf("nested/ new"), closed);
+  assert.equal(await iconOf("nested new"), closed);
   await entry("gone.txt deleted").waitFor();
   assert.equal(await colorOf("gone.txt deleted", ".git-panel__path"), "deleted");
   assert.equal(await colorOf("same.php modified", ".git-panel__path"), "modified");

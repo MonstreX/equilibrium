@@ -57,6 +57,7 @@ const status = z.object({
   ahead: z.number().optional(),
   behind: z.number().optional(),
   changes: z.array(change),
+  stagedOutside: z.number().optional(),
   lines: z.object({ added: z.number(), removed: z.number() }).optional(),
   ignored: texts.optional(),
 }) satisfies z.ZodType<Answer<"gitStatus">>;
@@ -181,6 +182,9 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   }),
   gitCheckout: nothing,
   gitNewBranch: nothing,
+  gitStage: nothing,
+  gitLastCommit: z.object({ hash: z.string(), message: z.string(), isOnServer: z.boolean() }).nullable(),
+  gitCommit: nothing,
   gitFetch: nothing,
   gitPull: z.number(),
   gitToPush: z.object({

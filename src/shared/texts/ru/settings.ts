@@ -74,6 +74,7 @@ export const settings: typeof pattern = {
       localLinks: "Открывать ссылки на localhost во встроенном браузере",
       agentBrowser: "Агенты могут пользоваться встроенным браузером",
       diffColumns: "Изменения",
+      changesLook: "Изменённые файлы",
       fileIcons: "Значки файлов и папок",
       wrapLines: "Переносить длинные строки в файлах",
       markdownSource: "Файлы Markdown",
@@ -279,6 +280,8 @@ export const settings: typeof pattern = {
     noIcons: "Без значков",
     oneColumn: "В одну колонку",
     twoColumns: "В две колонки",
+    asTree: "Деревом с папками",
+    asList: "Списком",
     look: {
       font: "шрифт",
       size: "размер",

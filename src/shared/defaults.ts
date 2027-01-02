@@ -147,6 +147,7 @@ export const DEFAULT_SETTINGS: Settings = {
   terminalFontSize: 13,
   arrangement: "projects-main-files",
   diffColumns: 1,
+  changesLook: "tree",
   leftWidth: 268,
   rightWidth: 280,
   leftHidden: false,

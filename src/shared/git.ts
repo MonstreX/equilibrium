@@ -31,6 +31,8 @@ export interface GitStatus {
   ahead?: number;
   behind?: number;
   changes: GitFileChange[];
+  /** Files of the repository outside of the project's folder that go into the next commit as well. */
+  stagedOutside?: number;
   /** Changed since the last commit; git does not count the lines of new files it does not know yet. */
   lines?: { added: number; removed: number };
   /** Those of the files in the tabs of the project that git ignores. */
@@ -42,6 +44,14 @@ export interface GitCommit {
   author: string;
   date: number;
   subject: string;
+}
+
+export interface GitLastCommit {
+  hash: string;
+  /** All of it. */
+  message: string;
+  /** Others may have it: it is not changed any more. */
+  isOnServer: boolean;
 }
 
 export interface GitBranch {
@@ -86,11 +96,16 @@ export interface GitApi {
   /** The last commits, at most `count` of them. */
   gitLog(projectId: string, count: number): GitCommit[];
   gitDiff(projectId: string, commit: string | null, file?: string): GitDiff;
+  /** Takes these files into the next commit or out of it. */
+  gitStage(projectId: string, files: string[], isOn: boolean): void;
+  gitLastCommit(projectId: string): GitLastCommit | null;
+  /** With `amends` it takes the place of this commit, which has to be the last one. */
+  gitCommit(projectId: string, message: string, amends?: string): void;
   gitFetch(projectId: string): void;
   /** Only goes forward. Tells how many commits have come. */
   gitPull(projectId: string): number;
   gitToPush(projectId: string): GitToPush;
   gitPush(projectId: string, what: GitPushed): void;
-  /** Ends the Fetch, Pull or Push that is under way. */
+  /** Ends the Commit, Fetch, Pull or Push that is under way. */
   gitStop(projectId: string): void;
 }

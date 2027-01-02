@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { bridge, changeSettings, settingsNow, useView } from "../state";
 
+/** Of the view of git. */
+export type GitTab = "changes" | "commits";
+
 interface FilesView {
   status: Record<string, GitStatus>;
   /** Why the state of git could not be read the last time; the state before that stays. */
@@ -17,12 +20,14 @@ interface FilesView {
   source: Record<string, boolean>;
   /** What the side panel shows. */
   panel: "files" | "git";
+  gitTab: GitTab;
 }
 
 export const useFiles = create<FilesView>(() => ({
   ...{ status: {}, problem: {}, version: {}, expanded: {}, lines: {} },
   source: {},
   panel: "files",
+  gitTab: "changes",
 }));
 
 /** Changes of files are reported by nobody, so what is on the screen is read again from time to time. */
@@ -61,21 +66,32 @@ async function readStatus(projectId: string): Promise<void> {
   }
 }
 
-/** Projects whose state is being read; `true` if it was asked for once more meanwhile. */
-const reading = new Map<string, boolean>();
+interface Reading {
+  /** It was asked for once more meanwhile. */
+  again: boolean;
+  done: Promise<void>;
+}
+const reading = new Map<string, Reading>();
 
-/** Reads the state of git. A failure is shown in the panel. */
-export async function loadStatus(projectId: string): Promise<void> {
-  if (reading.has(projectId)) {
+/** Reads the state of git, and comes back when it is known as it was at the call. A failure is shown in the panel. */
+export function loadStatus(projectId: string): Promise<void> {
+  const running = reading.get(projectId);
+  if (running) {
     // The answer that is about to come may be about the time before the change.
-    reading.set(projectId, true);
-    return;
+    running.again = true;
+    return running.done;
   }
-  do {
-    reading.set(projectId, false);
-    await readStatus(projectId);
-  } while (reading.get(projectId));
-  reading.delete(projectId);
+  const own: Reading = { again: true, done: Promise.resolve() };
+  const read = async () => {
+    while (own.again) {
+      own.again = false;
+      await readStatus(projectId);
+    }
+    reading.delete(projectId);
+  };
+  reading.set(projectId, own);
+  own.done = read();
+  return own.done;
 }
 
 function showPanel(panel: FilesView["panel"]): void {

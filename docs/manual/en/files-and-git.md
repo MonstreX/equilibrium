@@ -21,13 +21,23 @@ If another program or an agent has changed the file meanwhile, the app says so b
 
 ## Git
 
-- **Changes** lists the files that differ from the last commit. A click shows the difference, **Show all** shows all of them in one tab.
-- **Commits** has the history; a click shows what a commit has changed.
+- The tab **Changes** has the files that differ from the last commit, as a tree or as a list. A click on a name shows the difference, **Show all** shows all of them in one tab.
+- The tab **Commits** has the history; a click shows what a commit has changed.
 - The branch stands at the top. A click shows all branches as a tree: those **On this computer** and those of the server. Type a part of a name to find one. A branch of the server begins here with the same name, and
   **New branch…** begins one at the last commit.
 - If git refuses to switch because of uncommitted changes, you see its message; nothing is forced. If an agent works in the project, the app warns you first: the files would change under its hands.
 
 One or two columns are chosen above the changes.
+
+### Commit
+
+1. Tick the files that go into the commit: one by one, a whole folder, or all of them at the top. A half filled box means that only a part of it is ticked. It is the same as `git add`, so you also see what an agent has ticked.
+2. Write what is done.
+3. Press **Commit** or `Ctrl` + `Enter`. **Commit and Push** then shows the commits that would go to the server.
+
+The message stays until the commit is made, also after a restart. If a hook of the repository refuses, you see all it says.
+
+With **Amend the last commit** the ticked files and the message go into the last commit instead of a new one. That is only possible as long as no server has it.
 
 ### Fetch, Pull and Push
 
@@ -41,7 +51,7 @@ The numbers on the buttons tell how many commits wait. What takes long can be st
 
 The app keeps no passwords of git: it uses the login git has already. If there is none, it says so; log in once in a terminal, for example with `git fetch`.
 
-The app does not commit or merge. Do that in a terminal, in your editor, or ask the agent.
+The app does not merge. Do that in a terminal, in your editor, or ask the agent.
 
 In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last **Fetch**.
 

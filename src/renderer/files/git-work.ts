@@ -1,4 +1,4 @@
-import type { GitBranch, GitPushed } from "@shared/git";
+import type { GitBranch, GitPushed, GitToPush } from "@shared/git";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { create } from "zustand";
@@ -6,7 +6,7 @@ import { ask, bridge, showError, showNotice, useView } from "../state";
 import { refreshFiles } from "./store";
 
 /** What git does for the user right now. Going to a branch is not stopped half way. */
-export type GitWork = "switch" | "fetch" | "pull" | "push";
+export type GitWork = "switch" | "fetch" | "pull" | "push" | "commit";
 export const canStop = (work: GitWork): boolean => work !== "switch";
 
 interface Running {
@@ -78,6 +78,19 @@ export async function pull(project: Project): Promise<void> {
     showNotice(count > 0 ? words.pulled(count) : words.nothingPulled);
   });
 }
+
+export const commit = (projectId: string, message: string, amends?: string): Promise<boolean> =>
+  during(projectId, "commit", () =>
+    amends ? bridge.invoke("gitCommit", projectId, message, amends) : bridge.invoke("gitCommit", projectId, message),
+  );
+
+/** What a Push would send and the user has still to agree to, by project. */
+export const usePushAsked = create<Record<string, GitToPush | undefined>>(() => ({}));
+
+export const closePush = (projectId: string): void => usePushAsked.setState({ [projectId]: undefined });
+
+export const askPush = (projectId: string): Promise<void> =>
+  bridge.invoke("gitToPush", projectId).then((what) => usePushAsked.setState({ [projectId]: what }), showError);
 
 export async function push(project: Project, { remote, branch, hash }: GitPushed): Promise<void> {
   const isDone = await during(project.id, "push", () => bridge.invoke("gitPush", project.id, { remote, branch, hash }));

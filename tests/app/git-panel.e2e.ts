@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -28,6 +28,10 @@ const notice = (text: string) => page.getByRole("status").getByText(text).first(
 
 beforeAll(async () => {
   git("init", "-q", "-b", "main");
+  // The app itself makes commits here.
+  git("config", "user.name", "Test");
+  git("config", "user.email", "t@test");
+  git("config", "core.autocrlf", "false");
   commit(folder, "The first commit");
   gitIn(root, "init", "-q", "--bare", "-b", "main", "all.git");
   git("remote", "add", "origin", join(root, "all.git"));
@@ -138,8 +142,77 @@ it("asks before a Pull under a running program, and tells what has come", async 
   await button("Pull").click();
   await question.getByRole("button", { name: "Pull" }).click();
   await notice("Commits that have come: 1").waitFor();
+  await panel.getByRole("tab", { name: "Commits" }).click();
   await panel.getByRole("button", { name: /News/ }).waitFor();
   await stage.call("closeTab", tab.id);
+});
+
+const tick = (name: string) => panel.getByRole("checkbox", { name, exact: true });
+const message = panel.getByRole("textbox", { name: "What is done" });
+const put = (name: string, text: string) => writeFileSync(join(folder, name), text);
+
+it("takes the ticked files into a commit, and keeps the message until it is made", async () => {
+  await panel.getByRole("tab", { name: /Changes/ }).click();
+  mkdirSync(join(folder, "src/deep"), { recursive: true });
+  for (const name of ["src/deep/one.ts", "src/deep/two.ts", "notes.md"]) put(name, "one\n");
+  await tick("src/deep/").waitFor();
+  expect(await button("Commit").isDisabled()).toBe(true);
+  await tick("src/deep/one.ts").click();
+  await until("half of the folder", () => tick("src/deep/").evaluate((box) => (box as HTMLInputElement).indeterminate));
+  await tick("src/deep/").click();
+  await panel.getByText(/In the commit: 2 of/).waitFor();
+  await until("both", async () => git("diff", "--cached", "--name-only") === "src/deep/one.ts\nsrc/deep/two.ts");
+  await message.fill("Two files\n\n#1 is a line");
+  await stage.shot("git-changes");
+  // A hook refuses: everything stays, and all it says is shown.
+  const hook = join(folder, ".git", "hooks", "pre-commit");
+  writeFileSync(hook, "#!/bin/sh\necho first reason >&2\necho second reason >&2\nexit 1\n", { mode: 0o755 });
+  await message.press("Control+Enter");
+  await page
+    .getByRole("alert")
+    .getByText(/first reason\s+second reason/)
+    .waitFor();
+  await page.getByRole("button", { name: "Close message" }).click();
+  expect(await message.inputValue()).toBe("Two files\n\n#1 is a line");
+  rmSync(hook);
+  await message.press("Control+Enter");
+  await until("the commit", async () => git("log", "-1", "--format=%B") === "Two files\n\n#1 is a line");
+  await until("an empty field", async () => (await message.inputValue()) === "");
+  await tick("src/deep/").waitFor({ state: "detached" });
+});
+
+it("amends the last commit, and follows what an agent commits meanwhile", async () => {
+  const amend = panel.getByRole("checkbox", { name: "Amend the last commit" });
+  await until("it can be amended", () => amend.isEnabled());
+  await amend.click();
+  expect(await message.inputValue()).toBe("Two files\n\n#1 is a line");
+  await message.fill("Better words");
+  await button("Commit").click();
+  await until("the new words", async () => git("log", "-1", "--format=%s") === "Better words");
+  await message.fill("Typed before");
+  git("add", "notes.md");
+  git("commit", "-q", "-m", "By an agent");
+  await tick("notes.md").waitFor({ state: "detached" });
+  expect(await message.inputValue()).toBe("Typed before");
+});
+
+it("goes on to the Push with the new commit, and shows the files as a list", async () => {
+  put("last.md", "one\n");
+  await tick("last.md").click();
+  await button("Commit and Push").click();
+  const dialog = page.getByRole("dialog", { name: "Push to origin/main" });
+  await dialog.getByText("Typed before").waitFor();
+  await dialog.getByRole("button", { name: "Push" }).click();
+  await notice("Sent to origin/main").waitFor();
+  const amend = panel.getByRole("checkbox", { name: "Amend the last commit" });
+  await until("it cannot be amended", () => amend.isDisabled());
+  put("src/deep/one.ts", "two\n");
+  await tick("src/deep/").waitFor();
+  await button("Show as a list").click();
+  await panel.getByRole("button", { name: /^one\.ts.*modified.*src\/deep/ }).waitFor();
+  expect(await tick("src/deep/").count()).toBe(0);
+  await button("Show as a tree").click();
+  await tick("src/deep/").waitFor();
 });
 
 it("switches the buttons off without a server, and says why", async () => {

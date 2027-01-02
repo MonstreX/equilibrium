@@ -173,6 +173,10 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
         { value: 1, name: t().settings.oneColumn },
         { value: 2, name: t().settings.twoColumns },
       ]),
+      choice("changesLook", () => [
+        { value: "tree", name: t().settings.asTree },
+        { value: "list", name: t().settings.asList },
+      ]),
       check("wrapLines"),
       choice("markdownSource", () => [
         { value: false, name: t().settings.formatted },

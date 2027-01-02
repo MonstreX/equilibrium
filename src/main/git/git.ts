@@ -46,11 +46,13 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
   let commit = "";
   // A file taken out of the index but not from the disk comes twice; then it is a new one.
   const changes = new Map<string, GitFileChange>();
+  let stagedOutside = 0;
   const inside = (path: string) => (path.startsWith(prefix) ? path.slice(prefix.length) : undefined);
   const add = (name: string, state: string, status: string, dir: boolean, oldName?: string) => {
     const path = inside(name);
     const oldPath = oldName === undefined ? undefined : inside(oldName);
     if (path === undefined) {
+      if (stagedOf(state)) stagedOutside++;
       // For the project a file that has moved out of it is gone, if git does not say more in an entry of its own.
       if (oldPath !== undefined && status !== "C" && !changes.has(oldPath))
         changes.set(oldPath, { path: oldPath, status: "D", ...given({ staged: stagedOf(state) }) });
@@ -92,7 +94,12 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
     if (kind === "?") add(name(1), "..", "?", line.endsWith("/"));
   }
   for (const name of moved) markGone(name);
-  return { branch: branchOf(head, commit), ...upstreamOf(text), ...distanceOf(text), changes: [...changes.values()] };
+  return {
+    branch: branchOf(head, commit),
+    ...{ ...upstreamOf(text), ...distanceOf(text) },
+    changes: [...changes.values()],
+    ...(stagedOutside > 0 && { stagedOutside }),
+  };
 }
 
 export async function gitStatus(env: EnvId, path: string): Promise<GitStatus> {
