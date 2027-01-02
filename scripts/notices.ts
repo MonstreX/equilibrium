@@ -19,7 +19,7 @@ export function noticesOf(packages: string[], root: string): string {
   ];
   const others = packages.map((folder) => {
     const { name, version, license } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
-    return [`${name} ${version} (${license})`, ...textsIn(folder, /^(licen[cs]e|copying|notice)/i)];
+    return [`${name} ${version} (${license})`, ...textsIn(folder, /^(licen[cs]e|copying|notice|third.party.notices)/i)];
   });
   const parts = [...own, ...others.sort(([one = ""], [two = ""]) => one.localeCompare(two))];
   return `${parts.map((texts) => texts.join("\n\n")).join(`\n\n${LINE}\n`)}\n`;

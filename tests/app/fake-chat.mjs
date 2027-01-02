@@ -246,6 +246,11 @@ const actions = {
     const answer = answers.join("\n");
     await say(`\`\`\`\n${answer}\n\`\`\`\n\ndone ${name}`);
   },
+  // `answer <text>`: says just that.
+  answer: async (text) => {
+    await say(text.slice("answer ".length));
+    await say("did answer");
+  },
   // Looks at a picture.
   shoot: async () => {
     const source = { type: "base64", media_type: "image/png", data: PICTURE };

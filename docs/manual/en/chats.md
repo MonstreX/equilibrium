@@ -88,6 +88,8 @@ at most. You go on seeing everything. If the first agent comes back later, it re
 Screenshots and other pictures an agent looks at stand small below its action. A click shows one large. A picture the agent has made, for example a chart in a file, stands in the answer itself. The app keeps
 a copy of it, so it is still there when the file has changed or is gone.
 
+A diagram the agent writes as `mermaid` code is drawn as a diagram. The buttons above it show the code, copy it or open the diagram large. If there is a mistake in it, you see the code.
+
 To show the agent a place in a picture, draw on it: press **Mark the picture**, the pencil beside a picture in the input field, or the button of the same name under a picture you have opened large. There are arrows, frames, a pencil, texts and numbers. **Done** puts the marked picture into the field. The original stays as it was.
 
 A picture from the web is not loaded by itself, because its server would learn that you read the chat. You see the name of the site and load the picture with a click.

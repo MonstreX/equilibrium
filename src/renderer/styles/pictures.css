@@ -99,6 +99,25 @@
   border-radius: var(--radius-large);
 }
 
+/* Diagrams in answers. */
+.diagram__figure {
+  margin-inline: 0;
+}
+
+.diagram__drawing {
+  overflow: hidden;
+}
+
+.diagram__failure {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.diagram__large {
+  inline-size: 90vw;
+  block-size: 82vh;
+}
+
 .shown__stopped {
   display: grid;
   gap: var(--space-2);

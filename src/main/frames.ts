@@ -9,8 +9,9 @@ import { EVENT_CHANNEL } from "./ipc/connect";
  * away, which no policy covers, and keeps the page from frames where it would not run itself. Nor has the session a way out.
  */
 
-/** Same name as in the preload script. */
+/** Same names as in the preload script. */
 const CLICK_CHANNEL = "ade:page-click";
+const DRAWN_CHANNEL = "ade:page-drawn";
 
 /**
  * The frame gets the page by one message of the window and writes it into itself; its policy stays. Other pages can send
@@ -37,6 +38,8 @@ const POLICY = [
   "require-trusted-types-for 'script'",
   "trusted-types *",
 ].join("; ");
+
+const MOST_HEIGHT = 100_000;
 
 /** What the window itself is made of. */
 const OWN = new RegExp(`^(?:file|data|blob|devtools|chrome-extension|${FRAME_SCHEME}):`);
@@ -88,4 +91,11 @@ export function guardFrames(contents: WebContents): void {
   });
   // The window hears nothing of what happens inside of a frame, and the word of a page for it would be worth nothing.
   contents.ipc.on(CLICK_CHANNEL, () => contents.send(EVENT_CHANNEL, "pageClicked" satisfies keyof Events, null));
+  // Only a number, and only for the frame it comes from: the page has a say in it.
+  contents.ipc.on(DRAWN_CHANNEL, ({ senderFrame }, height: unknown) => {
+    const url = senderFrame?.url ?? "";
+    if (!isFrameUrl(url) || typeof height !== "number" || !(height >= 0 && height <= MOST_HEIGHT)) return;
+    const drawn: Events["pageDrawn"] = { url, height };
+    contents.send(EVENT_CHANNEL, "pageDrawn" satisfies keyof Events, drawn);
+  });
 }

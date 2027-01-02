@@ -375,6 +375,8 @@ process that was killed.
   - A page has the colours and the font of the chat. It runs in a closed frame: no network, no files, no way to the app or to other pages. It runs only while it is in sight, cannot hold up the window and does not take the
     keys from the message field; one that keeps trying is stopped and has a button to start again.
   - A setting takes the tools away.
+- **C30. Diagrams** (ADR-0020). A block of code of the kind `mermaid` in an answer or in a Markdown file is drawn as a diagram in the colours of the theme, in the closed frame of C28. Buttons show the code, copy it, and show the
+  diagram large. While the answer grows, and when the diagram has a mistake, is too large or does not come in time, the code is shown, in the last cases with a line that says why.
 - **C29. Marks on pictures.** A pencil at a picture in the message field, and a button at one shown large, open a window to draw on it: arrow, frame, pencil, text and numbers in four colours, undo and redo. In
   the field the marked picture takes the place of the other, and its marks can be changed until the message is sent. From the conversation a new picture goes into the field. The original is never changed.
   Moving pictures (GIF, WebP) cannot be marked.

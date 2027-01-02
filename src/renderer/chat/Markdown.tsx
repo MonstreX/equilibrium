@@ -10,6 +10,8 @@ import { numbered } from "../code/lines";
 import { IconButton } from "../components/IconButton";
 import { send, showError, useLanguage } from "../state";
 import { useTheme } from "../theme";
+import { Diagram } from "./Diagram";
+import { isDiagram } from "./diagram-page";
 import { LinkedFiles } from "./links";
 import { openLinked } from "./open";
 import { PictureInText } from "./PictureViews";
@@ -35,16 +37,21 @@ interface CodeProps {
   language?: string;
   /** The text still grows, colours would only flicker. */
   growing?: boolean;
+  /** A button beside that for copying. */
+  more?: ReactNode;
 }
 
-export function Code({ code, language, growing }: CodeProps) {
+export function Code({ code, language, growing, more }: CodeProps) {
   const theme = useTheme();
   const lines = useHighlight(code, growing ? undefined : language, theme.syntax);
   return (
     <div className="code">
       <div className="code__bar">
         <span>{language}</span>
-        <CopyButton text={code} />
+        <span className="code__buttons">
+          {more}
+          <CopyButton text={code} />
+        </span>
       </div>
       <pre className="code__text">
         {lines
@@ -110,7 +117,10 @@ function components(growing: boolean): Components {
       const code = plain(children);
       const language = className?.match(/language-(\S+)/)?.[1];
       if (!language && !code.includes("\n")) return <code className="inline-code">{code}</code>;
-      return <Code code={code.replace(/\n$/, "")} language={language} growing={growing} />;
+      const text = code.replace(/\n$/, "");
+      const block = (more?: ReactNode) => <Code {...{ code: text, language, growing, more }} />;
+      if (growing || !isDiagram(language)) return block();
+      return <Diagram key={text} code={text} plain={block} copy={<CopyButton text={text} />} />;
     },
     table: ({ children }) => (
       <div className="markdown__table">

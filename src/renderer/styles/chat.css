@@ -185,6 +185,11 @@
   user-select: none;
 }
 
+.code__buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
 .code__text,
 .diff,
 .tool-output__text {

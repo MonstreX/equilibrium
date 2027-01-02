@@ -458,6 +458,8 @@ export interface Events {
   settingsKey: null;
   /** The user has clicked into a page of an agent in a chat, where the window does not hear it. */
   pageClicked: null;
+  /** How high the content of a closed frame is, or 0 if it could draw nothing. */
+  pageDrawn: { url: string; height: number };
   /** What is known about newer versions of the app. */
   update: UpdateState;
   gitChanged: { projectId: string };

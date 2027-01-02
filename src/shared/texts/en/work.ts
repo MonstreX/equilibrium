@@ -53,6 +53,16 @@ export const work = {
     copy: "Copy",
     copied: "Copied",
     image: "image",
+    diagram: {
+      name: "Diagram",
+      asCode: "Show the code",
+      asDrawing: "Show the diagram",
+      failures: {
+        mistake: "This diagram has a mistake or is of an unknown kind, so its code is shown.",
+        late: "The diagram could not be drawn in time, so its code is shown.",
+        long: "The diagram is too large to be drawn, so its code is shown.",
+      },
+    },
     pictures: {
       enlarge: "Show large",
       gone: "This picture is not there any more",

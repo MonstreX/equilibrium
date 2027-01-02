@@ -55,7 +55,7 @@ every 60 ms catches some of them in between. `tests/app/pictures.e2e.ts` repeats
 - `srcdoc` or `data:` instead of an address of our own: such a frame takes over the policy of the window, which would have to allow scripts in the text.
 - To keep pages and pictures of results ourselves: the conversation of the agent has them already.
 - To load pictures of the web by themselves, as browsers do: see above.
-- Libraries for charts inside of the frame: more code to keep up to date; agents draw with SVG and canvas.
+- Libraries for charts inside of the frame: more code to keep up to date; agents draw with SVG and canvas. Diagrams written as code are another matter, see ADR-0020, which also lets the window learn how high the content of a frame is.
 
 ## Consequences
 - A page cannot load a library from the web. The agent is told so and writes everything into the page.

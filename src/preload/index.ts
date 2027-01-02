@@ -6,6 +6,9 @@ const CALL_CHANNEL = "ade:call";
 const EVENT_CHANNEL = "ade:event";
 /** As in src/main/frames.ts. */
 const CLICK_CHANNEL = "ade:page-click";
+const DRAWN_CHANNEL = "ade:page-drawn";
+/** A page that goes on changing its height is not followed for ever. */
+const MOST_HEIGHTS = 200;
 
 const isWindows = process.platform === "win32";
 
@@ -66,12 +69,24 @@ function closeOff(): void {
   };
 }
 
-/** Tells that the user has clicked into the page. The page itself cannot say so: it has no part in this. */
+/**
+ * Tells that the user has clicked into the page, which cannot say so itself: it has no part in this. And how high the page
+ * is, when it calls for that; `undrawn` is the word of a diagram with a mistake.
+ */
 function tellClicks(): void {
+  let heights = 0;
+  const tellHeight = (height: number) => {
+    if (heights++ < MOST_HEIGHTS) ipcRenderer.send(DRAWN_CHANNEL, height);
+  };
+  const measure = () => tellHeight(Math.ceil(document.documentElement.getBoundingClientRect().height));
   const tell = ({ isTrusted }: PointerEvent) => {
     if (isTrusted) ipcRenderer.send(CLICK_CHANNEL);
   };
-  const listen = () => window.addEventListener("pointerdown", tell, true);
+  const listen = () => {
+    window.addEventListener("pointerdown", tell, true);
+    window.addEventListener("drawn", measure);
+    window.addEventListener("undrawn", () => tellHeight(0));
+  };
   listen();
   // Writing the page into the frame takes all listeners away.
   window.addEventListener("message", () => void setTimeout(listen), true);

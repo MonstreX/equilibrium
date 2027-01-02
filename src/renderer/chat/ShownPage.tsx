@@ -2,21 +2,38 @@ import { newFrameUrl } from "@shared/frame";
 import { t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSettings } from "../state";
+import { bridge, useSettings } from "../state";
 import { useTheme } from "../theme";
 import { keepKeys } from "./own-keys";
 import { pageHeight, pageIn } from "./page-style";
 import { useSeen } from "./seen";
 
+interface FrameProps {
+  page: string;
+  title: string;
+  onStop(): void;
+  onHeight?(height: number): void;
+}
+
 /**
  * The closed frame (ADR-0019). It may run scripts and nothing else: no address, no storage, no windows, no way to this
- * page. It gets its text by one message and is never listened to.
+ * page. It gets its text by one message and is never listened to. Only how high its content is comes from outside of the
+ * page, by the preload script; 0 says that there is nothing to see.
  */
-function Frame({ page, title, onStop }: { page: string; title: string; onStop: () => void }) {
+export function Frame({ page, title, onStop, onHeight }: FrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const isWritten = useRef(false);
   const [url] = useState(newFrameUrl);
   useEffect(() => (frame.current ? keepKeys(frame.current, onStop) : undefined), [onStop]);
+  const tell = useRef(onHeight);
+  tell.current = onHeight;
+  useEffect(
+    () =>
+      bridge.on("pageDrawn", (drawn) => {
+        if (drawn.url === url) tell.current?.(drawn.height);
+      }),
+    [url],
+  );
   return (
     <iframe
       ref={frame}
