@@ -462,6 +462,7 @@ export const window: typeof en = {
     file: "файл",
     diff: "изменения",
     browser: "страница",
+    page: "страница агента",
     name: "Имя таба",
     unsaved: "Не сохранено",
     rename: "Переименовать",

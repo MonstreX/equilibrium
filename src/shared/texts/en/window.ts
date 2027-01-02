@@ -462,6 +462,7 @@ export const window = {
     file: "file",
     diff: "changes",
     browser: "web page",
+    page: "page of the agent",
     name: "Tab name",
     unsaved: "Not saved",
     rename: "Rename",

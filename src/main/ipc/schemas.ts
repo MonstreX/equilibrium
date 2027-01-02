@@ -333,6 +333,8 @@ export const schemas = {
   chatOpen: z.tuple([id]),
   chatEarlier: z.tuple([id]),
   chatPicture: z.tuple([id, picture]),
+  openPage: z.tuple([id, itemId]),
+  readPage: z.tuple([id]),
   chatSend: z.tuple([id, message]),
   chatDraft: z.tuple([id, z.string().max(1_000_000)]),
   chatShelf: z.tuple([id, z.string().max(1_000_000)]),

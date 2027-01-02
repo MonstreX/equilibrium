@@ -71,6 +71,8 @@ export const work = {
       notLoaded: "The picture could not be loaded.",
       tooLarge: "The picture is too large.",
       page: "Page of the agent",
+      inTab: "Open in a tab",
+      pageGone: "This page is not there any more",
       greedy: "The page was stopped: it kept taking the keys.",
       startAgain: "Start again",
     },

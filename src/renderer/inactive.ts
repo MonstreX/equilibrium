@@ -36,6 +36,7 @@ export function detailsOf(tab: Tab, { tabs, project }: { tabs: Tab[]; project: P
   if (tab.kind === "chat") return [tab.last ?? "", tab.draft ? draft(tab.draft) : ""].filter(Boolean);
   if (tab.kind === "browser") return [tab.url].filter(Boolean);
   if (tab.kind === "file") return [tab.path];
+  if (tab.kind === "page") return [];
   if (tab.kind === "diff") return [tab.file ?? tab.commit?.slice(0, 8) ?? ""].filter(Boolean);
   const count = panesOf(tabs, tab).length;
   return [tab.cwd ?? project.path, count > 1 ? panes(count) : ""].filter(Boolean);

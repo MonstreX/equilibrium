@@ -91,6 +91,7 @@ describe("createHandlers", () => {
     const parts = {
       store: { project: () => ({ id: "p", env: "win" }), state: {} },
       accounts: { handlers: () => ({}), ownAccount: () => undefined },
+      pages: { handlers: () => ({}) },
       files: { handlers: () => ({}) },
       edits: { handlers: () => ({}) },
       switches: { handlers: () => ({}) },
@@ -108,6 +109,7 @@ describe("closing a tab or a pane", () => {
     const parts = {
       store: { state: { tabs: [] } },
       accounts: { handlers: () => ({}) },
+      pages: { handlers: () => ({}) },
       files: { handlers: () => ({}) },
       edits: { handlers: () => ({}) },
       switches: { handlers: () => ({}) },

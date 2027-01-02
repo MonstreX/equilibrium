@@ -23,6 +23,8 @@ const texts = z.array(z.string());
 // Never an address: the page would ask it for the picture.
 const dataUrl = z.string().startsWith("data:image/");
 const picture = dataUrl.nullable();
+/** More than an agent may show. */
+const LARGEST_PAGE = 1_000_000;
 
 const entry = z.object({
   name: z.string(),
@@ -104,6 +106,8 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   chatOpen: agentAnswers.chat,
   chatEarlier: agentAnswers.earlier,
   chatPicture: picture,
+  openPage: tab,
+  readPage: z.string().max(LARGEST_PAGE).nullable(),
   chatSend: nothing,
   chatDraft: nothing,
   chatShelf: nothing,

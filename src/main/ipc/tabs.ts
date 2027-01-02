@@ -40,6 +40,14 @@ export function addTab(store: Store, tab: Tab): Tab {
   return tab;
 }
 
+/** Shows the tab of the project that is open for the same, or adds this one. */
+export function openOnce(store: Store, tab: Tab, same: (tab: Tab) => boolean): Tab {
+  const open = store.state.tabs.find((other) => other.projectId === tab.projectId && same(other));
+  if (!open) return addTab(store, tab);
+  setActiveTab(store, open.projectId, open.id);
+  return open;
+}
+
 /** The new tab takes the place of the old one, also as the active one. */
 export function replaceTab(store: Store, tabId: string, tab: Tab): Tab {
   store.tab(tabId);

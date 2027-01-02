@@ -5,6 +5,7 @@ import { AboutDialog } from "./about/AboutDialog";
 import { BrowserView } from "./browser/BrowserView";
 import { SiteRequests } from "./browser/SiteRequests";
 import { ChatView } from "./chat/ChatView";
+import { PageView } from "./chat/PageView";
 import { Dialogs } from "./components/Dialogs";
 import { EmptyProject } from "./components/EmptyProject";
 import { FindFile } from "./components/FindFile";
@@ -142,6 +143,12 @@ function ActivePage() {
       </div>
     );
   if (tab.kind === "browser") return <BrowserView key={tab.id} tab={tab} env={project.env} />;
+  if (tab.kind === "page")
+    return (
+      <div className="section" data-section="chat">
+        <PageView key={tab.id} tab={tab} />
+      </div>
+    );
   if (tab.kind !== "file" && tab.kind !== "diff") return null;
   return (
     <div className="section" data-section="editor">

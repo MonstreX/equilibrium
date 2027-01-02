@@ -42,6 +42,8 @@ script holds up neither the window nor another page.
 - A page runs only while it is in sight, and begins anew after that. The process of one with an endless script may go on for some seconds until the browser ends it.
 - It cannot take the keys: what is typed into the message field stays there. The frame gets them by a click, of which the preload script tells and not the page, or by `Tab`. Before that the usual ways to the focus do nothing in it; a page that finds
   another one is sent back, and stopped at the third time with a button to start it again.
+- In a tab of its own (kind `page`) the page runs in the same frame. Its text is then kept as `pages/<name>.html` in the data folder, named by what is in it, as long as there is such a tab: the conversation may be
+  deleted, or its agent not be able to tell it. What is in no tab is deleted when tabs are closed and at the start. Version 0.4.0 shows nothing in such a tab and loses nothing, so the format of the state stays.
 - The setting "Agents show pictures and pages in chats" (on by default) takes the tools away, and shown pages become plain cards. Pictures of results and files do not depend on it.
 
 ## What was measured

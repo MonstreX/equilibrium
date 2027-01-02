@@ -245,6 +245,10 @@ export interface Api {
   chatEarlier(tabId: string): { items: ChatItem[]; hasEarlier: boolean };
   /** A picture as a data URL, or `null` if it is not there any more. */
   chatPicture(tabId: string, picture: PictureAsk): string | null;
+  /** Opens the page an agent has shown with this item in a tab of its own. */
+  openPage(tabId: string, itemId: string): Tab;
+  /** The text of the page in such a tab, or `null` if it is not there any more. */
+  readPage(tabId: string): string | null;
   chatSend(tabId: string, message: { text: string; images: ChatImage[] }): void;
   /** Keeps the text that is not sent yet. */
   chatDraft(tabId: string, text: string): void;

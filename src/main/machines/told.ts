@@ -10,6 +10,7 @@ import type {
   DiffTab,
   FileTab,
   Limits,
+  PageTab,
   PaneLayout,
   Project,
   ShellInfo,
@@ -93,6 +94,11 @@ const diff = z.object({
     .nullable(),
   file: path.optional(),
 }) satisfies z.ZodType<DiffTab>;
+const page = z.object({
+  ...base,
+  kind: z.literal("page"),
+  file: z.string().regex(/^[0-9a-f]{40}$/),
+}) satisfies z.ZodType<PageTab>;
 const chat = z.object({ ...base, ...chatParts }) satisfies z.ZodType<ChatTab>;
 const browser = z.object({
   ...base,
@@ -104,7 +110,7 @@ const browser = z.object({
     .refine(isWeb)
     .catch(""),
 }) satisfies z.ZodType<BrowserTab>;
-export const tab = z.discriminatedUnion("kind", [terminal, chat, file, diff, browser]);
+export const tab = z.discriminatedUnion("kind", [terminal, chat, file, diff, browser, page]);
 
 const state = z.object({
   projects: z.array(z.unknown()).max(2000),

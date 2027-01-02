@@ -36,7 +36,7 @@ const AgentStarts = () => (
 export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
   const chat = useChats((view) => view.chats[tab.id]);
   const failed = useChats((view) => view.failed[tab.id]);
-  const base = useMemo(() => ({ projectId: project.id, folder: "" }), [project.id]);
+  const base = useMemo(() => ({ projectId: project.id, folder: "", chatId: tab.id }), [project.id, tab.id]);
   const live = useMemo(() => ({ tab, project }), [tab, project]);
   const loadEarlier = useCallback(async () => {
     const older = await bridge.invoke("chatEarlier", tab.id);

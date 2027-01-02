@@ -39,6 +39,7 @@ import type { PictureDesk } from "./pictures";
 import { activate, addProject, createProject, listEnvDirs, updateProject } from "./projects";
 import { Searches } from "./searches";
 import { sessionHandlers } from "./sessions";
+import type { ShownPageDesk } from "./shown-pages";
 import { openTerminalTab, removeProject, reorderTabs, setActiveTab } from "./tabs";
 import { textHandlers } from "./texts";
 import { rememberChoice, rememberPast, rememberRecent } from "./uses";
@@ -83,6 +84,7 @@ export interface Parts {
   files: FileDesk;
   edits: EditDesk;
   pictures: PictureDesk;
+  pages: ShownPageDesk;
   browser: BrowserDesk;
   /** Shows a problem to the user. */
   tell(message: string): void;
@@ -274,6 +276,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     await Promise.all([terminals.close(tabId), chats.close(tabId)]);
     await folders.remove(tabId);
     edits.closed(tabId);
+    await parts.pages.tidy();
   };
   const inactive = new InactiveProjects(store, {
     rest: async (tabId) => {
@@ -299,6 +302,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     ...savedHandlers(parts),
     ...userWrites(parts, talk),
     ...files.handlers(),
+    ...parts.pages.handlers(),
     ...edits.handlers(),
     ...browser.handlers(),
     getState: () => store.state,

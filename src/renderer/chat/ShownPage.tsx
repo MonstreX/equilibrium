@@ -1,9 +1,11 @@
 import { newFrameUrl } from "@shared/frame";
 import { t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bridge, useSettings } from "../state";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { IconButton } from "../components/IconButton";
+import { bridge, send, useSettings } from "../state";
 import { useTheme } from "../theme";
+import { LinkedFiles } from "./links";
 import { keepKeys } from "./own-keys";
 import { pageHeight, pageIn } from "./page-style";
 import { useSeen } from "./seen";
@@ -51,28 +53,41 @@ export function Frame({ page, title, onStop, onHeight }: FrameProps) {
   );
 }
 
-/** What `show_page` shows. Out of sight the page is stopped; its place stays as high as it was. */
-export function ShownPage({ item: { input } }: { item: Extract<ChatItem, { type: "tool" }> }) {
+/** The page of an agent as large as its place, until it does not leave the keys alone. */
+export function RunningPage({ html, title, isSeen }: { html: string; title: string; isSeen: boolean }) {
   const theme = useTheme();
   const settings = useSettings();
-  const { place, isSeen } = useSeen<HTMLDivElement>();
   const [isStopped, setStopped] = useState(false);
   const stop = useCallback(() => setStopped(true), []);
-  const page = useMemo(() => pageIn(String(input.html ?? ""), theme, settings), [input.html, theme, settings]);
+  const page = useMemo(() => pageIn(html, theme, settings), [html, theme, settings]);
+  if (isStopped) {
+    return (
+      <div className="shown__stopped">
+        {t().chat.pictures.greedy}
+        <button type="button" className="button" onClick={() => setStopped(false)}>
+          {t().chat.pictures.startAgain}
+        </button>
+      </div>
+    );
+  }
+  return isSeen ? <Frame key={page} page={page} title={title} onStop={stop} /> : null;
+}
+
+/** What `show_page` shows. Out of sight the page is stopped; its place stays as high as it was. */
+export function ShownPage({ item: { id, input } }: { item: Extract<ChatItem, { type: "tool" }> }) {
+  const { place, isSeen } = useSeen<HTMLDivElement>();
+  const chatId = useContext(LinkedFiles)?.chatId;
   const title = typeof input.title === "string" && input.title ? input.title : t().chat.pictures.page;
   return (
     <figure className="shown">
-      <figcaption className="shown__words">{title}</figcaption>
-      <div className="shown__page" ref={place} style={{ blockSize: pageHeight(input.height) }}>
-        {isSeen && !isStopped && <Frame key={page} page={page} title={title} onStop={stop} />}
-        {isStopped && (
-          <div className="shown__stopped">
-            {t().chat.pictures.greedy}
-            <button type="button" className="button" onClick={() => setStopped(false)}>
-              {t().chat.pictures.startAgain}
-            </button>
-          </div>
+      <figcaption className="shown__words">
+        {title}
+        {chatId && (
+          <IconButton icon="external" label={t().chat.pictures.inTab} onClick={() => send("openPage", chatId, id)} />
         )}
+      </figcaption>
+      <div className="shown__page" ref={place} style={{ blockSize: pageHeight(input.height) }}>
+        <RunningPage html={String(input.html ?? "")} title={title} isSeen={isSeen} />
       </div>
     </figure>
   );

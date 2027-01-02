@@ -6,6 +6,8 @@ export interface LinkBase {
   projectId?: string;
   /** Short names in links count from here: a folder of the project, or an empty text for the project itself. */
   folder: string;
+  /** The chat this stands in, if it is open. A page of its agent can be opened in a tab from there. */
+  chatId?: string;
   /** Around everything that a link opens in the window. */
   around?: Around;
 }

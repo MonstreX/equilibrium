@@ -98,6 +98,8 @@ An agent can also show a small page with scripts in the chat: a chart, a diagram
 frame. It has no network, sees no files and does not reach the app. Out of sight it is stopped, and it begins anew when you come back to it. What you type goes into the page only after
 a click into it. A page that keeps taking the keys is stopped; **Start again** gives it another chance.
 
+**Open in a tab** above the page opens it in a tab of its own, as large as the tab. It stays there until you close it, also when the conversation is deleted.
+
 If you do not want that, switch off **Agents show pictures and pages in chats** in **Settings** → **Agents and accounts**. In a terminal there is none of this.
 
 ## The panels above the input field

@@ -14,16 +14,9 @@ import type { GitWatcher } from "../git/watch";
 import type { Store } from "../store";
 import type { CoreHandlers } from "./dispatch";
 import { pathsForTab } from "./paths";
-import { addTab, setActiveTab } from "./tabs";
+import { openOnce } from "./tabs";
 
 /** Shows the tab with the same content if there is one. */
-function openOnce(store: Store, tab: FileTab | DiffTab, same: (tab: Tab) => boolean): Tab {
-  const open = store.state.tabs.find((other) => other.projectId === tab.projectId && same(other));
-  if (!open) return addTab(store, tab);
-  setActiveTab(store, open.projectId, open.id);
-  return open;
-}
-
 function diffTitle(commit: string | null, file: string | undefined): string {
   if (commit) return t().git.commit(commit.slice(0, 8));
   return file ? baseName(file) : t().git.changes;

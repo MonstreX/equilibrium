@@ -204,7 +204,14 @@ export interface DiffTab extends TabBase {
   file?: string;
 }
 
-export type Tab = TerminalTab | ChatTab | BrowserTab | FileTab | DiffTab;
+/** A page an agent has shown in a chat. */
+export interface PageTab extends TabBase {
+  kind: "page";
+  /** The name of its copy, see `ShownPages`. */
+  file: string;
+}
+
+export type Tab = TerminalTab | ChatTab | BrowserTab | FileTab | DiffTab | PageTab;
 
 export interface AppState {
   /** See `STATE_FORMAT`. */

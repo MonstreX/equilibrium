@@ -9,6 +9,7 @@ import { Chats } from "./chat/chats";
 import { Copies } from "./chat/copies";
 import { Listed } from "./chat/listed";
 import type { ChatEvents } from "./chat/opened";
+import { ShownPages } from "./chat/shown-pages";
 import { Texts } from "./chat/texts";
 import { createControl } from "./control";
 import { host } from "./env/host";
@@ -27,6 +28,7 @@ import { FileDesk } from "./ipc/files";
 import { createHandlers } from "./ipc/handlers";
 import { withoutResting } from "./ipc/inactive";
 import { PictureDesk } from "./ipc/pictures";
+import { ShownPageDesk } from "./ipc/shown-pages";
 import { Idle } from "./link/idle";
 import { buildOf } from "./link/place";
 import { Server } from "./link/server";
@@ -122,6 +124,8 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     return { ...terminals.states(), ...chats.states() }[tabId];
   });
   const pictures = new PictureDesk(store, new Copies(join(dataDir, "pictures")), browser);
+  const pages = new ShownPageDesk(store, new ShownPages(join(dataDir, "pages")), (tabId) => chats.itemsOf(tabId));
+  void pages.tidy();
   const agentIn = (tabId: string) => agents.running(tabId);
   const accounts: AccountDesk = new AccountDesk(store, terminals, chats, limits, folders, agentIn, tell);
   const switches = new ChatSwitch(store, chats, accounts, tell);
@@ -144,6 +148,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     files,
     edits,
     pictures,
+    pages,
     browser,
     watcher,
     tell,
