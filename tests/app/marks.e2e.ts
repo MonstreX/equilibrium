@@ -72,7 +72,7 @@ it("takes a picture of the page into the field, and marks can be drawn on it", a
   await page.keyboard.type("not level");
   await page.keyboard.press("Enter");
   await until("all marks", async () => (await count()) === "Marks: 4");
-  await tool("Done").click();
+  await tool("Done").dblclick();
   await dialog.waitFor({ state: "detached" });
   const marked = await dots(inField, RED);
   // An arrow of 215 dots, four dots wide, and its head.

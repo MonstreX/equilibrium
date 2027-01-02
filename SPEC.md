@@ -326,7 +326,7 @@ process that was killed.
   chosen above the list. If the folder is no project yet, the app offers to add it and goes on there.
 - **C10f.** From its menu a conversation can be renamed, archived and brought back, deleted for good (after a question), and its number copied. Name and
   archive are those of the agents themselves. One that is open in a tab is neither deleted nor archived.
-- **C10g.** Pointing at a message in a chat, the user's or the agent's, shows at its right the copy button with the day and the time in one line: beside the button, or above it in a narrow chat. At the left
+- **C10g.** Pointing at a message in a chat, the user's or the agent's, shows the day, the time and the copy button in one line below it; where and when is a part of the look (C16a). At the left
   there is only the sign of work.
 - **C10h.** The list of all conversations opens at once as it was found last and is renewed then. Only changed files are read again. Without an open
   list nothing is searched.
@@ -349,7 +349,8 @@ process that was killed.
   messages; what stands around opened actions (thin frame, line at the left, nothing, cards); the part with the input field (footer over the whole width, footer with a field, only a line, block with a frame);
   time and the button to copy (with the pointer at the left or right, always); limits (bars with names, bars, numbers, in the chat); width, distances, size of the text; where a message waits (C8). Every change holds at once.
   - At first: messages over the whole width, blue with a strip; opened actions with a line; a footer; bars; a narrow, tight column.
-  - Actions and thoughts are quiet lines without frames, with an arrow behind the words; a click opens them downwards.
+  - Actions and thoughts are quiet lines without frames, with an arrow behind the words; a click opens them downwards. What the agent tells the user between its
+    actions is no thought, also where its model sends it as one: it stands there as text.
   - Day, time and the button to copy come below a message, as "5 Nov, 11:25" and the button behind it. They move nothing, and the keys reach them. Links are blue with a thin line.
 - **C17.** After a change of the account a note stays in the conversation: from which to which, when, and that the session is the same. It lives while
   the chat is open.

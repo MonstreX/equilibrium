@@ -1,4 +1,4 @@
-import type { Settings, Theme } from "@shared/types";
+import type { Theme } from "@shared/types";
 import { pageIn } from "./page-style";
 
 /** More would hold up even a process of its own; the library itself refuses it, too. */
@@ -18,7 +18,7 @@ export function mixed(first: string, second: string, share: number): string {
 }
 
 /** The library makes the rest out of these: lines, other shapes, the colours of several parts. */
-function coloursOf({ dark, colors }: Theme): Record<string, string | boolean> {
+function coloursOf({ dark, colors }: Pick<Theme, "dark" | "colors">): Record<string, string | boolean> {
   const { background, surface, text, accent, ansi } = colors;
   const box = mixed(accent, background, dark ? 0.22 : 0.12);
   return {
@@ -31,14 +31,23 @@ function coloursOf({ dark, colors }: Theme): Record<string, string | boolean> {
   };
 }
 
+/** A script that stays one inside of a page. The library is long, so this is done only once. */
+export const closedIn = (script: string): string => script.replaceAll("</script", "<\\/script");
+
 /** Nothing in it can end the script or begin another one. */
 const inScript = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c");
 
 /**
  * The page that draws a diagram in the closed frame. It calls out when there is something to measure; the preload script of
- * the frame hears that and measures. `large`: the drawing takes the whole frame.
+ * the frame hears that and measures. `library`: as `closedIn` gives it. `large`: the drawing takes the whole frame.
  */
-export function diagramPage(library: string, code: string, theme: Theme, settings: Settings, large: boolean): string {
+export function diagramPage(
+  library: string,
+  code: string,
+  theme: Parameters<typeof pageIn>[1],
+  settings: Parameters<typeof pageIn>[2],
+  large: boolean,
+): string {
   const options = {
     ...{ startOnLoad: false, suppressErrorRendering: true, securityLevel: "strict", maxTextSize: MOST_SIGNS },
     ...{ htmlLabels: false, flowchart: { htmlLabels: false } },
@@ -57,11 +66,13 @@ export function diagramPage(library: string, code: string, theme: Theme, setting
         const drawing = document.getElementById("drawing");
         drawing.textContent = ${inScript(code)};
         await mermaid.run({ nodes: [drawing] });
+        // Below the edge of the view nothing is painted in a frame, and until then no observer says a word.
+        tell("drawn");
         new ResizeObserver(() => tell("drawn")).observe(document.documentElement);
       } catch {
         tell("undrawn");
       }
     })();`;
-  const body = `<style>#drawing:not([data-processed]){visibility:hidden}${size}</style><div id="drawing"></div><script>${library.replaceAll("</script", "<\\/script")}</script>`;
+  const body = `<style>#drawing:not([data-processed]){visibility:hidden}${size}</style><div id="drawing"></div><script>${library}</script>`;
   return pageIn(`${body}<script>${draw}</script>`, theme, settings);
 }

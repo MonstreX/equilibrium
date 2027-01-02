@@ -1,27 +1,24 @@
 import { t } from "@shared/texts";
-import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Modal } from "../components/Dialogs";
 import { IconButton } from "../components/IconButton";
-import { useSettings } from "../state";
-import { useTheme } from "../theme";
-import { diagramPage, MOST_SIGNS } from "./diagram-page";
+import { closedIn, diagramPage, MOST_SIGNS } from "./diagram-page";
+import { usePageLook } from "./page-style";
 import { Frame } from "./ShownPage";
-import { useSeen } from "./seen";
+import { KeepEnd, useSeen } from "./seen";
 
 /** Until the drawing tells its own. */
 const FIRST_HEIGHT = 160;
 const MOST_HEIGHT = 2000;
 /** With a hard disk that has other work to do. */
 const PATIENCE_MS = 10_000;
-/** So near to its end the conversation is read there. */
-const NEAR_END = 40;
 
 type Failure = "mistake" | "late" | "long";
 
 /** The library is large, so it is read only when the first diagram is wanted. */
 let library: Promise<string> | undefined;
 function loadLibrary(): Promise<string> {
-  library ??= import("mermaid/dist/mermaid.min.js?raw").then((text) => text.default);
+  library ??= import("mermaid/dist/mermaid.min.js?raw").then((text) => closedIn(text.default));
   return library;
 }
 
@@ -33,25 +30,16 @@ function useLibrary(isWanted: boolean): string | undefined {
   return text;
 }
 
-/** Whatever changes the height of this part of a conversation: who reads its end stays there. */
-function useEndKept(part: RefObject<Element | null>): void {
-  const { followAnswer } = useSettings();
-  useEffect(() => {
-    const element = part.current;
-    const list = element?.closest(".chat__items");
-    if (!element || !list || !followAnswer) return;
-    let height = element.clientHeight;
-    const observer = new ResizeObserver(() => {
-      const more = Math.max(0, element.clientHeight - height);
-      height = element.clientHeight;
-      if (list.scrollHeight - list.scrollTop - list.clientHeight - more >= NEAR_END) return;
-      list.scrollTo({ top: list.scrollHeight });
-      // The own event comes later. Until then a list that became shorter looks as if the user had scrolled away.
-      list.dispatchEvent(new Event("scroll"));
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [part, followAnswer]);
+/** Who reads the end of the conversation stays there when this part of it gets another height with `look`. */
+function useEndKept(look: string): void {
+  const keepEnd = useContext(KeepEnd);
+  const before = useRef(look);
+  // Before anything else is added below: later nobody could tell this from a user who has scrolled away.
+  useLayoutEffect(() => {
+    if (before.current === look) return;
+    before.current = look;
+    keepEnd();
+  }, [look, keepEnd]);
 }
 
 interface DrawingProps {
@@ -61,15 +49,15 @@ interface DrawingProps {
 
 /** Runs only in sight, as the pages of agents do; its place stays as high as it was. */
 function Drawing({ code, onFailure }: DrawingProps) {
-  const theme = useTheme();
-  const settings = useSettings();
+  const { theme, settings } = usePageLook();
   const { place, isSeen } = useSeen<HTMLDivElement>();
   const [height, setHeight] = useState(FIRST_HEIGHT);
+  useEndKept(String(height));
   const isDrawn = useRef(false);
   const text = useLibrary(isSeen);
   const page = useMemo(
-    () => (text ? diagramPage(text, code, theme, settings, false) : undefined),
-    [text, code, theme, settings],
+    () => (isSeen && text ? diagramPage(text, code, theme, settings, false) : undefined),
+    [isSeen, text, code, theme, settings],
   );
   const tell = useRef(onFailure);
   tell.current = onFailure;
@@ -86,14 +74,13 @@ function Drawing({ code, onFailure }: DrawingProps) {
   };
   return (
     <div className="diagram__drawing" ref={place} style={{ blockSize: height }}>
-      {isSeen && page && <Frame key={page} page={page} title={t().chat.diagram.name} onStop={stop} onHeight={drawn} />}
+      {page && <Frame key={page} page={page} title={t().chat.diagram.name} onStop={stop} onHeight={drawn} />}
     </div>
   );
 }
 
 function LargeDiagram({ code, onClose }: { code: string; onClose(): void }) {
-  const theme = useTheme();
-  const settings = useSettings();
+  const { theme, settings } = usePageLook();
   const text = useLibrary(true);
   const page = useMemo(
     () => (text ? diagramPage(text, code, theme, settings, true) : undefined),
@@ -117,10 +104,8 @@ interface Props {
 
 /** A diagram written as code in an answer (ADR-0020). Whatever cannot be drawn is shown as the code it is. */
 export function Diagram(props: Props) {
-  const part = useRef<HTMLDivElement>(null);
-  useEndKept(part);
   return (
-    <div className="diagram" ref={part}>
+    <div className="diagram">
       <DiagramOrCode {...props} />
     </div>
   );
@@ -130,6 +115,7 @@ function DiagramOrCode({ code, plain, copy }: Props) {
   const [failure, setFailure] = useState<Failure | null>(code.length > MOST_SIGNS ? "long" : null);
   const [asCode, setAsCode] = useState(false);
   const [isLarge, setLarge] = useState(false);
+  useEndKept(`${failure} ${asCode}`);
   const words = t().chat.diagram;
   if (failure) {
     return (

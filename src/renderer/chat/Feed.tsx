@@ -5,7 +5,7 @@ import { dataUrlOf } from "@shared/pictures";
 import { isTaskStep } from "@shared/tasks";
 import { t } from "@shared/texts";
 import type { ChatItem, ChatTab, Project } from "@shared/types";
-import { memo, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { switchChat, whatItGets } from "../accounts";
 import { useStates } from "../agent-checks";
 import { canWork, keyOfWorker, type Worker, workersOf } from "../choices";
@@ -24,6 +24,7 @@ import { CopyButton, Markdown } from "./Markdown";
 import { Picture, PictureOwner } from "./PictureViews";
 import { withKeys } from "./pictures";
 import { Queued } from "./Queued";
+import { KeepEnd } from "./seen";
 import { copySelected } from "./selection";
 import { ToolCard } from "./ToolCard";
 import { ToolGroup } from "./ToolGroup";
@@ -107,6 +108,9 @@ export function Feed(props: FeedProps) {
     [all, chatWaiting],
   );
   const end = useEnd(list);
+  const keepEnd = useCallback(() => {
+    if (followAnswer) end.stay();
+  }, [end, followAnswer]);
   useEndInView(list);
   const { shown, nested } = useMemo(() => {
     const { top, nested } = groupTools(items.filter((item) => !isTaskStep(item)));
@@ -155,12 +159,12 @@ export function Feed(props: FeedProps) {
       aria-label={t().chat.conversation}
       onMouseDown={copySelected}
       // A picture that has come makes the conversation longer; who reads its end stays there.
-      onLoadCapture={() => followAnswer && end.stay()}
+      onLoadCapture={keepEnd}
       onScroll={end.note}
     >
       {loadEarlier && <Earlier load={loadEarlier} list={list} />}
       {all.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
-      {shown.flatMap(parts)}
+      <KeepEnd value={keepEnd}>{shown.flatMap(parts)}</KeepEnd>
       {live && !works && isStoppedByLimit(items) && <GoOn tab={live.tab} />}
     </div>
   );

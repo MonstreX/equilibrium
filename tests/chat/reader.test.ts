@@ -57,6 +57,38 @@ describe("ClaudeReader", () => {
     expect(reader.read(answer("m", [{ type: "text", text: "so" }]))).toMatchObject([{ id: "m:1", type: "text" }]);
   });
 
+  it("shows what is told between two actions as a text, though it comes as a thought", () => {
+    const reader = new ClaudeReader();
+    const typesOf = (id: string, ...blocks: object[]) =>
+      blocks.flatMap((block) => reader.read(answer(id, [block])).map(({ type }) => type));
+    const thought = (thinking: string) => ({ type: "thinking", thinking });
+    expect(typesOf("a", thought("I'm weighing two ways."), thought("The first test passes."), tool("t1"))).toEqual([
+      "thinking",
+      "text",
+      "tool",
+    ]);
+    // The thoughts before it may be kept back.
+    expect(typesOf("b", thought(""), thought("The second one, too."))).toEqual(["text"]);
+    // Alone it is known by its language, whatever names and code stand in it.
+    expect(typesOf("c", thought("Исправил `src/main/agents/claude/reader.ts`, проверяю."))).toEqual(["text"]);
+    expect(typesOf("d", thought("The user wrote «да», so I'm going ahead."))).toEqual(["thinking"]);
+  });
+
+  it("knows such a text already while it comes", () => {
+    const reader = new ClaudeReader();
+    const thinks = (index: number, thinking: string) => {
+      reader.read(part({ type: "content_block_start", index, content_block: { type: "thinking", thinking: "" } }));
+      return reader.read(part({ type: "content_block_delta", index, delta: { type: "thinking_delta", thinking } }));
+    };
+    reader.read(part({ type: "message_start", message: { id: "m" } }));
+    expect(thinks(0, "I'm weighing")).toMatchObject([{ id: "m:0", type: "thinking" }]);
+    expect(thinks(1, "All tests pass.")).toMatchObject([{ id: "m:1", type: "text", streaming: true }]);
+    expect(reader.finish()).toMatchObject([
+      { id: "m:0", type: "thinking" },
+      { id: "m:1", type: "text" },
+    ]);
+  });
+
   it("follows a tool from its start to its result", () => {
     const reader = new ClaudeReader();
     expect(reader.read(answer("m", [tool("t", "Bash", { command: "ls" })]))).toMatchObject([

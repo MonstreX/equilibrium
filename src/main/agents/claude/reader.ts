@@ -2,6 +2,7 @@ import type { SDKMessage, SDKPartialAssistantMessage } from "@anthropic-ai/claud
 import { t } from "@shared/texts";
 import type { ChatImage, ChatItem, ChatQuestion } from "@shared/types";
 import { commandIn } from "./archive";
+import { isNote } from "./notes";
 
 type ToolItem = Extract<ChatItem, { type: "tool" }>;
 type QuestionItem = Extract<ChatItem, { type: "question" }>;
@@ -94,6 +95,8 @@ export class ClaudeReader {
   private readonly tools = new Map<string, ToolItem | QuestionItem>();
   /** Finished blocks of an answer: each of them comes as a message of its own. */
   private readonly finished = new Map<string, number>();
+  /** Blocks with thoughts, also empty ones, by the ids of their items. */
+  private readonly thoughts = new Set<string>();
   private answer = "";
   private streaming = new Map<string, TextItem>();
   private limitResetsAt: number | null = null;
@@ -171,18 +174,28 @@ export class ClaudeReader {
 
   private readPart(event: SDKPartialAssistantMessage["event"]): ChatItem[] {
     if (event.type === "message_start") this.answer = event.message.id;
+    if (event.type === "content_block_start") this.noteThought(event.content_block.type, this.answer, event.index);
     if (event.type !== "content_block_delta") return [];
     const { delta } = event;
     const id = `${this.answer}:${event.index}`;
-    if (delta.type === "text_delta") return [this.grow(id, "text", delta.text)];
-    if (delta.type === "thinking_delta" && delta.thinking) return [this.grow(id, "thinking", delta.thinking)];
-    return [];
+    if (delta.type === "text_delta") return [this.grow(id, () => "text", delta.text)];
+    if (delta.type !== "thinking_delta" || !delta.thinking) return [];
+    return [this.grow(id, (text) => this.typeOfThought(text, this.answer, event.index), delta.thinking)];
   }
 
-  private grow(id: string, type: TextItem["type"], text: string): TextItem {
-    const item: TextItem = { id, type, text: (this.streaming.get(id)?.text ?? "") + text, streaming: true };
+  private grow(id: string, typeOf: (text: string) => TextItem["type"], more: string): TextItem {
+    const text = (this.streaming.get(id)?.text ?? "") + more;
+    const item: TextItem = { id, type: typeOf(text), text, streaming: true };
     this.streaming.set(id, item);
     return item;
+  }
+
+  private noteThought(type: string, answer: string, index: number): void {
+    if (type === "thinking" || type === "redacted_thinking") this.thoughts.add(`${answer}:${index}`);
+  }
+
+  private typeOfThought(text: string, answer: string, index: number): TextItem["type"] {
+    return isNote(text, this.thoughts.has(`${answer}:${index - 1}`)) ? "text" : "thinking";
   }
 
   private readAnswer(message: Of<"assistant">): ChatItem[] {
@@ -193,10 +206,12 @@ export class ClaudeReader {
       const index = this.finished.get(id) ?? 0;
       this.finished.set(id, index + 1);
       this.streaming.delete(`${id}:${index}`);
+      this.noteThought(block.type, id, index);
       if (block.type === "tool_use") return [this.startTool(block, parentId)];
-      const text = block.type === "thinking" ? block.thinking : block.text;
+      const isThought = block.type === "thinking";
+      const text = isThought ? block.thinking : block.text;
       if (parentId || !text?.trim()) return [];
-      return [{ id: `${id}:${index}`, type: block.type === "thinking" ? "thinking" : "text", text }];
+      return [{ id: `${id}:${index}`, type: isThought ? this.typeOfThought(text, id, index) : "text", text }];
     });
     if (message.error === "rate_limit") items.push(this.limitItem(message.uuid));
     // What did not fit into the answer is a part of it all the same.

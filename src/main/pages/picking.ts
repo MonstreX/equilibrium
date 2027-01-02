@@ -104,13 +104,13 @@ export class Picking {
       const objectId = await this.resolve(element, frameId);
       const { value } = await this.call(objectId, FACTS, [], true);
       const facts = value as { selector: string; text: string };
-      const { role, label } = await this.spoken(element);
+      const role = await this.roleOf(element);
       const url = this.page.contents.getURL();
       const frame = await this.frameUrl(frameId);
       const image = this.cut(box);
       this.taken.add(element);
       return {
-        ...{ name, role, selector: line(facts.selector, SELECTOR_LIMIT), text: line(label || facts.text, TEXT_LIMIT) },
+        ...{ name, role, selector: line(facts.selector, SELECTOR_LIMIT), text: line(facts.text, TEXT_LIMIT) },
         ...{ url: plainAddress(url), width, height, image },
         ...(frame && { frame: plainAddress(frame) }),
       };
@@ -212,14 +212,14 @@ export class Picking {
     return { element, name: shortName(node), x, y, width: Math.round(width), height: Math.round(height) };
   }
 
-  /** What a screen reader says. The value of a field is another part of the answer, and nobody reads it here. */
-  private async spoken(backendNodeId: number): Promise<{ role: string; label: string }> {
+  /** As a screen reader calls it. The rest of this answer stays unread: what is typed into fields stands there, see `FACTS`. */
+  private async roleOf(backendNodeId: number): Promise<string> {
     const options = { backendNodeId, fetchRelatives: false };
-    const { nodes } = await this.ask<{ nodes: { role?: { value?: unknown }; name?: { value?: unknown } }[] }>(
+    const { nodes } = await this.ask<{ nodes: { role?: { value?: unknown } }[] }>(
       ...(["Accessibility.getPartialAXTree", options] as const),
     );
     const role = line(nodes.at(0)?.role?.value, NAME_LIMIT);
-    return { role: PLAIN.has(role) ? "" : role, label: line(nodes.at(0)?.name?.value, TEXT_LIMIT) };
+    return PLAIN.has(role) ? "" : role;
   }
 
   /** `undefined` for the page itself. */

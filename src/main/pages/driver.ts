@@ -21,6 +21,8 @@ export interface Use {
   driven: boolean;
   /** The user sees it. */
   shown: boolean;
+  /** The user chooses elements of it, which needs the protocol, too. */
+  picked?: boolean;
 }
 
 /** Does the orders for a page one after another, and leaves it to the user when no agent needs it. */
@@ -97,8 +99,8 @@ export class Driver {
   }
 
   private async adapt(): Promise<void> {
-    if (!this.attached) return;
-    const { driven, shown } = this.use();
+    const { driven, shown, picked } = this.use();
+    if (!this.attached || picked) return;
     // The size of another screen holds only as long as the protocol does.
     if (!driven && !this.page.emulated) return this.letGo();
     this.page.contents.backgroundThrottling = !driven;

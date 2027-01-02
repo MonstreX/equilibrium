@@ -122,15 +122,15 @@ export class Chats {
     const own = { ...message, id: randomUUID() };
     this.unsent.keep(this.tab(tabId), chat, own);
     return this.inTurn(tabId, async () => {
-      // The chat has moved to a terminal or the app ends; its end gives the text back as a draft.
-      if (this.isClosed(tabId)) return;
+      // The chat has moved to a terminal or the app ends; its end gives the text back as a draft. Or the user has taken it.
+      const isGone = () => this.isClosed(tabId) || !chat.unsent.has(own.id);
+      if (isGone()) return;
       if (this.tab(tabId).switchTo || chat.holding) return hold(chat, [own.id]);
       await this.wake(tabId, chat).catch((error) => {
         // The window puts a message that was refused back into the text field.
-        this.unsent.drop(this.tab(tabId), chat, own.id);
-        throw error;
+        if (this.unsent.drop(this.tab(tabId), chat, own.id)) throw error;
       });
-      if (!this.isClosed(tabId)) this.pass(tabId, chat, own);
+      if (!isGone()) this.pass(tabId, chat, own);
     });
   }
 
@@ -148,7 +148,8 @@ export class Chats {
   /** The user changes a message that waits: it goes back to the text field, unless the agent has begun with it. */
   async takeBack(tabId: string, itemId: string): Promise<void> {
     const chat = await this.chat(tabId);
-    await this.inTurn(tabId, () => this.unsent.change(this.tab(tabId), chat, itemId));
+    const change = () => this.unsent.change(this.tab(tabId), chat, itemId);
+    await (chat.unsent.has(itemId) ? change() : this.inTurn(tabId, change));
   }
 
   private pass(tabId: string, chat: Chat, message: ChatMessage, isNow = false): void {
@@ -191,8 +192,7 @@ export class Chats {
 
   async configure(tabId: string, options: ChatOptions): Promise<void> {
     const chat = await this.chat(tabId);
-    const { permissionMode: mode } = options;
-    const { modes } = chat.info;
+    const [mode, { modes }] = [options.permissionMode, chat.info];
     if (mode !== undefined && modes.length > 0 && !modes.includes(mode)) throw new Error(t().agents.noMode(mode));
     // Without an agent there is nothing to wait for: the one that is being started has to find the choice in the tab.
     const inForce = chat.agent ? await chat.agent.configure(options) : options;

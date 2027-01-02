@@ -27,10 +27,13 @@ the signs at the icons are smaller, the bars there equally thick (L1a), and the 
 The chat has another look, every part of it can be chosen (C16a), limits stand in the status bar (R3), and a message waits at the field until the agent takes it (C8).
 Elements of a page go into the chat with a note (B13), a picture of the page too (B14), and pictures can be marked (C29).
 Diagrams in answers are drawn (C30, ADR-0020), and a page an agent shows can be opened in a tab of its own (C28).
+Newer models of Claude send what they tell the user between two actions as a block of thoughts; the chat shows it as text again (C16a, `agents/claude/notes.ts`). If such a block comes alone and in
+English, nothing tells it from a thought, and it stays folded.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
 Last whole runs, of 0.4.0: 1899 unit tests, 624 tests of the built app on Windows and 498 on Debian, none failed.
+On 2027-01-02, with everything above but the last corrections: 649 on Windows, two failed by a mistake in the tests themselves and passed after it. Not run on Debian yet.
 Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after the first time passed. The cause is not known.
 
 ## Known defects

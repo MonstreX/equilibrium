@@ -3,10 +3,10 @@ import { DEFAULT_SETTINGS, THEMES } from "../../src/shared/defaults";
 
 const matchMedia = () => ({ matches: true, addEventListener: () => undefined });
 vi.stubGlobal("window", { ade: { invoke: vi.fn(), on: () => undefined }, matchMedia });
-const { diagramPage, isDiagram, mixed } = await import("../../src/renderer/chat/diagram-page");
+const { closedIn, diagramPage, isDiagram, mixed } = await import("../../src/renderer/chat/diagram-page");
 
 const page = (code: string, large = false) =>
-  diagramPage("library('</script>')", code, THEMES[0], DEFAULT_SETTINGS, large);
+  diagramPage(closedIn("library('</script>')"), code, THEMES[0], DEFAULT_SETTINGS, large);
 const scripts = (html: string) => html.match(/<script>[\s\S]*?<\/script>/g) ?? [];
 
 it("knows a diagram by the language of its block", () => {

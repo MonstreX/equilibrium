@@ -3,7 +3,7 @@ import { isQueued } from "@shared/chat";
 import type { ChatImage, ChatItem, ChatTab } from "@shared/types";
 import type { Store } from "../store";
 import type { ChatMessage } from "./agent";
-import { heldIn, letGo } from "./held";
+import { letGo } from "./held";
 import { joinTexts, nameTab, taken, takenNow } from "./kept";
 import type { Chat, ChatEvents } from "./opened";
 import type { Shown } from "./shown";
@@ -25,11 +25,13 @@ export class Unsent {
     nameTab(this.store, tab, chat.provider.name, text);
   }
 
-  drop(tab: ChatTab, chat: Chat, id: string): void {
-    chat.unsent.delete(id);
+  /** Whether no agent had it yet. */
+  drop(tab: ChatTab, chat: Chat, id: string): boolean {
+    const isOwn = chat.unsent.delete(id);
     taken(this.store, tab, (other) => other === id);
     const rest = chat.items.filter((item) => item.id !== id);
     this.shown.setItems(tab.id, chat, rest);
+    return isOwn;
   }
 
   /** The agent gets it now. `joins`: it goes into the answer that is under way. */
@@ -72,14 +74,14 @@ export class Unsent {
     return message;
   }
 
-  /** The user goes on writing a message that waits, for the agent or for the one after it. */
+  /** The user goes on writing a message that waits. If no agent has it yet, this is done at once, also during a start. */
   async change(tab: ChatTab, chat: Chat, id: string): Promise<void> {
-    const held = heldIn(chat).find((one) => one.id === id);
-    if (held) {
+    const early = chat.unsent.has(id) && chat.items.filter(isQueued).find((one) => one.id === id);
+    if (early) {
       letGo(chat, [id]);
       this.drop(tab, chat, id);
     }
-    const own = held ? { text: held.text, images: held.images ?? [] } : await this.takeOut(tab, chat, id);
+    const own = early ? { text: early.text, images: early.images ?? [] } : await this.takeOut(tab, chat, id);
     if (own) this.takeBack(tab, own);
   }
 

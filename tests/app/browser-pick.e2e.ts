@@ -21,6 +21,15 @@ const page = (strange: string) => `<title>Shop</title><style>body { margin: 0; h
 <a class="mark at" style="left:140px;top:210px;width:60px;height:20px"></a>
 <svg class="at sign" style="left:220px;top:210px" width="40" height="40"><path d="M0 0h40v40H0z"/></svg>
 <div class="list at" style="left:20px;top:270px;width:200px;height:40px;overflow:auto"><p style="height:400px;margin:0">Long</p></div>
+<button id="holder" class="at" style="left:20px;top:330px;width:240px;height:40px;text-align:left">Go <input value="typed-one" style="width:90px"> now</button>
+<label class="at" style="left:280px;top:330px;width:240px;height:40px"><input id="tick" type="checkbox" style="position:absolute;left:0;top:10px;width:20px;height:20px;margin:0">
+  <span style="margin-left:30px">Remind after <input value="typed-two" style="width:60px"> days</span></label>
+<div contenteditable class="at" style="left:20px;top:390px;width:200px;height:40px">typed-three</div>
+<section class="at" style="left:280px;top:390px;width:240px;height:60px;padding-top:30px">Note: <div contenteditable>typed-four <b>typed-five</b></div></section>
+<p id="names">Save <input value="typed-six" style="width:50px"> as</p>
+<button class="at named" aria-labelledby="names" style="left:20px;top:460px;width:120px;height:40px">x</button>
+<div role="textbox" class="at" style="left:280px;top:460px;width:200px;height:40px">typed-seven</div>
+<input type="submit" value="Send it" class="at" style="left:160px;top:460px;width:100px;height:40px">
 <h2 class="at far" style="left:20px;top:900px;width:200px;height:40px">Far away</h2>
 <script>
   host.attachShadow({ mode: "closed" }).innerHTML = '<span class="inside" style="display:block;height:30px">Shadow</span>';
@@ -188,6 +197,25 @@ it("never tells what is typed into fields", async () => {
   expect(text).not.toMatch(/hidden-word|typed-words/);
 });
 
+it("nor what is typed inside of an element, into editable texts and into what names it", async () => {
+  await begin();
+  const places = [
+    [24, 334],
+    [290, 350],
+    [40, 410],
+    [290, 395],
+    [40, 480],
+    [300, 480],
+    [180, 480],
+  ];
+  for (const [x, y] of places) await pick(x, y, "");
+  await until("all of them", async () => (await pins.count()) === places.length);
+  const text = await taken();
+  expect(text).not.toContain("typed-");
+  for (const words of ["Go now", "Remind after days", "Note:", "Save as", "Send it"])
+    expect(text).toContain(`text “${words}”`);
+});
+
 it("ends with Escape, a note first, and when the page goes elsewhere", async () => {
   await begin();
   await picture.click(at(40, 30));
@@ -218,6 +246,27 @@ it("is off while an agent uses the page, and gives the page to it", async () => 
     ({ webContents }) => webContents.getAllWebContents().filter((contents) => contents.debugger.isAttached()).length,
   );
   expect(attached).toBe(0);
+});
+
+it("goes on while an agent waits for the permission to use the page", async () => {
+  const site = `http://other.test:${other.port}/`;
+  await stage.call("browserNavigate", pair.tab.id, site);
+  await until("the other site", async () => (await stage.call("browserState", pair.tab.id))?.title === "Inner");
+  await begin();
+  await names(20, 10, "a.deep");
+  await agent.start("read");
+  await button("Deny").waitFor();
+  // Nothing but the page itself is there.
+  await until("no frame", async () => {
+    await picture.hover(at(200, 200));
+    return (await frame.count()) === 0;
+  });
+  await names(20, 10, "a.deep");
+  await button("Deny").click();
+  expect(await agent.answer()).toContain("has not allowed");
+  await pick(20, 10, "still here");
+  expect(await taken()).toContain("text “Deep”");
+  await go("shop", "Shop");
 });
 
 it("offers a session where the project has no chat", async () => {

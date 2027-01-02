@@ -331,6 +331,37 @@ describe("Chats", () => {
       expect(tab.draft).toBe("more");
     });
 
+    it("goes back at once while the agent is still starting, and is not sent", async () => {
+      let ready: () => void = vi.fn();
+      jobs.ready.mockImplementation(() => new Promise<void>((resolve) => (ready = resolve)));
+      await chats.open("t");
+      const sent = chats.send("t", TEXT);
+      await vi.waitFor(async () => expect(await items()).toHaveLength(1));
+      await chats.takeBack("t", (await items())[0].id);
+      expect(tab.draft).toBe(TEXT.text);
+      expect(tab.waiting ?? []).toEqual([]);
+      jobs.ready.mockImplementation(async () => undefined);
+      ready();
+      await sent;
+      expect(await items()).toEqual([]);
+      expect(agent.send).not.toHaveBeenCalled();
+    });
+
+    it("goes back only once if the agent then cannot be started", async () => {
+      let fail: (error: Error) => void = vi.fn();
+      await chats.open("t");
+      await vi.waitFor(() => expect(chats.states().t).toBe("idle"));
+      started()[1].ended();
+      jobs.ready.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => (fail = reject)));
+      const sent = chats.send("t", TEXT);
+      await vi.waitFor(async () => expect(await items()).toHaveLength(1));
+      await chats.takeBack("t", (await items())[0].id);
+      fail(new Error("no helper"));
+      // Otherwise the window would put it into the field once more.
+      await expect(sent).resolves.toBeUndefined();
+      expect(tab.draft).toBe(TEXT.text);
+    });
+
     it("is not sent twice if the agent has just begun with it", async () => {
       const id = await waiting();
       takeBack.mockResolvedValueOnce([]);

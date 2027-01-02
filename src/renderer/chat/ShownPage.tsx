@@ -3,11 +3,10 @@ import { t } from "@shared/texts";
 import type { ChatItem } from "@shared/types";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
-import { bridge, send, useSettings } from "../state";
-import { useTheme } from "../theme";
+import { bridge, send } from "../state";
 import { LinkedFiles } from "./links";
 import { keepKeys } from "./own-keys";
-import { pageHeight, pageIn } from "./page-style";
+import { pageHeight, pageIn, usePageLook } from "./page-style";
 import { useSeen } from "./seen";
 
 interface FrameProps {
@@ -55,8 +54,7 @@ export function Frame({ page, title, onStop, onHeight }: FrameProps) {
 
 /** The page of an agent as large as its place, until it does not leave the keys alone. */
 export function RunningPage({ html, title, isSeen }: { html: string; title: string; isSeen: boolean }) {
-  const theme = useTheme();
-  const settings = useSettings();
+  const { theme, settings } = usePageLook();
   const [isStopped, setStopped] = useState(false);
   const stop = useCallback(() => setStopped(true), []);
   const page = useMemo(() => pageIn(html, theme, settings), [html, theme, settings]);

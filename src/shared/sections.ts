@@ -24,7 +24,7 @@ export const SIZES = { min: 6, max: 100 };
 const within = (size: number) => Math.min(SIZES.max, Math.max(SIZES.min, Math.round(size)));
 
 /** The font of a chat is that of the interface and the font of a terminal that of the code until one is chosen. */
-export const chatFontOf = ({ chatFont, uiFont }: Settings): string => chatFont || uiFont;
+export const chatFontOf = ({ chatFont, uiFont }: Pick<Settings, "chatFont" | "uiFont">): string => chatFont || uiFont;
 export const terminalFontOf = ({ terminalFont, monoFont }: Settings): string => terminalFont || monoFont;
 
 /** One step larger or smaller, or with 0 back to the usual size. */

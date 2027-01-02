@@ -217,15 +217,15 @@ export class PagesDesk {
     const page = this.pages.page(tabId);
     let driver = this.drivers.get(page);
     if (!driver) {
-      driver = new Driver(page, () => ({ driven: this.driven.has(tabId), shown: this.pages.isShown(tabId) }));
+      driver = new Driver(page, () => ({
+        ...{ driven: this.driven.has(tabId), shown: this.pages.isShown(tabId), picked: this.picks.has(tabId) },
+      }));
       this.drivers.set(page, driver);
     }
     return driver;
   }
 
   private settle(tabId: string): void {
-    // The driver would take the protocol away from the choice; it settles the page after that.
-    if (this.picks.has(tabId)) return;
     this.leaveBehind(this.opened(tabId)?.settle());
   }
 

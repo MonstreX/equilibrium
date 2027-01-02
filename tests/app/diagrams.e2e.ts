@@ -58,6 +58,8 @@ it("draws other kinds, too", async () => {
   expect(await drawn()).toContain("Элемент");
   await answer(block('pie title Языки\n  "TS" : 70\n  "CSS" : 30'));
   expect(await drawn()).toContain("Языки");
+  // A click at a button that still moves would scroll the end of the conversation out of view.
+  await settledAt(300);
 });
 
 it("shows and copies the code, and the drawing large", async () => {
@@ -66,6 +68,7 @@ it("shows and copies the code, and the drawing large", async () => {
   await code.locator(".code__text").waitFor();
   await code.getByRole("button", { name: "Show the diagram" }).click();
   expect(await drawn()).toContain("Языки");
+  await settledAt(300);
   expect(await last.getByRole("button", { name: "Copy" }).count()).toBe(1);
   await last.getByRole("button", { name: "Show large" }).click();
   const dialog = page.getByRole("dialog", { name: "Diagram" });
@@ -103,6 +106,19 @@ flowchart TD
     await frame.evaluate(() => [...document.querySelectorAll("a")].some((a) => /script:/i.test(a.outerHTML))),
   ).toBe(false);
   expect(await frame.evaluate(() => "ran" in window)).toBe(false);
+});
+
+it("draws one that comes just below what the user reads, and leaves them there", async () => {
+  const list = page.locator(".chat__items");
+  await answer(`${"Some text.\n\n".repeat(20)}`);
+  const read = await list.evaluate((element) => {
+    element.scrollTop -= 200;
+    return element.scrollTop;
+  });
+  await answer(block("flowchart TD\n  A --> B --> C --> D --> E"));
+  await settledAt(300);
+  expect(await list.evaluate((element) => element.scrollTop)).toBe(read);
+  await list.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
 });
 
 it("keeps the place of those out of sight without running them", async () => {

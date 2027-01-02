@@ -88,7 +88,8 @@ interface ToolsProps {
   onTool(tool: Tool): void;
   onColour(colour: Colour): void;
   onMarks(change: (marks: Marks) => Marks): void;
-  onDone(): void;
+  /** Nothing while the picture is being made: each time would give another one. */
+  onDone?(): void;
 }
 
 function Tools({ tool, colour, marks, onTool, onColour, onMarks, onDone }: ToolsProps) {
@@ -133,7 +134,7 @@ function Tools({ tool, colour, marks, onTool, onColour, onMarks, onDone }: Tools
         onClick={() => onMarks(redo)}
       />
       <span className="marks__gap" />
-      <button type="button" className="button button--main" onClick={onDone}>
+      <button type="button" className="button button--main" disabled={!onDone} onClick={onDone}>
         {words.done}
       </button>
     </div>
@@ -271,6 +272,7 @@ export function MarkDialog({ picture, onDone, onClose }: Props) {
   const [tool, setTool] = useState<Tool>("arrow");
   const [colour, setColour] = useState<Colour>("red");
   const [shown, setShown] = useState<{ size: { width: number; height: number }; scale: number } | null>(null);
+  const [isMaking, setMaking] = useState(false);
   const drawing = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const image = new Image();
@@ -289,7 +291,8 @@ export function MarkDialog({ picture, onDone, onClose }: Props) {
   const finish = async () => {
     if (!drawing.current || !shown) return;
     if (marks.done.length === 0) return onDone(original);
-    const marked = await flatten(original, drawing.current, shown.scale);
+    setMaking(true);
+    const marked = await flatten(original, drawing.current, shown.scale).finally(() => setMaking(false));
     drawn.set(marked, { original, marks });
     onDone(marked);
   };
@@ -312,7 +315,7 @@ export function MarkDialog({ picture, onDone, onClose }: Props) {
           onTool={setTool}
           onColour={setColour}
           onMarks={setMarks}
-          onDone={() => void finish().catch(showError)}
+          onDone={isMaking ? undefined : () => void finish().catch(showError)}
         />
         {shown && (
           <Canvas

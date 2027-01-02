@@ -59,8 +59,9 @@ export const MOVE = `function (right, down) {
 }`;
 
 /**
- * The shortest path that leads to this element alone, and its words. What is typed into fields is never read: `innerText`
- * leaves it out, and a field itself is not asked.
+ * The shortest path that leads to this element alone, and its words. What is typed is never read, be it into a field or into
+ * a text that can be edited, inside of the element or of what names it. The name for screen readers is no help: the browser
+ * puts the values of fields into it.
  */
 export const FACTS = `function () {
   const nameOf = (one) => {
@@ -80,6 +81,26 @@ export const FACTS = `function () {
     }
     return (root.host ? pathOf(root.host) + " >>> " : "") + steps.join(" > ");
   };
-  const isField = this.matches("input, textarea, select");
-  return { selector: pathOf(this), text: isField ? "" : String(this.innerText ?? "").slice(0, 2000) };
+  const TYPED = "input, textarea, select, [contenteditable]:not([contenteditable=false]), " +
+    "[role=textbox], [role=searchbox], [role=combobox]";
+  const isTyped = (one) => one.isContentEditable || one.closest(TYPED) || one.ownerDocument.designMode === "on";
+  const isUnseen = (one) => one.matches("script, style, template") || getComputedStyle(one).display === "none";
+  const wordsOf = (one) => {
+    if (isTyped(one)) return "";
+    if (one.ownerSVGElement === null) return one.querySelector("title")?.textContent ?? "";
+    if (!one.querySelector(TYPED)) return one.innerText || one.querySelector("img[alt]")?.alt || "";
+    const { SHOW_ELEMENT, SHOW_TEXT, FILTER_ACCEPT, FILTER_REJECT, FILTER_SKIP } = NodeFilter;
+    const texts = document.createTreeWalker(one, SHOW_ELEMENT | SHOW_TEXT, (node) =>
+      node.nodeType === Node.TEXT_NODE ? FILTER_ACCEPT : isTyped(node) || isUnseen(node) ? FILTER_REJECT : FILTER_SKIP);
+    const words = [];
+    while (texts.nextNode()) words.push(texts.currentNode.data);
+    return words.join(" ");
+  };
+  const all = (others) => [...others].map((one) => (one ? wordsOf(one) : "")).join(" ").trim();
+  const said = (name) => (this.getAttribute(name) ?? "").trim();
+  const named = said("aria-labelledby").split(" ").filter(Boolean).map((id) => this.getRootNode().getElementById(id));
+  const isButton = this.matches("input[type=button], input[type=submit], input[type=reset]");
+  const text = all(named) || said("aria-label") || said("alt") || (isButton && this.value) ||
+    all(this.labels ?? []) || wordsOf(this).trim() || said("placeholder") || said("title");
+  return { selector: pathOf(this), text: text.slice(0, 2000) };
 }`;

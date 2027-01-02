@@ -1,4 +1,7 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { createContext, type RefObject, useEffect, useRef, useState } from "react";
+
+/** Brings the end of the conversation back into view if the user was reading there, see `Feed`. */
+export const KeepEnd = createContext<() => void>(() => undefined);
 
 /** So far before it comes into view something is made ready. */
 const AHEAD = "400px 0px";
