@@ -87,6 +87,8 @@ export interface Settings extends ChatLook {
   /** Scroll to the newest lines of an answer while the user is at its end. */
   followAnswer: boolean;
   foldActions: boolean;
+  /** Without it the chat leaves out the thoughts of the agent; what it tells the user between its actions stays. */
+  thoughts: boolean;
   /** Edits and thoughts of the agent are open without a click. */
   openEdits: boolean;
   showThoughts: boolean;

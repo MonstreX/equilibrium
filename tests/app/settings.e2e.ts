@@ -42,7 +42,7 @@ it("opens with Ctrl+comma, is used with the keyboard and gives the focus back", 
   await dialog().waitFor();
   await stage.shot("settings-general");
   // The search has the focus.
-  await stage.page.keyboard.type("thinking");
+  await stage.page.keyboard.type("thinking at once");
   await until("one setting", async () => (await dialog().locator(".setting").count()) === 1);
   // Over the pages, however many there are, to the only setting.
   const setting = dialog().getByRole("checkbox");
@@ -108,7 +108,7 @@ it("marks what has been changed, keeps it over a restart and resets it", async (
       .getByLabel("Send messages with")
       .evaluate((one) => one === document.activeElement),
   ).toBe(true);
-  await button("Reset: Show thinking at once").click();
+  await button("Reset: Open thinking at once").click();
   await saved("showThoughts", false);
   expect(await dialog().locator(".setting--changed").count()).toBe(0);
 });
@@ -267,6 +267,12 @@ it("sends with Ctrl+Enter and shows edits and thoughts at once", async () => {
   await cards.nth(2).locator(".diff__line--added").waitFor();
   expect(await isOpen(log.locator(".thinking"))).toBe(true);
   await stage.shot("settings-chat-open");
+  await change({ thoughts: false });
+  await until("no thoughts", async () => (await log.locator(".thinking").count()) === 0);
+  expect(await cards.count()).toBe(4);
+  expect(await log.getByText("All is done.").count()).toBe(1);
+  await change({ thoughts: true });
+  await until("the thoughts", async () => (await log.locator(".thinking").count()) === 1);
   // The user still opens and closes them.
   await cards.nth(2).locator("summary").click();
   expect(await isOpen(cards.nth(2))).toBe(false);

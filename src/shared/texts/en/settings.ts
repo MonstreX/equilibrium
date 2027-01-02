@@ -42,7 +42,8 @@ export const settings = {
       followAnswer: "Follow the answer",
       foldActions: "Fold finished actions",
       openEdits: "Show edits of files at once",
-      showThoughts: "Show thinking at once",
+      thoughts: "Show thinking",
+      showThoughts: "Open thinking at once",
       chatMine: "Your messages",
       chatMineLook: "Look of your messages",
       chatMineColor: "Color of your messages",
@@ -167,6 +168,7 @@ export const settings = {
       followAnswer: "Scroll to the newest lines while you are at the end of the conversation.",
       foldActions: "Several actions in a row become one line once the agent has gone on.",
       openEdits: "Without a click on the action.",
+      thoughts: "Switched off, it is left out of the chat. What the agent tells you between its actions always stays.",
       chatLimits:
         "They stand in the middle of the status bar, for agents in terminals, too. Without the status bar they are in the chat.",
       chatWaiting: "As soon as you write on, it moves from the field to the line above it.",

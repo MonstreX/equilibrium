@@ -101,11 +101,11 @@ function useEnd(list: FeedProps["list"]) {
 /** Everything that was said and done in a conversation. */
 export function Feed(props: FeedProps) {
   const { list, items: all, works = false, busy = null, folder, live, loadEarlier, empty, dated } = props;
-  const { followAnswer, chatWaiting } = useSettings();
-  // The others stand at the field, see `Waiting`.
+  const { followAnswer, chatWaiting, thoughts } = useSettings();
+  // The messages that wait stand at the field otherwise, see `Waiting`.
   const items = useMemo(
-    () => (chatWaiting === "feed" ? all : all.filter((item) => !isQueued(item))),
-    [all, chatWaiting],
+    () => all.filter((item) => (chatWaiting === "feed" || !isQueued(item)) && (thoughts || item.type !== "thinking")),
+    [all, chatWaiting, thoughts],
   );
   const end = useEnd(list);
   const keepEnd = useCallback(() => {

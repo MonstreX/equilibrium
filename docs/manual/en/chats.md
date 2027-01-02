@@ -27,7 +27,7 @@ kept after a restart.
 The sign with a light running round small squares stands at the line of what the agent does now. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
 it, another one opens a single action with its output or its edit.
 
-What the agent tells you between its actions stands there as text. Its thoughts are folded into the line **Thinking**.
+What the agent tells you between its actions stands there as text. Its thoughts are folded into the line **Thinking**. To leave them out, switch off **Settings** → **Chat** → **Show thinking**.
 
 - **Stop**: `Esc` or the red button. The conversation stays, you can go on from there.
 - A message sent now reaches Claude Code and Codex at their next step, as soon as the running command has ended. So you can correct the agent on its way.

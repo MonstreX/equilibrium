@@ -91,7 +91,10 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
           { value: "answer", name: t().settings.duringWork.answer },
         ]),
       ]),
-      ...grouped("answers", [check("followAnswer"), check("foldActions"), check("openEdits"), check("showThoughts")]),
+      ...grouped("answers", [
+        ...[check("followAnswer"), check("foldActions"), check("openEdits")],
+        ...[check("thoughts"), check("showThoughts")],
+      ]),
       ...grouped("style", [
         style("chatMine"),
         style("chatMineLook"),

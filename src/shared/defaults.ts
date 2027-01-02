@@ -169,6 +169,7 @@ export const DEFAULT_SETTINGS: Settings = {
   duringWork: "answer",
   followAnswer: true,
   foldActions: true,
+  thoughts: true,
   openEdits: false,
   showThoughts: false,
   ...USUAL_CHAT_LOOK,

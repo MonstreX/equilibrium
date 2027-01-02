@@ -25,7 +25,7 @@ it("has a place for every setting", () => {
 });
 
 it("finds a setting by any word it shows, in any order", () => {
-  expect(found("thinking")).toEqual([["chat", "showThoughts"]]);
+  expect(found("thinking")).toEqual([["chat", "thoughts", "showThoughts"]]);
   expect(found("  PASTING several ")).toEqual([["terminal", "pasteWarning"]]);
   // A word of the explanation.
   expect(found("visual studio")).toEqual([["files", "editor"]]);
@@ -65,6 +65,6 @@ it("finds the page of the agents by what stands on it, and has the settings of t
 
 it("searches in the language of the window", () => {
   setLanguage("ru");
-  expect(found("размышления")).toEqual([["chat", "showThoughts"]]);
+  expect(found("размышления")).toEqual([["chat", "thoughts", "showThoughts"]]);
   expect(found("thinking")).toEqual([]);
 });

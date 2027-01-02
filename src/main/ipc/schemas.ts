@@ -172,6 +172,7 @@ const settings = z.strictObject({
   duringWork: z.enum(["queue", "answer"]),
   followAnswer: z.boolean(),
   foldActions: z.boolean(),
+  thoughts: z.boolean(),
   openEdits: z.boolean(),
   showThoughts: z.boolean(),
   chatMine: z.enum(CHAT_LOOK.chatMine),

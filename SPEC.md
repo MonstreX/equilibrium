@@ -164,7 +164,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
   - General: the question before a chat or terminal is closed (always, only when it is busy, never), copying a selection at once, the
     panels and their sides, the language, how often to look for new versions (every day, every week, every month, never).
   - Chat, in groups with headings. Writing: sending with `Enter` or `Ctrl+Enter`, where a message goes that is sent during the work (C8).
-    Answers: following the answer, folding actions, edits and thinking opened at once. Chat style: see C16a. Past conversations: the search through their texts.
+    Answers: following the answer, folding actions, edits opened at once, thinking shown or left out, and opened at once. Chat style: see C16a. Past conversations: the search through their texts.
   - Terminal: the input field, the question before several lines are pasted, the systems of WSL in the "+" menu.
   - Agents and accounts: at the left every agent with its accounts and their states, at the right the chosen one.
     - An agent: where it is installed and in which version, "How to install" where it is missing; whether it is in the menus (one that is
