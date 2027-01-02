@@ -58,6 +58,7 @@ An answer that was cut off does not go on by itself: write "go on".
 
 - What you write goes to the agent, and the agent sends it to its maker, as it does without this app.
 - The app asks GitHub for new versions: once a week, or as often as you have chosen. For your first server it downloads Node.js from nodejs.org. Nothing about you is told.
+- Git talks to the server of your repository only when you fetch, pull or push, and GitHub is asked about pull requests only in their window. Both use the logins you have there already.
 - A picture from the web is loaded in a chat only by your click.
 - There is no server of ours, no account and no statistics.
 

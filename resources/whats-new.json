@@ -1,49 +1,57 @@
 {
-  "version": "0.4.0",
-  "date": "2027-01-01",
+  "version": "0.5.0",
+  "date": "2027-01-02",
   "title": {
-    "en": "Pictures and pages in chats, limits at a glance, an installer",
-    "ru": "Картинки и страницы в чатах, лимиты на виду, установщик"
+    "en": "Git in the side panel, a new look of the chat",
+    "ru": "Git в боковой панели, новый вид чата"
   },
   "sections": [
     {
       "kind": "new",
       "points": [
         {
-          "en": "Chats show pictures, and agents can show a picture or a small working page right in the conversation",
-          "ru": "Чаты показывают картинки, а агенты могут вывести картинку или маленькую рабочую страницу прямо в разговор"
+          "en": "Git in the side panel: commits of ticked files, a tree of branches, the history with its lines and a search, Fetch, Pull, Push, Merge, Stash and Undo. Also in WSL and on servers; nothing is ever forced",
+          "ru": "Git в боковой панели: коммиты отмеченных файлов, дерево веток, история с линиями и поиском, Fetch, Pull, Push, Merge, Stash и Undo. Работает и в WSL, и на серверах; принудительно ничего не отправляется"
         },
         {
-          "en": "A message sent while the agent works reaches Claude Code and Codex at their next step, as in a terminal. If messages are to wait, a setting brings that back, and “Send now” lets a single one go at once",
-          "ru": "Сообщение, отправленное во время работы, Claude Code и Codex получают на ближайшем шаге, как в терминале. Ожидание конца ответа возвращает настройка, а «Отправить сейчас» отправит отдельное сообщение сразу"
+          "en": "The agent of the chat can write the message of a commit. It costs a little of the limits, so it happens only on your click",
+          "ru": "Сообщение коммита может написать агент из чата. Это тратит немного лимитов, поэтому только по вашему нажатию"
         },
         {
-          "en": "Two thin bars below the icon of a project show the limits of its open agents from 50 % on. The bars in the list of projects and on tabs are off now; the settings bring them back",
-          "ru": "Две тонкие полоски под значком проекта показывают лимиты его открытых агентов, начиная с 50 %. Полоски в списке проектов и на табах теперь выключены, вернуть их можно в настройках"
+          "en": "Pull requests from a window that shows everything first. Push, the pull request, or both: you choose",
+          "ru": "Pull request из окна, которое сначала показывает всё, что уйдёт. Push, Pull request или то и другое вместе: выбираете вы"
         },
         {
-          "en": "After a limit has stopped the work and another account goes on, one click continues it",
-          "ru": "Если работу остановил лимит и вы сменили аккаунт, её можно продолжить одним нажатием"
+          "en": "The chat has a new look with colours in its text, and every part of it can be chosen in the settings, also its width",
+          "ru": "У чата новый вид и цвета в тексте. Каждую его часть и ширину можно выбрать в настройках"
         },
         {
-          "en": "The panel with the projects can be made narrow, so that only the icons stay. It opens under the mouse pointer",
-          "ru": "Панель проектов можно сузить до одних значков. Под указателем мыши она раскрывается"
+          "en": "A line in the chat shows how long the agent works, and the time stays below the answer",
+          "ru": "Строка в чате показывает, сколько работает агент, а под ответом остаётся общее время"
         },
         {
-          "en": "An installer for Windows, beside the zip file",
-          "ru": "Установщик для Windows, рядом с архивом zip"
+          "en": "Point at an element of a page in the browser, write a note, and both go into the chat. A picture of the page goes there, too",
+          "ru": "Укажите элемент страницы в браузере, добавьте заметку, и всё это попадёт в чат. Туда же можно отправить снимок страницы"
         },
         {
-          "en": "/compact in a chat with Codex",
-          "ru": "Команда /compact в чате с Codex"
+          "en": "Draw on pictures before an agent gets them: arrows, frames, a pencil, texts and numbers",
+          "ru": "На картинках можно рисовать перед отправкой агенту: стрелки, рамки, карандаш, надписи и номера"
         },
         {
-          "en": "Your own messages have a button to copy them and show their time",
-          "ru": "У ваших сообщений есть кнопка копирования и время отправки"
+          "en": "Diagrams in Mermaid are drawn right in the answers",
+          "ru": "Диаграммы Mermaid рисуются прямо в ответах"
         },
         {
-          "en": "Projects of a server that cannot be reached have their whole menu, and attempts to connect can be stopped",
-          "ru": "У проектов недоступного сервера работает всё меню, а попытки подключения можно остановить"
+          "en": "A page an agent shows in the chat opens in a tab of its own",
+          "ru": "Страницу, которую агент показал в чате, можно открыть в отдельном табе"
+        },
+        {
+          "en": "Limits and context of the open chat or terminal stand in the status bar",
+          "ru": "Лимиты и контекст открытого чата или терминала видны в строке состояния"
+        },
+        {
+          "en": "The thoughts of agents can be left out of chats",
+          "ru": "Размышления агентов можно убрать из чата"
         }
       ]
     },
@@ -51,24 +59,16 @@
       "kind": "fixed",
       "points": [
         {
-          "en": "The app starts quicker from a slow disk and shows at once in Windows that it is starting",
-          "ru": "Программа быстрее запускается с медленного диска, а в Windows сразу видно, что запуск идёт"
+          "en": "What newer models of Claude tell you between their actions is no longer folded away as thoughts",
+          "ru": "Пояснения новых моделей Claude между действиями больше не сворачиваются как размышления"
         },
         {
-          "en": "Long conversations no longer hold up typing",
-          "ru": "Длинные разговоры больше не тормозят набор текста"
+          "en": "Long conversations stay quick while an answer grows",
+          "ru": "Длинные разговоры не тормозят, пока растёт ответ"
         },
         {
-          "en": "“Full access” of Codex holds at once, also in the middle of an answer",
-          "ru": "«Полный доступ» в Codex действует сразу, даже посреди ответа"
-        },
-        {
-          "en": "The limits of all open agents are renewed by themselves",
-          "ru": "Лимиты всех открытых агентов обновляются сами"
-        },
-        {
-          "en": "A chat no longer jumps back to its end when you scroll away while a picture is being loaded",
-          "ru": "Чат больше не прыгает в конец, если прокрутить его вверх, пока догружается картинка"
+          "en": "The search for updates no longer fails when many people share one address in the network",
+          "ru": "Поиск обновлений больше не отказывает, когда многие выходят в сеть с одного адреса"
         }
       ]
     }

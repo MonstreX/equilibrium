@@ -64,7 +64,7 @@ Without your answer nothing happens. If you work in another tab meanwhile, a yel
 
 ## 6. Look at what has changed
 
-Press the branch sign in the toolbar at the left. **Uncommitted changes** shows every edit of the agent, line by line.
+Press the branch sign in the toolbar at the left. **Changes** has the files the agent has changed, and **Show all** every edit, line by line. If you like the work, commit it right there, see [Git](git.md#commit).
 
 ## Now you can
 

@@ -22,7 +22,8 @@ This is an early version for testers. Expect defects, and please [report them](#
 - **WSL side by side with Windows.** The project, its agent, git and servers may all live inside WSL.
 - **Projects on a server over SSH.** Terminals, agents, files and the browser work there, and the agents go on when the connection breaks.
 - **Everything comes back** after a restart: projects, tabs, terminals and conversations.
-- Past conversations with a search in their texts, files and git, a built-in browser that agents can use, themes, sounds.
+- **Git beside the chat**: commits, branches, the history and pull requests, with messages the agent can write.
+- Past conversations with a search in their texts, files, a built-in browser that agents can use, themes, sounds.
 
 The interface is in English and Russian.
 
@@ -92,7 +93,8 @@ on Linux in `~/.local/share/Equilibrium/app`. The same command updates it later,
 ## Privacy
 
 The app has no server, no account and no telemetry. It asks GitHub for new versions and tells it nothing about you but what every request does, the
-address of your connection; Settings → General switches this off. For your first server it downloads Node.js from nodejs.org. It does not read, copy or store passwords or tokens: you log in with the
+address of your connection; Settings → General switches this off. For your first server it downloads Node.js from nodejs.org.
+Git talks to the server of a repository, and `gh` to GitHub, only when you ask for it in the panel of git, with the logins you have already. It does not read, copy or store passwords or tokens: you log in with the
 agent itself. What you write goes to the agent you have chosen, under its own terms.
 
 ## Reporting a defect

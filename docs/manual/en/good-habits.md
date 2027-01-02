@@ -21,7 +21,7 @@ costs a review.
 
 ## Commit before the agent begins
 
-Then git shows exactly what the agent has done, and there is always a way back. Ask it for small steps and commit after each good one.
+Then git shows exactly what the agent has done, and there is always a way back. Ask it for small steps and commit after each good one: in the panel [Git](git.md#commit) this takes a few clicks, and the star there has the agent write the message.
 
 ## Permissions: as few questions as possible, but not none
 
