@@ -13,7 +13,9 @@
   flex-direction: column;
   gap: var(--chat-gap);
   min-block-size: 0;
-  padding-block: var(--space-4) calc(1.6 * var(--rem));
+  --chat-end: calc(1.6 * var(--rem));
+
+  padding-block: var(--space-4) var(--chat-end);
   /* In one line with the field below. The bar for scrolling takes its 10 points from the right side. */
   padding-inline: max(var(--chat-side), (100% - var(--chat-column)) / 2)
     max(var(--space-2), (100% - var(--chat-column)) / 2 - 10px);

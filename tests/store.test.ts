@@ -54,6 +54,18 @@ describe("the state after a restart", () => {
     expect(open().state.settings.duringWork).toBe("queue");
   });
 
+  it.each([
+    ["narrow", 0],
+    ["medium", 20],
+    ["full", 100],
+    [-15, -15],
+    [undefined, 0],
+  ])("takes over the width of the chat: %s", (chatWidth, now) => {
+    const settings = { chatWidth };
+    writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));
+    expect(open().state.settings.chatWidth).toBe(now);
+  });
+
   it("puts the bars of an earlier version away once, and then keeps the choice of the user", () => {
     const places = { usageInProjects: true, usageInTabs: true };
     const save = (settings: object) => writeFileSync(file(), JSON.stringify({ projects: [], tabs: [], settings }));

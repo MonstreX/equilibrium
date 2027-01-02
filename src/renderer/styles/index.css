@@ -7,6 +7,7 @@
 @import "./layout.css" layer(layout);
 @import "./controls.css" layer(blocks);
 @import "./snake.css" layer(blocks);
+@import "./loader.css" layer(blocks);
 @import "./loading.css" layer(blocks);
 @import "./toolbar.css" layer(blocks);
 @import "./menu.css" layer(blocks);
@@ -26,6 +27,7 @@
 @import "./tasks.css" layer(blocks);
 @import "./tools.css" layer(blocks);
 @import "./chat-look.css" layer(blocks);
+@import "./work-line.css" layer(blocks);
 @import "./pictures.css" layer(blocks);
 @import "./viewer.css" layer(blocks);
 @import "./sorting.css" layer(blocks);

@@ -94,7 +94,7 @@ A thin line below the work area; it can be hidden in the settings.
 - **P4.** Label of a tab: the icon of its agent and the name, below them three bars, if the user wants them (L1). The active tab is lighter. The icon shows the
   state: it shimmers during the work and pales after it; what is urgent (a question, a permission, an error) takes its place.
 - **P4a.** The corner of the project's icon shows what the agents of all its tabs do, the most urgent first: a pulsing yellow dot waits
-  for an answer, a light that runs round eight small squares works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
+  for an answer, the sign of work (C16a; at first a light that runs round eight small squares) works, a pulsing green dot has answered and the user has not looked yet, a still dot has work left
   in the background, a pause sign means that nobody works. The hint has the number of agents. Without agents there is no sign:
   commands in terminals do not count.
 - **P5.** Changing the project does not stop its processes. A click shows the project or the tab at once, also while the core is busy. What takes longer says so with the sign of work and words: a conversation
@@ -343,12 +343,18 @@ process that was killed.
   - The search can be switched off, which deletes the index. The settings show its size and can build it anew.
 - **C11.** Limits and context of a chat are shown in the middle of the status bar (R3); in the chat below the input field if the user wants that or has hidden the status bar.
 - **C12–C15.** See "Chat and terminal".
-- **C16.** While the agent works, a sign turns: beside the message until the answer begins, then beside the last thing it does or writes, in the
+- **C16.** While the agent works, a line at the end of the conversation says so: a word with a light running through it, the time since the message, and that Esc stops. It follows the last words, and while
+  the user reads something earlier it stays above the field. After the answer "Worked for 1m 27s · 12:04" stays there, also in conversations from files as far as their times are known. The time is that from the
+  message to the last thing the agent did, with all waiting; a message that went into the work does not begin a new one. A click on the line hides the actions and thoughts of this answer, never its words.
+- **C16b.** By choice a sign turns instead: beside the message until the answer begins, then beside the last thing it does or writes, in the
   middle of its line. It is the one at the icons of projects (P4a), a little larger and on a plate. The usual model and effort are marked with a star.
 - **C16a.** The look of a chat is chosen in the settings, group "Chat style": place (right, left, whole width), look (block, block with a strip, only the colour of the text, bubble) and colour of the user's
   messages; what stands around opened actions (thin frame, line at the left, nothing, cards); the part with the input field (footer over the whole width, footer with a field, only a line, block with a frame);
-  time and the button to copy (with the pointer at the left or right, always); limits (bars with names, bars, numbers, in the chat); width, distances, size of the text; where a message waits (C8). Every change holds at once.
-  - At first: messages over the whole width, blue with a strip; opened actions with a line; a footer; bars; a narrow, tight column.
+  time and the button to copy (with the pointer at the left or right, always); limits (bars with names, bars, numbers, in the chat); distances, size of the text; where a message waits (C8). Every change holds at once.
+  - Colours of the text: headings and heads of tables, bold and italic words, code, numbers of lists and quotes in colours of their own, or everything in one. They can be read on every theme.
+  - The line with the time or the sign at the left (C16, C16b), and the sign of work for all places: squares with a light, a ring, running balls. All are equally large.
+  - The width by a slider: from 20 % narrower than the usual one to 90 % of the window. In a small window it is never narrower than the room there is for the usual one.
+  - At first: messages over the whole width, blue with a strip; opened actions with a line; a footer; bars; a tight column; coloured text; the line with the time.
   - Actions and thoughts are quiet lines without frames, with an arrow behind the words; a click opens them downwards. What the agent tells the user between its
     actions is no thought, also where its model sends it as one: it stands there as text.
   - Day, time and the button to copy come below a message, as "5 Nov, 11:25" and the button behind it. They move nothing, and the keys reach them. Links are blue with a thin line.

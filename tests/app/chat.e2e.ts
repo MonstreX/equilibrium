@@ -174,6 +174,7 @@ it("answers a question of the agent", async () => {
 });
 
 it("keeps a message in the queue and stops an answer", async () => {
+  await stage.call("updateSettings", { chatWork: "loader" });
   await say("slow");
   await until("the agent works", async () => (await stage.tabState(await chatTab())) === "working");
   await say("after that");

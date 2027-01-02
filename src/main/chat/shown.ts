@@ -9,6 +9,10 @@ import { TabStates } from "./tab-state";
 /** Text grows by a few letters at a time; the window gets it in larger pieces. */
 const BATCH_MS = 40;
 
+const WORKS: ChatInfo["status"][] = ["working", "attention"];
+/** Nothing an agent has done. */
+const OTHERS: ChatItem["type"][] = ["user", "notice", "limit", "account", "agent"];
+
 /** Changes what is seen of the chats, and tells the window about it. */
 export class Shown {
   private readonly tabStates = new TabStates();
@@ -44,6 +48,7 @@ export class Shown {
   }
 
   setInfo(tabId: string, chat: Chat, patch: Partial<ChatInfo>, isCutOff = false): void {
+    if (patch.status && !WORKS.includes(patch.status) && WORKS.includes(chat.info.status)) this.noteEnd(chat);
     // What an agent has started ends with it.
     Object.assign(chat.info, patch, chat.agent ? {} : { background: undefined });
     this.flush(tabId, chat);
@@ -51,6 +56,17 @@ export class Shown {
     this.events.info({ ...chat.info });
     const changed = this.tabStates.change(tabId, chat.info, chat.items, isCutOff);
     if (changed) this.events.state(tabId, changed.state, changed.acted);
+  }
+
+  /** The time of an item is that of its beginning, and the last one may have grown for minutes. */
+  private noteEnd(chat: Chat): void {
+    const last = chat.items.findLastIndex(({ type }) => !OTHERS.includes(type));
+    // Without anything after the message it would be the answer before.
+    if (last < chat.items.findLastIndex((item) => item.type === "user" && !item.queued)) return;
+    if (last < 0) return;
+    const item = { ...chat.items[last], until: Date.now() };
+    chat.items = chat.items.with(last, item);
+    chat.changed.add(item.id);
   }
 
   private flush(tabId: string, chat: Chat): void {

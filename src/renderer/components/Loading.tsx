@@ -1,4 +1,4 @@
-import { Snake } from "./Snake";
+import { Loader } from "./Loader";
 
 interface Props {
   /** What is going on. */
@@ -12,7 +12,7 @@ export function Loading({ text, more }: Props) {
   return (
     <div className="loading" role="status">
       <span className="loading__sign">
-        <Snake />
+        <Loader />
       </span>
       <span>{text}</span>
       {more && <span className="loading__more">{more}</span>}

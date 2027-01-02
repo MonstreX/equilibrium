@@ -12,12 +12,29 @@ export const CHAT_LOOK = {
   chatSigns: ["left", "right", "always"],
   /** Limits and context in the middle of the status bar, or in the chat below its field. */
   chatLimits: ["words", "bars", "numbers", "chat"],
-  chatWidth: ["medium", "narrow", "full"],
   chatDensity: ["airy", "tight"],
   chatText: ["usual", "larger"],
   /** Where a message stands that the agent has not taken yet: above the field, in it, or in the conversation. */
   chatWaiting: ["row", "field", "feed"],
+  /** Headings, bold words, code and the numbers of lists in colours of their own, as in a terminal. */
+  chatColors: ["colored", "plain"],
+  /** While the agent works: a line with the time at the end, whose result stays there, or a sign beside the line it is at. */
+  chatWork: ["line", "loader"],
+  /** The sign of work in all places, not only in chats. */
+  chatLoader: ["squares", "ring", "balls"],
 } as const;
+
+/**
+ * The width of the conversation: 0 is the usual one, below that it is narrower by so many per cent, and above it goes on to
+ * the widest, which is 90 % of the window. See `--chat-column`.
+ */
+export const CHAT_WIDTHS = { min: -20, max: 100 } as const;
+
+/** On 2.1.2027 there were three widths for a day. */
+export function chatWidthOf(saved: unknown): number {
+  if (typeof saved === "number") return saved;
+  return saved === "full" ? CHAT_WIDTHS.max : saved === "medium" ? 20 : 0;
+}
 
 export type ChatLook = { -readonly [Name in keyof typeof CHAT_LOOK]: (typeof CHAT_LOOK)[Name][number] };
 
@@ -31,8 +48,10 @@ export const USUAL_CHAT_LOOK: ChatLook = {
   chatBottom: "full",
   chatSigns: "right",
   chatLimits: "bars",
-  chatWidth: "narrow",
   chatDensity: "tight",
   chatText: "usual",
   chatWaiting: "field",
+  chatColors: "colored",
+  chatWork: "line",
+  chatLoader: "squares",
 };

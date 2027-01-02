@@ -173,6 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openEdits: false,
   showThoughts: false,
   ...USUAL_CHAT_LOOK,
+  chatWidth: 0,
   pasteWarning: true,
   newChats: {},
   resumeSessions: true,

@@ -1,0 +1,135 @@
+/* The two round signs of work beside the squares of `snake.css`, in the colour of the text around them. */
+.loader {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: tab-icon-works 1.6s ease-in-out infinite alternate;
+  }
+}
+
+.loader--ring {
+  border: var(--ring-line, 2px) solid color-mix(in oklab, currentColor 25%, transparent);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: loader-turns 0.8s linear infinite;
+}
+
+/* Each ball lies in a box as large as the sign, and this box turns. */
+.loader__ball {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: loader-runs 4.6s infinite;
+
+  &::before {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    inline-size: max(17%, 1.5px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: currentColor;
+    translate: -50%;
+    content: "";
+  }
+
+  &:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  &:nth-child(4) {
+    animation-delay: 0.6s;
+  }
+
+  &:nth-child(5) {
+    animation-delay: 0.8s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    opacity: 1;
+    animation: none;
+
+    &:nth-child(2) {
+      rotate: 72deg;
+    }
+
+    &:nth-child(3) {
+      rotate: 144deg;
+    }
+
+    &:nth-child(4) {
+      rotate: 216deg;
+    }
+
+    &:nth-child(5) {
+      rotate: 288deg;
+    }
+  }
+}
+
+/* In a chat the round signs need no plate and take its room. */
+:root:not([data-chat-loader="squares"]) .working {
+  padding: 2px;
+  background: none;
+}
+
+:root[data-chat-loader="ring"] .working {
+  color: var(--color-accent);
+}
+
+@keyframes loader-turns {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Two rounds, quick at the bottom and slow at the top, and a short rest. */
+@keyframes loader-runs {
+  0% {
+    opacity: 1;
+    rotate: 225deg;
+    animation-timing-function: ease-out;
+  }
+
+  7% {
+    opacity: 1;
+    rotate: 345deg;
+    animation-timing-function: linear;
+  }
+
+  30% {
+    opacity: 1;
+    rotate: 455deg;
+    animation-timing-function: ease-in-out;
+  }
+
+  39% {
+    opacity: 1;
+    rotate: 690deg;
+    animation-timing-function: linear;
+  }
+
+  70% {
+    opacity: 1;
+    rotate: 815deg;
+    animation-timing-function: ease-out;
+  }
+
+  75% {
+    opacity: 1;
+    rotate: 945deg;
+  }
+
+  76%,
+  100% {
+    opacity: 0;
+    rotate: 945deg;
+  }
+}

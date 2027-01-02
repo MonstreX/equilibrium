@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { join } from "node:path";
 import { NO_PROJECT } from "@shared/accounts";
 import { aboutAgent, PROVIDERS, setOwnAgents } from "@shared/agents";
+import { chatWidthOf } from "@shared/chat-look";
 import { DEFAULT_SETTINGS } from "@shared/defaults";
 import { ownProjects } from "@shared/machines";
 import { withoutZoom } from "@shared/sections";
@@ -79,6 +80,7 @@ function parseState(text: string): AppState | "broken" {
     const newChats = takeModes(rest);
     const settings = withoutZoom(rest);
     settings.newChats ??= newChats;
+    settings.chatWidth = chatWidthOf(settings.chatWidth);
     // Until 28.12.2026 it was only on or off.
     if (typeof settings.confirmClose === "boolean") settings.confirmClose = settings.confirmClose ? "always" : "never";
     const { arrangement = sidebarsSwapped ? "files-main-projects" : DEFAULT_SETTINGS.arrangement } = settings;

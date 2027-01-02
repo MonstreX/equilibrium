@@ -16,6 +16,7 @@ import { Icon } from "../icons/Icon";
 import { resetTime } from "../limits";
 import { showError, useLanguage, useSettings, useView } from "../state";
 import { Answers, PermissionCard, QuestionCard } from "./Asks";
+import { type Busy, workedOn } from "./busy";
 import { Earlier, type LoadEarlier } from "./Earlier";
 import { useFold } from "./folding";
 import { GoOn } from "./GoOn";
@@ -30,7 +31,8 @@ import { ToolCard } from "./ToolCard";
 import { ToolGroup } from "./ToolGroup";
 import { DayLine, daysOf, Said } from "./time";
 import { groupTools, type ToolItem } from "./tools";
-import { type Busy, Working, WorkingHere, workedOn } from "./Working";
+import { Working, WorkingHere } from "./Working";
+import { useWorkLines } from "./WorkLine";
 
 /** Closer to the end than this counts as reading the newest lines. */
 const NEAR_END = 60;
@@ -117,6 +119,7 @@ export function Feed(props: FeedProps) {
     return { shown: groupRuns(top, works), nested };
   }, [items, works]);
   const days = useMemo(() => (dated ? daysOf(shown) : new Map<string, number>()), [dated, shown]);
+  const lines = useWorkLines(shown, works, busy);
   /** Has been shown at its end. */
   const begun = useRef(false);
   const said = items.findLast(({ type }) => type === "user")?.id;
@@ -130,7 +133,7 @@ export function Feed(props: FeedProps) {
     if (follows) end.stay();
     begun.current = true;
   }, [end, shown, followAnswer, said]);
-  const current = workedOn(busy, shown);
+  const current = lines.isWanted ? undefined : workedOn(busy, shown);
   const show = (item: ChatItem, onOpen?: () => void) => (
     <Item
       {...{ item, folder, live, onOpen }}
@@ -145,8 +148,9 @@ export function Feed(props: FeedProps) {
     const isHere = one.id === current && (isRun(one) || one.type !== "user");
     return [
       day !== undefined && <DayLine key={`day ${one.id}`} at={day} />,
-      isRun(one) ? <ToolGroup key={`run ${one.id}`} run={one} show={show} /> : show(one),
+      isRun(one) ? !lines.isHidden(one.id) && <ToolGroup key={`run ${one.id}`} run={one} show={show} /> : show(one),
       isHere && <WorkingHere key="working" />,
+      lines.below(one.id),
     ].filter(Boolean);
   };
   return (
@@ -164,7 +168,10 @@ export function Feed(props: FeedProps) {
     >
       {loadEarlier && <Earlier load={loadEarlier} list={list} />}
       {all.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
-      <KeepEnd value={keepEnd}>{shown.flatMap(parts)}</KeepEnd>
+      <KeepEnd value={keepEnd}>
+        {shown.flatMap(parts)}
+        {lines.now}
+      </KeepEnd>
       {live && !works && isStoppedByLimit(items) && <GoOn tab={live.tab} />}
     </div>
   );

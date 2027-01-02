@@ -148,9 +148,10 @@ it("changes every part of the look at once by the settings", async () => {
   await pick("Limits and context of the open tab", "In the chat, below the input field");
   await page.locator(".composer .usage__part--context").waitFor();
   expect(await page.locator(".status-bar .usage").count()).toBe(0);
-  const narrow = (await boxOf(".composer__text")).width;
-  await pick("Width of the text", "The whole window");
-  expect((await boxOf(".composer__text")).width).toBeGreaterThanOrEqual(narrow);
+  const usual = (await boxOf(".composer__text")).width;
+  await window.getByRole("slider", { name: "Width of the chat" }).press("End");
+  await page.waitForTimeout(100);
+  expect((await boxOf(".composer__text")).width).toBeGreaterThanOrEqual(usual);
   const size = Number.parseFloat(await styleOf(".composer__text", "font-size"));
   await pick("Text", "Larger");
   expect(Number.parseFloat(await styleOf(".composer__text", "font-size"))).toBeGreaterThan(size);

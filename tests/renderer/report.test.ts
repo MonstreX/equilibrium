@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { busyOf, workedOn } from "../../src/renderer/chat/busy";
 import { metersOf } from "../../src/renderer/chat/report";
-import { busyOf, workedOn } from "../../src/renderer/chat/Working";
 import type { ChatItem, ChatReport } from "../../src/shared/types";
 
 const NOW = 1_000_000;

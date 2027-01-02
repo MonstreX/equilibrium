@@ -26,19 +26,19 @@
 }
 
 [data-section="chat"] {
-  /* The width of the conversation and of all below it. */
-  --chat-column: calc(54 * var(--rem));
   /* Room for the sign of work at the left. */
   --chat-side: calc(2.4 * var(--rem));
+  --chat-usual: min(43 * var(--rem), 100% - 2 * var(--chat-side));
+  --chat-widest: max(var(--chat-usual), min(90%, 100% - 2 * var(--chat-side)));
+  /* The width of the conversation and of all below it. What the user chooses is explained at `CHAT_WIDTHS`. */
+  --chat-column: calc(
+    var(--chat-usual) *
+    (1 + min(var(--chat-width), 0) / 100) +
+    (var(--chat-widest) - var(--chat-usual)) *
+    max(var(--chat-width), 0) /
+    100
+  );
   --chat-gap: calc(1.5 * var(--rem));
-
-  :root[data-chat-width="narrow"] & {
-    --chat-column: calc(43 * var(--rem));
-  }
-
-  :root[data-chat-width="full"] & {
-    --chat-column: calc(100% - 2 * var(--chat-side));
-  }
 
   :root[data-chat-density="tight"] & {
     --chat-gap: calc(0.95 * var(--rem));
@@ -139,6 +139,46 @@
 
   & > :is(.answer, .question) + .working-here > .working {
     inset-block-end: calc(1px + var(--signs-room));
+  }
+}
+
+/* The text in colours by what it means. Links have theirs always, and a block of code has those of its language. */
+:root[data-chat-colors="colored"] [data-section="chat"] .markdown {
+  & :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--color-heading);
+    font-style: italic;
+  }
+
+  & :where(th) {
+    color: var(--color-heading);
+  }
+
+  & :where(strong) {
+    color: var(--color-strong);
+  }
+
+  & :where(em) {
+    color: var(--color-tool-violet);
+  }
+
+  & .inline-code {
+    color: var(--color-code);
+  }
+
+  & :where(li)::marker {
+    color: var(--color-tool-blue);
+    font-weight: 600;
+  }
+
+  & :where(blockquote) {
+    border-color: var(--color-tool-teal);
+    color: color-mix(in oklab, var(--color-tool-teal) 65%, var(--color-text));
+  }
+
+  /* One colour for each word: that of what is around it. */
+  & :is(h1, h2, h3, h4, h5, h6, th, .link) :is(strong, em),
+  & .link .inline-code {
+    color: inherit;
   }
 }
 

@@ -82,6 +82,13 @@ export const work = {
     asInAgent: "As in the agent's settings",
     starting: "Starting the agent…",
     working: "Working…",
+    works: "Working",
+    escStops: "Esc stops",
+    worked: (time: string, at: string) => `Worked for ${time} · ${at}`,
+    lasted: (hours: number, minutes: number, seconds: number) =>
+      `${hours ? `${hours}h ` : ""}${hours || minutes ? `${minutes}m ` : ""}${seconds}s`,
+    hideActions: "Hide the actions of this answer",
+    showActions: "Show the actions of this answer",
     tasks: "Tasks",
     closeTasks: "Close the list of tasks",
     taskStates: { pending: "to do", in_progress: "in progress", completed: "done" },

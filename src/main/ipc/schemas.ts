@@ -2,7 +2,7 @@ import { aboutAgent, isAgent, type ProviderId } from "@shared/agents";
 import { RECORDED, SOUNDS } from "@shared/alerts";
 import type { Api } from "@shared/api";
 import { ARRANGEMENTS } from "@shared/arrangement";
-import { CHAT_LOOK } from "@shared/chat-look";
+import { CHAT_LOOK, CHAT_WIDTHS } from "@shared/chat-look";
 import { isWindows } from "@shared/env";
 import { GROUP_ICONS } from "@shared/groups";
 import { LOGINS, targetOf } from "@shared/machines";
@@ -182,10 +182,13 @@ const settings = z.strictObject({
   chatBottom: z.enum(CHAT_LOOK.chatBottom),
   chatSigns: z.enum(CHAT_LOOK.chatSigns),
   chatLimits: z.enum(CHAT_LOOK.chatLimits),
-  chatWidth: z.enum(CHAT_LOOK.chatWidth),
+  chatWidth: z.int().min(CHAT_WIDTHS.min).max(CHAT_WIDTHS.max),
   chatDensity: z.enum(CHAT_LOOK.chatDensity),
   chatText: z.enum(CHAT_LOOK.chatText),
   chatWaiting: z.enum(CHAT_LOOK.chatWaiting),
+  chatColors: z.enum(CHAT_LOOK.chatColors),
+  chatWork: z.enum(CHAT_LOOK.chatWork),
+  chatLoader: z.enum(CHAT_LOOK.chatLoader),
   pasteWarning: z.boolean(),
   newChats,
   resumeSessions: z.boolean(),

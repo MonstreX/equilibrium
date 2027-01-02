@@ -1,10 +1,11 @@
 import { t } from "@shared/texts";
 import type { ChatImage, ChatInfo, ChatTab, Project } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Loader } from "../components/Loader";
 import { Loading } from "../components/Loading";
-import { Snake } from "../components/Snake";
 import { useIsAway } from "../machines";
 import { bridge, send, showError } from "../state";
+import { busyOf } from "./busy";
 import { ChatSearch, useSearchKey } from "./ChatSearch";
 import { SwitchNext } from "./Chooser";
 import { Composer } from "./Composer";
@@ -16,7 +17,6 @@ import { type LoadPicture, PictureSource, PictureTaker } from "./PictureViews";
 import { Quote } from "./Quote";
 import { loadChat, showConversations, showEarlier, useChats } from "./store";
 import { TaskPanel } from "./TaskPanel";
-import { busyOf } from "./Working";
 import { WorkPanel } from "./WorkPanel";
 
 const WORKS: ChatInfo["status"][] = ["working", "attention"];
@@ -26,7 +26,7 @@ const AgentStarts = () => (
   <div className="agent-starts">
     <p className="agent-starts__text" role="status">
       <span className="loading__sign">
-        <Snake />
+        <Loader />
       </span>
       {t().chat.starting}
     </p>

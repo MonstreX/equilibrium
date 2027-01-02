@@ -20,6 +20,8 @@ interface Item {
   id: string;
   /** When it was said or begun, in unix milliseconds. Nobody has written it down in some old conversations. */
   at?: number;
+  /** The agent has ended its work with this item, and then. Conversations from files do not have it. */
+  until?: number;
 }
 
 export type ChatItem =

@@ -241,6 +241,7 @@ const apart = () =>
 
 it("shows the sign of work beside what the agent does now, and not beside the message any more", async () => {
   const { page } = stage;
+  await stage.call("updateSettings", { chatWork: "loader" });
   await field().fill("many");
   await page.keyboard.press("Enter");
   const here = page.locator(".working-here > .working");

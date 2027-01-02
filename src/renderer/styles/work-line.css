@@ -1,0 +1,60 @@
+/* The time of the work, as a line of the conversation: it follows the last words and stays in view above the field. */
+.work-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  inline-size: fit-content;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.work-line:has(> .work-line__word) {
+  position: sticky;
+  /* The room below the conversation, which would otherwise show the words that are scrolled behind the line. */
+  inset-block-end: calc(-1 * var(--chat-end));
+  z-index: 2;
+  inline-size: 100%;
+  margin-block-end: calc(-1 * var(--chat-end));
+  padding-block-end: var(--chat-end);
+  background: var(--color-background);
+}
+
+.work-line--folds {
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+}
+
+/* A light runs through the word. */
+.work-line__word {
+  background:
+    linear-gradient(90deg, var(--color-muted) 0 40%, var(--color-text) 50%, var(--color-muted) 60% 100%) 0 0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+  animation: work-line-shines 1.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+}
+
+@keyframes work-line-shines {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}

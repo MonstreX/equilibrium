@@ -4,11 +4,11 @@ import { Icon } from "../icons/Icon";
 import { projectSign, type Sign } from "../project-sign";
 import { useView } from "../state";
 import { useFinished } from "../status/finished";
-import { Snake } from "./Snake";
+import { Loader } from "./Loader";
 
 /** The other states are drawn by the styles alone. */
 const inside = (state: Sign["state"]) => {
-  if (state === "working") return <Snake />;
+  if (state === "working") return <Loader />;
   return state === "paused" && <Icon name="pause" />;
 };
 

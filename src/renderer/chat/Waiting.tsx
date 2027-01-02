@@ -2,7 +2,7 @@ import { isQueued } from "@shared/chat";
 import { t } from "@shared/texts";
 import type { ChatTab } from "@shared/types";
 import { useShallow } from "zustand/react/shallow";
-import { Snake } from "../components/Snake";
+import { Loader } from "../components/Loader";
 import { useSettings } from "../state";
 import { Queued, type QueuedItem } from "./Queued";
 import { type Draft, useChats } from "./store";
@@ -39,7 +39,7 @@ export function Waiting({ tab, waiting, inField, onBack }: Props) {
       {waiting.map((item) => (
         <li key={item.id} className="waiting__item">
           <span className="waiting__sign">
-            <Snake />
+            <Loader />
           </span>
           {item !== inField && (
             <span className="waiting__text" title={item.text}>

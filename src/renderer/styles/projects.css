@@ -150,9 +150,13 @@
 /* Three cubes of whole points, usually two, and the gaps of one between them fill the sign: so they are sharp. */
 .project-sign--working {
   --snake-gap: 1px;
+  --ring-line: 1.5px;
 
-  border-radius: 3px;
   color: var(--color-text);
+
+  :root[data-chat-loader="squares"] & {
+    border-radius: 3px;
+  }
 }
 
 .project-sign--attention {

@@ -48,11 +48,14 @@ export const settings: typeof pattern = {
       chatMine: "Ваши сообщения",
       chatMineLook: "Вид ваших сообщений",
       chatMineColor: "Цвет ваших сообщений",
+      chatColors: "Цвета текста",
+      chatWork: "Пока агент работает",
+      chatLoader: "Знак работы",
       chatOpened: "Вокруг раскрытых действий",
       chatBottom: "Часть с полем ввода",
       chatSigns: "Время и кнопка копирования",
       chatLimits: "Лимиты и контекст открытого таба",
-      chatWidth: "Ширина текста",
+      chatWidth: "Ширина чата",
       chatDensity: "Расстояния",
       chatText: "Текст",
       chatWaiting: "Сообщение, которое ещё не ушло",
@@ -101,6 +104,9 @@ export const settings: typeof pattern = {
         sand: "Песочный",
         rose: "Розовый",
       },
+      chatColors: { colored: "Цветной по смыслу", plain: "Один цвет" },
+      chatWork: { line: "Строка со временем", loader: "Знак слева" },
+      chatLoader: { squares: "Квадратики", ring: "Кольцо", balls: "Бегущие шарики" },
       chatOpened: { frame: "Тонкая рамка", line: "Линия слева", none: "Ничего", card: "Карточки" },
       chatBottom: {
         full: "Подвал",
@@ -119,7 +125,6 @@ export const settings: typeof pattern = {
         numbers: "Только числа",
         chat: "В чате, под полем ввода",
       },
-      chatWidth: { medium: "Средняя", narrow: "Узкая", full: "Всё окно" },
       chatDensity: { airy: "Свободно", tight: "Плотно" },
       chatText: { usual: "Обычный", larger: "Крупнее" },
       chatWaiting: {
@@ -127,6 +132,12 @@ export const settings: typeof pattern = {
         field: "В поле ввода",
         feed: "В разговоре",
       },
+    },
+    chatWidths: {
+      usual: "обычная",
+      narrower: (percent) => `уже на ${percent} %`,
+      wider: (part) => `шире, ${part} из 100`,
+      widest: "90 % окна",
     },
     duringWork: { queue: "Ждёт конца ответа", answer: "Сразу уходит в ответ" },
     agents: {
@@ -171,6 +182,10 @@ export const settings: typeof pattern = {
       foldActions: "Несколько действий подряд становятся одной строкой, когда агент пошёл дальше.",
       openEdits: "Без щелчка по действию.",
       thoughts: "Если выключить, в чате их не будет. Сообщения агента о ходе работы остаются всегда.",
+      chatColors: "Заголовки, жирные слова, код, номера списков и цитаты, как в терминале.",
+      chatWork:
+        "Строка остаётся под ответом и показывает, сколько он занял. Щелчок по ней скрывает действия этого ответа.",
+      chatLoader: "В чатах, у иконок проектов и везде, где что-то открывается.",
       chatLimits:
         "Стоят в середине строки статуса, для агентов в терминалах тоже. Если строка статуса скрыта, они в чате.",
       chatWaiting: "Как только вы начнёте писать дальше, оно перейдёт из поля в строку над ним.",

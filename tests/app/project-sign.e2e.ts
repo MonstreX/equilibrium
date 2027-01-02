@@ -37,6 +37,16 @@ it("shows on the icon of a project what its agents do", async () => {
   const before = await brightest();
   assert.match(before, /of 8$/);
   await until("the light moves", async () => (await brightest()) !== before);
+  // The other signs the user can choose turn in the same place.
+  const before2 = await sign("working").boundingBox();
+  await stage.call("updateSettings", { chatLoader: "ring" });
+  await sign("working").locator(".loader--ring").waitFor();
+  await stage.shot("project-sign-ring");
+  await stage.call("updateSettings", { chatLoader: "balls" });
+  await until("five balls", async () => (await sign("working").locator(".loader__ball").count()) === 5);
+  assert.deepEqual(await sign("working").boundingBox(), before2);
+  await stage.shot("project-sign-balls");
+  await stage.call("updateSettings", { chatLoader: "squares" });
   // The user sees the end of this answer.
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await sign("paused").waitFor();

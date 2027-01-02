@@ -141,6 +141,18 @@
   inline-size: calc(6 * var(--rem));
 }
 
+.setting__slider {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: end;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+
+  & > input {
+    inline-size: calc(14 * var(--rem));
+  }
+}
+
 .setting__group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

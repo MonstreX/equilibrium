@@ -47,11 +47,14 @@ export const settings = {
       chatMine: "Your messages",
       chatMineLook: "Look of your messages",
       chatMineColor: "Color of your messages",
+      chatColors: "Colors of the text",
+      chatWork: "While the agent works",
+      chatLoader: "Sign of work",
       chatOpened: "Around opened actions",
       chatBottom: "Part with the input field",
       chatSigns: "Time and the button to copy",
       chatLimits: "Limits and context of the open tab",
-      chatWidth: "Width of the text",
+      chatWidth: "Width of the chat",
       chatDensity: "Distances",
       chatText: "Text",
       chatWaiting: "A message that is not sent yet",
@@ -100,6 +103,9 @@ export const settings = {
         sand: "Sand",
         rose: "Rose",
       },
+      chatColors: { colored: "Colored by meaning", plain: "One color" },
+      chatWork: { line: "Line with the time", loader: "Sign at the left" },
+      chatLoader: { squares: "Squares", ring: "Ring", balls: "Running balls" },
       chatOpened: { frame: "Thin frame", line: "Line at the left", none: "Nothing", card: "Cards" },
       chatBottom: {
         full: "Footer",
@@ -118,7 +124,6 @@ export const settings = {
         numbers: "Only numbers",
         chat: "In the chat, below the input field",
       },
-      chatWidth: { medium: "Medium", narrow: "Narrow", full: "The whole window" },
       chatDensity: { airy: "Wide", tight: "Narrow" },
       chatText: { usual: "Usual", larger: "Larger" },
       chatWaiting: {
@@ -126,6 +131,12 @@ export const settings = {
         field: "In the input field",
         feed: "In the conversation",
       },
+    },
+    chatWidths: {
+      usual: "usual",
+      narrower: (percent: number) => `narrower by ${percent} %`,
+      wider: (part: number) => `wider, ${part} of 100`,
+      widest: "90 % of the window",
     },
     duringWork: { queue: "Waits for the end of the answer", answer: "Goes into the answer at once" },
     agents: {
@@ -169,6 +180,10 @@ export const settings = {
       foldActions: "Several actions in a row become one line once the agent has gone on.",
       openEdits: "Without a click on the action.",
       thoughts: "Switched off, it is left out of the chat. What the agent tells you between its actions always stays.",
+      chatColors: "Headings, bold words, code, numbers of lists and quotes, as in a terminal.",
+      chatWork:
+        "The line stays below the answer and tells how long it took. A click on it hides the actions of the answer.",
+      chatLoader: "In chats, at the icons of projects and wherever something is being opened.",
       chatLimits:
         "They stand in the middle of the status bar, for agents in terminals, too. Without the status bar they are in the chat.",
       chatWaiting: "As soon as you write on, it moves from the field to the line above it.",

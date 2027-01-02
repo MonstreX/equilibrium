@@ -35,7 +35,7 @@ it("shows what goes on after the answer, in a panel that folds", async () => {
   await ring().waitFor();
   await stage.page.locator(".tab-icon--background").waitFor();
   // The answer itself is over.
-  assert.equal(await stage.page.locator(".working").count(), 0);
+  assert.equal(await stage.page.locator(".working, .work-line__word").count(), 0);
   await stage.shot("chat-background");
   const line = panel().getByRole("button", { name: /^In the background/ });
   await line.click();

@@ -37,6 +37,8 @@ export interface NewChat {
 }
 
 export interface Settings extends ChatLook {
+  /** From `CHAT_WIDTHS`. */
+  chatWidth: number;
   language: Language;
   /** Theme id, or `system`. */
   theme: string;

@@ -11,8 +11,9 @@ export const canJoin = (provider: ProviderId, text: string): boolean =>
 
 /** With its time. A new one has begun `now`; of an old one without a time nobody knows it. */
 export function timed(items: ChatItem[], item: ChatItem, now: number | undefined): ChatItem {
-  const at = item.at ?? items.find(({ id }) => id === item.id)?.at ?? now;
-  return at === undefined ? item : { ...item, at };
+  const known = items.find(({ id }) => id === item.id);
+  const [at, until] = [item.at ?? known?.at ?? now, item.until ?? known?.until];
+  return { ...item, ...(at !== undefined && { at }), ...(until !== undefined && { until }) };
 }
 
 /**

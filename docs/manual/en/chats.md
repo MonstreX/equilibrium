@@ -24,7 +24,7 @@ kept after a restart.
 
 ## While the agent works
 
-The sign with a light running round small squares stands at the line of what the agent does now. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
+At the end of the conversation stands **Working** with the time since your message. When the answer is there, a line such as "Worked for 1m 27s · 12:04" stays below it; a click on it hides the actions of this answer and shows them again. Finished actions fold into one line, for example "12 actions: 9 commands, 2 edits, 1 read". A click opens
 it, another one opens a single action with its output or its edit.
 
 What the agent tells you between its actions stands there as text. Its thoughts are folded into the line **Thinking**. To leave them out, switch off **Settings** → **Chat** → **Show thinking**.
@@ -128,7 +128,11 @@ Point at a message, yours or the agent's: below it come the day, the time and th
 - **Around opened actions**: a line at the left, a thin frame, nothing, or cards.
 - **Part with the input field**: a footer over the whole width, or a block with a frame.
 - **Limits and context of the open tab**: bars with or without names, or only numbers, in the middle of the status bar; or in the chat.
-- **Time and the button to copy**, **Width of the text**, **Distances**, **Text**, and where **A message that is not sent yet** stands.
+- **Colors of the text**: headings, bold words, code and lists in colours of their own, as in a terminal, or **One color**.
+- **While the agent works**: **Line with the time** at the end of the conversation, or **Sign at the left** of what the agent does now.
+- **Sign of work**: **Squares**, **Ring** or **Running balls**. It is the same in chats and at the icons of projects.
+- **Width of the chat**: a slider from a little narrower than usual up to 90 % of the window.
+- **Time and the button to copy**, **Distances**, **Text**, and where **A message that is not sent yet** stands.
 
 ## From the chat to the terminal and back
 

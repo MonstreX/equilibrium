@@ -36,6 +36,7 @@ export function useDocumentStyle(theme: Theme, settings: Settings): void {
     const { style, dataset } = document.documentElement;
     // As `data-chat-mine`, see chat-look.css.
     for (const name of CHAT_LOOK_NAMES) dataset[name] = settings[name];
+    style.setProperty("--chat-width", String(settings.chatWidth));
     const { ansi, ...colors } = theme.colors;
     for (const [name, value] of Object.entries(colors)) style.setProperty(`--color-${name}`, value);
     style.setProperty("--color-danger", ansi[1]);

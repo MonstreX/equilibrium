@@ -25,4 +25,5 @@ export function shortWhen(at: number, now: number): string {
   return (isThisYear ? inThisYear() : longAgo()).format(at);
 }
 
+export const clockTime = (at: number): string => clock().format(at);
 export const wholeWhen = (at: number): string => whole().format(at);

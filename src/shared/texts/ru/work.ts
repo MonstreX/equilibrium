@@ -86,6 +86,13 @@ export const work: typeof en = {
     asInAgent: "Как в настройках агента",
     starting: "Запускаю агента…",
     working: "Работаю…",
+    works: "Работаю",
+    escStops: "Esc остановит",
+    worked: (time, at) => `Работал ${time} · ${at}`,
+    lasted: (hours, minutes, seconds) =>
+      `${hours ? `${hours} ч ` : ""}${hours || minutes ? `${minutes} мин ` : ""}${seconds} с`,
+    hideActions: "Скрыть действия этого ответа",
+    showActions: "Показать действия этого ответа",
     tasks: "Задачи",
     closeTasks: "Закрыть список задач",
     taskStates: { pending: "впереди", in_progress: "выполняется", completed: "готово" },

@@ -6,6 +6,7 @@ import { UPDATE_PERIODS } from "@shared/updates";
 import { onLinux } from "../host";
 import { useView } from "../state";
 import { Agents, agentWords } from "./Agents";
+import { chatWidth } from "./ChatWidth";
 import { Choice, check, choice, grouped, type Item, number } from "./controls";
 import { Distros } from "./Distros";
 import { EditorChoice } from "./EditorChoice";
@@ -102,11 +103,14 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
           ...{ id: "chatMineColor", names: ["chatMineColor"], draw: (field) => <MineColor id={field} /> },
           words: () => Object.values(t().settings.chatStyle.chatMineColor),
         },
+        style("chatColors"),
+        style("chatWork"),
+        style("chatLoader"),
         style("chatOpened"),
         style("chatBottom"),
         style("chatSigns"),
         style("chatLimits"),
-        style("chatWidth"),
+        chatWidth,
         style("chatDensity"),
         style("chatText"),
         style("chatWaiting"),

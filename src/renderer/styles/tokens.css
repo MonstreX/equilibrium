@@ -24,6 +24,10 @@
   --color-tool-orange: light-dark(#c24a1c, #f4845f);
   --color-tool-teal: light-dark(#1f8278, #47b6ab);
   --color-tool-green: light-dark(#1a7f37, #6cc070);
+  /* Headings, code and bold words in chats. */
+  --color-heading: light-dark(#8a5f00, #f0b93a);
+  --color-code: light-dark(#16702f, #6cc070);
+  --color-strong: light-dark(#b8326e, #f0719f);
   --color-tool-grey: light-dark(#5b6270, #a9b1be);
   --title-bar-height: env(titlebar-area-height, 36px);
   /* The star of what an agent takes without a choice. */
