@@ -43,7 +43,9 @@ function SignFields({ account }: { account: Account }) {
                 checked={(account.color ?? "") === color}
                 onChange={() => changeSign(account.id, { color })}
               />
-              <span style={{ background: color || usual.color }}>{!color && "A"}</span>
+              <span className="agents__dot" style={{ background: color || usual.color }}>
+                {!color && "A"}
+              </span>
             </label>
           );
         })}

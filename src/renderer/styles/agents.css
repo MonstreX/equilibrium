@@ -60,7 +60,7 @@
     font-weight: 600;
   }
 
-  & + li {
+  &:not(:first-child) {
     margin-block-start: var(--agents-gap);
   }
 }
@@ -165,7 +165,7 @@
     cursor: inherit;
   }
 
-  & > span {
+  & > .agents__dot {
     display: grid;
     place-content: center;
     inline-size: calc(1.5 * var(--rem));
@@ -176,11 +176,12 @@
     font-size: var(--text-small);
   }
 
-  & > :checked + span {
+  /* Not `+ span`: with such a rule the browser works out every `span` of a conversation anew with every answer. */
+  & > :checked + .agents__dot {
     outline: 2px solid var(--color-text);
   }
 
-  & > :focus-visible + span {
+  & > :focus-visible + .agents__dot {
     outline: 2px solid var(--color-accent);
   }
 }

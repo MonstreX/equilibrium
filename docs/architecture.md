@@ -71,6 +71,8 @@ Changes here need a review and tests of the failures:
 - A server is `ssh:<id>` for the window and `linux` for its own core. Only `machines/names.ts` translates. The core of this computer keeps such
   projects in its list and never opens them: whoever goes through all projects to do something there takes `ownProjects`.
 - A new call needs its way in `machines/ways.ts`.
+- In the styles a neighbour (`+`, `~`) is named by its class, never `+ *`, `+ span` or `+ li`: such a rule anywhere makes the browser work out a whole
+  conversation anew with every part of an answer. `tests/renderer/styles.test.ts` looks for it.
 - The default Claude profile means "`CLAUDE_CONFIG_DIR` is not set". Setting it to `~/.claude` breaks the login.
 - Codex is the other way round: always name its profile in `CODEX_HOME`, also the default one. Without it Codex on
   Windows takes the user's own folder, whatever `USERPROFILE` says, and a test would work under the user's account.

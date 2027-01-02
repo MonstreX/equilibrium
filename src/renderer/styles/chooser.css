@@ -19,7 +19,8 @@
   grid-template-columns: minmax(calc(17 * var(--rem)), 3fr) minmax(calc(11 * var(--rem)), 2fr);
   gap: var(--space-2);
 
-  & > * + * {
+  /* Not `* + *`: with such a rule anywhere the browser works out a whole conversation anew with every answer. */
+  & > :not(:first-child) {
     padding-inline-start: var(--space-2);
     border-inline-start: 1px solid var(--color-border);
   }

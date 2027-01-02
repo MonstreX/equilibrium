@@ -36,7 +36,8 @@ of the chat, and pull requests. A pull request from a fork into the original goe
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
 Last whole runs, of 0.4.0: 1899 unit tests, 624 tests of the built app on Windows and 498 on Debian, none failed.
-On 2027-01-02, with everything above but the last corrections: 649 on Windows, two failed by a mistake in the tests themselves and passed after it. Not run on Debian yet.
+On 2027-01-02, with everything above: 683 on Windows passed and one failed, `long-chat`: three rules of the styles (`* + *`, `:checked + span`, `li + li`) made the browser work out a whole long conversation with every
+part of an answer, since a line stands below it. They are corrected, a test looks for such rules, and the files they touch passed after it. Nothing since 0.4.0 was run on Debian.
 Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after the first time passed. The cause is not known.
 
 ## Known defects
@@ -62,7 +63,7 @@ Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an age
 
 ## Not tried
 
-- Git in the panel: the real `gh`, servers other than GitHub, messages by real agents, and 5 000 changed files at once.
+- Git in the panel: making a pull request with the real `gh` (its list of open ones was tried on 2027-01-02), servers other than GitHub, messages by real agents, and 5 000 changed files at once.
 - Agents on a server: Claude Code 2.1.358 and Codex 0.180.0 have worked on a Debian (chat, permissions, stop, a cut, a crash of the core, the app closed during an answer, handing over both ways, the browser). Not tried there:
   Codex in a terminal beyond its question about the folder, OpenCode, and the login of Claude Code. The login of Codex there is `codex login --device-auth`. ChatGPT refused the code of one
   account although it was allowed, so there is a second way through the browser (`machines/login-ports.ts`). The real Codex answers at that port; a login finished in this way was not tried, only the same by hand (`ssh -L`).

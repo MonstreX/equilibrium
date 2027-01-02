@@ -22,6 +22,45 @@ it("uses only variables that somebody sets", () => {
   expect([...used].filter((name) => !known.has(name))).toEqual([]);
 });
 
+/** Selectors with a neighbour that is named by no class: `* + *`, `:checked + span`, `li { & + & }`. */
+function vagueNeighbours(css: string): string[] {
+  const found: string[] = [];
+  /** For every open block, whether `&` in it has a class. */
+  const open: boolean[] = [];
+  const hasClass = (compound: string) => compound.includes(".") || (compound.includes("&") && (open.at(-1) ?? false));
+  for (const [, before, end] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{};]*)([{};])/g)) {
+    const selector = before.trim();
+    if (end === "}") open.pop();
+    if (end !== "{") continue;
+    if (selector.startsWith("@")) {
+      open.push(open.at(-1) ?? false);
+      continue;
+    }
+    // `2n + 1` is no neighbour.
+    const plain = selector.replace(/\(\s*-?\d*n\s*[+-]\s*\d+\s*\)/g, "");
+    const neighbours = [...plain.matchAll(/[+~]\s*([^\s>+~,]+)/g)].map(([, compound]) => compound);
+    if (!neighbours.every(hasClass)) found.push(selector);
+    const ends = plain.split(",").map(
+      (one) =>
+        one
+          .trim()
+          .split(/[\s>+~]+/)
+          .at(-1) ?? "",
+    );
+    open.push(ends.every(hasClass));
+  }
+  return found;
+}
+
+it("names every neighbour in a selector by its class", () => {
+  // Otherwise the browser works out a whole conversation anew with every part of an answer: 0.1 s in a long one.
+  const vague = ["* + * {}", ".a > :checked + span {}", "li { & + & {} }", ".a > li { @media print { & ~ & {} } }"];
+  for (const css of vague) expect(vagueNeighbours(css), css).toHaveLength(1);
+  const exact = [".a + .b {}", ".a { & + & {} }", ".a:has(+ .b) > i {}", "i:nth-child(2n + 1) {}", "/* * + * */ i {}"];
+  for (const css of exact) expect(vagueNeighbours(css), css).toEqual([]);
+  expect(vagueNeighbours(read(/\.css$/))).toEqual([]);
+});
+
 it("has words that can be read on and in every colour of the own messages, and links as well", () => {
   const named = new Map(
     [...read(/tokens\.css$/).matchAll(/(--color-[\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)].map(
