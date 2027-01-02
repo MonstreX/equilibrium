@@ -32,6 +32,7 @@ it, another one opens a single action with its output or its edit.
   For the others it waits until the answer ends, and so do commands. The button for sending tells what will happen.
 - If messages are to wait, set **A message while the agent works** to **Waits for the end of the answer**. **Send now** at a waiting message sends it into
   the answer after all.
+- A message that the agent has not taken yet stands in the input field, or above it as soon as you write on. **Change** gives it back to you.
 - A question beside the work: `/btw what is done so far?` The answer comes in a panel of its own, the work goes on, and the conversation stays clean. Works
   with Claude Code and Codex.
 
@@ -107,7 +108,17 @@ If you do not want that, switch off **Agents show pictures and pages in chats** 
 `Ctrl` + `F` searches in the open conversation, `F3` goes to the next match. Only the loaded part is searched: older messages come when you scroll up. To search in
 all conversations at once, see [Conversations](conversations.md#searching-by-what-was-said).
 
-Point at a message, yours or the agent's: at its right come the button to copy it, and the day and the time.
+Point at a message, yours or the agent's: below it come the day, the time and the button to copy it.
+
+## The look of a chat
+
+**Settings** → **Chat** → **Chat style** changes the open chat at once:
+
+- **Your messages**, their look and colour: at the right, at the left or over the whole width; a block, a block with a strip, a bubble, or only coloured text.
+- **Around opened actions**: a line at the left, a thin frame, nothing, or cards.
+- **Part with the input field**: a footer over the whole width, or a block with a frame.
+- **Limits and context of the open tab**: bars with or without names, or only numbers, in the middle of the status bar; or in the chat.
+- **Time and the button to copy**, **Width of the text**, **Distances**, **Text**, and where **A message that is not sent yet** stands.
 
 ## From the chat to the terminal and back
 

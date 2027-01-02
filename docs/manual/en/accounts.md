@@ -51,7 +51,7 @@ merged and where the former folder is kept as a whole. Nothing is deleted.
 - Pale bars are older than a quarter of an hour. The app asks for new numbers of open agents about every five minutes, **Refresh limits** in the choice below the input field at once.
 - The hint of the bars says when each limit is reset and under which account you work.
 
-Limits are known for Claude Code and Codex. A chat shows all three bars below the input field. They can also stand in the list of projects and on tabs: that is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
+Limits are known for Claude Code and Codex. For the open chat or terminal all three bars stand in the middle of the status bar. They can also stand in the list of projects and on tabs: that is chosen in **Settings** → **Agents and accounts** → **Show limits and context**.
 
 The context is not a limit, but it uses them up: with every step the agent reads all of it again. So the fuller it is, the quicker the limits go. Near its end the agent shortens the conversation by itself and forgets details then. With Claude Code that end is usually near 400,000 tokens, also for models with a larger window; `/autocompact` changes it. You can do it earlier with `/compact`, and for new work a new session is better than a full one.
 

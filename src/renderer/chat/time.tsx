@@ -3,8 +3,9 @@ import { isRun, type Shown } from "./groups";
 
 const format = (options: Intl.DateTimeFormatOptions) =>
   perLanguage((language) => new Intl.DateTimeFormat(language, options));
-const clock = format({ timeStyle: "short" });
-const shortDay = format({ day: "numeric", month: "numeric" });
+const short = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" } as const;
+const thisYear = format(short);
+const otherYear = format({ ...short, year: "numeric" });
 const longDay = format({ dateStyle: "long" });
 const whole = format({ dateStyle: "long", timeStyle: "medium" });
 
@@ -32,13 +33,13 @@ export function DayLine({ at }: { at: number }) {
   );
 }
 
-/** When a message was said. The day is left out where a line above tells it; nothing is shown if nobody knows the time. */
+/** When a message was said, with its day; nothing is shown if nobody knows the time. */
 export function Said({ at }: { at: number | undefined }) {
   if (at === undefined) return null;
+  const isThisYear = new Date(at).getFullYear() === new Date().getFullYear();
   return (
     <time className="said" dateTime={iso(at)} title={whole().format(at)}>
-      <span className="said__day">{shortDay().format(at)}</span>
-      <span>{clock().format(at)}</span>
+      {(isThisYear ? thisYear : otherYear)().format(at)}
     </time>
   );
 }

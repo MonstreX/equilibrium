@@ -1,5 +1,6 @@
 import { accountOfTab } from "@shared/accounts";
 import { aboutAgent, agentsOn } from "@shared/agents";
+import { isQueued } from "@shared/chat";
 import { dataUrlOf } from "@shared/pictures";
 import { isTaskStep } from "@shared/tasks";
 import { t } from "@shared/texts";
@@ -54,7 +55,7 @@ interface FeedProps {
   loadEarlier?: LoadEarlier;
   /** Stands there as long as nothing has been said. */
   empty: ReactNode;
-  /** The time of every message can always be seen, and a line stands between two days. */
+  /** A line stands between two days. */
   dated?: boolean;
 }
 
@@ -97,7 +98,14 @@ function useEnd(list: FeedProps["list"]) {
 }
 
 /** Everything that was said and done in a conversation. */
-export function Feed({ list, items, works = false, busy = null, folder, live, loadEarlier, empty, dated }: FeedProps) {
+export function Feed(props: FeedProps) {
+  const { list, items: all, works = false, busy = null, folder, live, loadEarlier, empty, dated } = props;
+  const { followAnswer, chatWaiting } = useSettings();
+  // The others stand at the field, see `Waiting`.
+  const items = useMemo(
+    () => (chatWaiting === "feed" ? all : all.filter((item) => !isQueued(item))),
+    [all, chatWaiting],
+  );
   const end = useEnd(list);
   useEndInView(list);
   const { shown, nested } = useMemo(() => {
@@ -105,7 +113,6 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
     return { shown: groupRuns(top, works), nested };
   }, [items, works]);
   const days = useMemo(() => (dated ? daysOf(shown) : new Map<string, number>()), [dated, shown]);
-  const { followAnswer } = useSettings();
   /** Has been shown at its end. */
   const begun = useRef(false);
   const said = items.findLast(({ type }) => type === "user")?.id;
@@ -140,7 +147,7 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
   };
   return (
     <div
-      className={`chat__items${dated ? " chat__items--dated" : ""}`}
+      className="chat__items"
       ref={list}
       role="log"
       // Without a text field beside it, the keys have to reach it: a click into it gives it the focus.
@@ -152,7 +159,7 @@ export function Feed({ list, items, works = false, busy = null, folder, live, lo
       onScroll={end.note}
     >
       {loadEarlier && <Earlier load={loadEarlier} list={list} />}
-      {items.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
+      {all.length === 0 && !loadEarlier && <div className="chat__empty">{empty}</div>}
       {shown.flatMap(parts)}
       {live && !works && isStoppedByLimit(items) && <GoOn tab={live.tab} />}
     </div>
@@ -181,7 +188,7 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
           <PictureOwner value={item.id}>
             <Markdown text={item.text} growing={item.streaming} />
           </PictureOwner>
-          {!item.streaming && <Beside item={item} />}
+          {!item.streaming && <Signs item={item} />}
         </article>
       );
     case "thinking":
@@ -215,14 +222,12 @@ const Item = memo(function Item({ item, nested, folder, live, busy, onOpen }: It
   }
 });
 
-/** At the right of a message, the user's or the agent's. At the left there is only the sign of work. */
-const Beside = ({ item: { text, at } }: { item: Extract<ChatItem, { type: "user" | "text" }> }) => (
-  <div className="answer__side">
-    <div className="answer__tools">
-      {/* A message can be only pictures. */}
-      {text.trim() && <CopyButton text={text} />}
-      <Said at={at} />
-    </div>
+/** Below a message, the user's or the agent's. */
+const Signs = ({ item: { text, at } }: { item: Extract<ChatItem, { type: "user" | "text" }> }) => (
+  <div className="signs">
+    <Said at={at} />
+    {/* A message can be only pictures. */}
+    {text.trim() && <CopyButton text={text} />}
   </div>
 );
 
@@ -270,7 +275,7 @@ function UserMessage({ item, busy, tab }: UserMessageProps) {
           <p className="question__text">{item.handed}</p>
         </details>
       )}
-      <Beside item={item} />
+      <Signs item={item} />
     </article>
   );
 }

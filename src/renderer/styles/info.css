@@ -2,7 +2,7 @@
 .info {
   position: absolute;
   inset-block-end: 100%;
-  inset-inline: 0;
+  inset-inline: var(--composer-side);
   display: flex;
   flex-direction: column;
   max-block-size: min(calc(32 * var(--rem)), 65vh);

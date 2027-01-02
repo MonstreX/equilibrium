@@ -1,6 +1,7 @@
 import type { OwnAgent, ProviderId } from "./agents";
 import type { SoundChoice } from "./alerts";
 import type { Arrangement } from "./arrangement";
+import type { ChatLook } from "./chat-look";
 import type { Machine } from "./machines";
 import type { UpdatePeriod } from "./updates";
 
@@ -35,7 +36,7 @@ export interface NewChat {
   effort?: string;
 }
 
-export interface Settings {
+export interface Settings extends ChatLook {
   language: Language;
   /** Theme id, or `system`. */
   theme: string;
@@ -63,7 +64,7 @@ export interface Settings {
   statusBar: boolean;
   /** Below the icon of a project, as soon as a limit is half used. */
   usageOnIcons: boolean;
-  /** Where the bars of limits and context are shown. */
+  /** Where the bars of limits and context are shown. For the open tab `chatLimits` tells the place. */
   usageInProjects: boolean;
   usageInTabs: boolean;
   usageInChat: boolean;

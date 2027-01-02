@@ -70,7 +70,7 @@ A thin line below the work area; it can be hidden in the settings.
 - **R2.** At the right what belongs to the open tab. Chat and terminal: the time of the present or the last work, the folder of the
   terminal. File: line and column, encoding, line endings, language. The environment stands last: that of the terminal,
   otherwise that of the project.
-- **R3.** Account, limits, context and model are not here: they are below the input field, beside the tabs, in the tab and in the card of the project.
+- **R3.** In the middle: limits and context of the open chat or terminal (L1); a shell shows the limits of the account an agent in it would work under. Account and model are not here: they are below the input field and beside the tabs.
 
 ### Language of the interface
 
@@ -164,7 +164,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
   - General: the question before a chat or terminal is closed (always, only when it is busy, never), copying a selection at once, the
     panels and their sides, the language, how often to look for new versions (every day, every week, every month, never).
   - Chat, in groups with headings. Writing: sending with `Enter` or `Ctrl+Enter`, where a message goes that is sent during the work (C8).
-    Answers: following the answer, folding actions, edits and thinking opened at once. Past conversations: the search through their texts.
+    Answers: following the answer, folding actions, edits and thinking opened at once. Chat style: see C16a. Past conversations: the search through their texts.
   - Terminal: the input field, the question before several lines are pasted, the systems of WSL in the "+" menu.
   - Agents and accounts: at the left every agent with its accounts and their states, at the right the chosen one.
     - An agent: where it is installed and in which version, "How to install" where it is missing; whether it is in the menus (one that is
@@ -172,7 +172,7 @@ In work since 2026-12-31 (ADR-0015); `PROGRESS.md` says what is done.
       without questions" only after a confirmation). Open chats keep theirs. Models are known after the first chat with the agent.
     - An account: state, limits, e-mail and plan, its name, the letters and the colour of its sign, "Log in", "Take off the list".
     - "Add…": an account with its login, a search for existing profiles, other agents by a name and a command.
-    - Below: continuing sessions in terminals after a restart, the list of tasks, pictures and pages in chats (C28), where limits and context are shown (list of projects, tabs, chat).
+    - Below: continuing sessions in terminals after a restart, the list of tasks, pictures and pages in chats (C28), where limits and context are shown (list of projects, tabs, open chat or terminal).
   - Browser: access of the agents, the built-in browser for links to `localhost`.
   - Files: the set of icons, diffs in one or two columns, wrapping of long lines, the view of Markdown files, the program for "Open in
     the editor".
@@ -283,6 +283,8 @@ process that was killed.
 - **C8.** The answer can be stopped. A message sent during the work goes into the running answer, as in a terminal: Claude Code and Codex take it at
   their next step. A setting lets it wait in a queue until the answer has ended instead; then a link at the message sends it into the answer after all.
   For an agent that cannot do so it waits in any case, and the button for sending says so. Commands wait, too.
+  - A message comes into the conversation when the agent has taken it. Until then it stands at the input field with the sign of work and the links "Send now" and "Change"; the second puts it back into
+    the field. The only one that waits stands in the field itself, as long as nothing else is written there, otherwise in a line above it. In the settings it can stand there always, or in the conversation.
 - **C9.** Every text in a chat can be selected and copied, also code and output.
 - **C10.** A list of past conversations with a search by name, folder, branch and number: the page "Resume" of the window "Session" (C22). For
   one project it opens from a project without tabs, a button in an empty chat and `/resume`. From a chat a conversation opens in the same tab,
@@ -339,10 +341,16 @@ process that was killed.
   - A part of a word from three letters on is enough, case does not matter. Several words have to be in one message.
   - Messages are read into an index once, then only what is new. Commands, output of programs and service records are not read.
   - The search can be switched off, which deletes the index. The settings show its size and can build it anew.
-- **C11.** Limits and context are shown as bars below the input field, beside the choice of the model.
+- **C11.** Limits and context of a chat are shown in the middle of the status bar (R3); in the chat below the input field if the user wants that or has hidden the status bar.
 - **C12–C15.** See "Chat and terminal".
 - **C16.** While the agent works, a sign turns: beside the message until the answer begins, then beside the last thing it does or writes, in the
   middle of its line. It is the one at the icons of projects (P4a), a little larger and on a plate. The usual model and effort are marked with a star.
+- **C16a.** The look of a chat is chosen in the settings, group "Chat style": place (right, left, whole width), look (block, block with a strip, only the colour of the text, bubble) and colour of the user's
+  messages; what stands around opened actions (thin frame, line at the left, nothing, cards); the part with the input field (footer over the whole width, footer with a field, only a line, block with a frame);
+  time and the button to copy (with the pointer at the left or right, always); limits (bars with names, bars, numbers, in the chat); width, distances, size of the text; where a message waits (C8). Every change holds at once.
+  - At first: messages over the whole width, blue with a strip; opened actions with a line; a footer; bars; a narrow, tight column.
+  - Actions and thoughts are quiet lines without frames, with an arrow behind the words; a click opens them downwards.
+  - Day, time and the button to copy come below a message, as "5 Nov, 11:25" and the button behind it. They move nothing, and the keys reach them. Links are blue with a thin line.
 - **C17.** After a change of the account a note stays in the conversation: from which to which, when, and that the session is the same. It lives while
   the chat is open.
 - **C18.** `/status` and `/usage` open a panel above the input field: limits with their resets, context, use of the session; version, session,
@@ -454,7 +462,7 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
   The limits of all accounts with an open agent are read again about every five minutes, from the same source as `/usage`.
 - **L1.** The card of a project can show three bars for its active tab, always in one order: the limit of five hours (green), of the week (blue), the
   context (magenta), each with its number. Account and time of the reset are in the hint. The same bars without numbers can stand below the name
-  of every tab, those with numbers stand below the input field of a chat. Each place is chosen in the settings; in the list of projects and on tabs they are
+  of every tab, those with numbers stand in the middle of the status bar for the open chat or terminal (C11). Each place is chosen in the settings; in the list of projects and on tabs they are
   off at first. Without the bars the sign of the provider stands before the path of the project. The signs of the providers have the form of their real ones. The choice of an account always shows them.
 - **L2.** The colour changes near the limit, at 75 % and 90 %. A limit of another length than five hours or a week is called by its length.
 - **L3.** Sources for Claude Code:

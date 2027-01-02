@@ -36,6 +36,7 @@ import {
   tokenAt,
   withOwn,
 } from "./suggest";
+import { useWaiting, Waiting } from "./Waiting";
 
 /** Of files that are no pictures the agent gets the paths. One on a server does not reach them, and the call says so. */
 async function mentionsOf(tabId: string, files: File[]): Promise<string> {
@@ -222,7 +223,9 @@ interface Props {
 
 export function Composer({ info, tab, searching }: Props) {
   const { tabId, status, commands } = info;
-  const { text, images } = useDraft(tabId);
+  const draft = useDraft(tabId);
+  const { text, images } = draft;
+  const { waiting, inField } = useWaiting(tabId, draft);
   const { field, token, typing, setToken, follow, enter, leave, put } = useField(tabId, text);
   const [wanted, setMarked] = useState(0);
   const panel = usePanel(tabId, field);
@@ -285,13 +288,14 @@ export function Composer({ info, tab, searching }: Props) {
     <section className={`composer${typing ? " composer--typing" : ""}`} aria-label={t().chat.composer} onDrop={onDrop}>
       <OpenPanel {...{ tab, info, panel, searching }} />
       {choices.length > 0 && <Choices choices={choices} marked={marked} onChoose={choose} />}
+      <Waiting {...{ tab, waiting, inField }} onBack={() => field.current?.focus()} />
       <Shelf tabId={tabId} shelf={tab.shelf} />
       <Pictures tabId={tabId} images={images} />
       <textarea
         ref={field}
-        className="composer__text"
+        className={`composer__text${inField ? " composer__text--waits" : ""}`}
         aria-label={t().chat.message}
-        placeholder={t().chat.placeholder}
+        placeholder={inField?.text ?? t().chat.placeholder}
         value={text}
         onChange={(event) => {
           setDraft(tabId, { text: event.target.value });

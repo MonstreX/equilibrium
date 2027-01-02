@@ -5,6 +5,7 @@ import { t } from "@shared/texts";
 import type { FileTab, Project, Tab } from "@shared/types";
 import { envName } from "../accounts";
 import { useSeconds } from "../components/seconds";
+import { TabUsage } from "../components/UsageView";
 import { openGit, useFiles } from "../files/store";
 import { onLinux } from "../host";
 import { Icon } from "../icons/Icon";
@@ -90,7 +91,7 @@ function FileParts({ tab }: { tab: FileTab }) {
   );
 }
 
-/** At the left what is true for the whole project, at the right what belongs to the open tab, as in VS Code. */
+/** At the left what is true for the whole project, at the right what belongs to the open tab, as in VS Code; limits between them. */
 export function StatusBar({ project }: { project: Project }) {
   const tab = useView(({ app }) => {
     const open = app?.tabs.find(({ id }) => id === app.activeTabs[project.id]);
@@ -98,16 +99,20 @@ export function StatusBar({ project }: { project: Project }) {
   });
   return (
     <section className="status-bar" aria-label={t().status.bar}>
-      <GitParts projectId={project.id} />
-      <span className="status-bar__space" />
-      {(tab?.kind === "chat" || tab?.kind === "terminal") && <WorkParts tab={tab} />}
-      {tab?.kind === "file" && <FileParts tab={tab} />}
-      {/* Linux has only itself and the servers. */}
-      {(!onLinux() || isServer(project.env)) && (
-        <Part hint={t().status.environment}>
-          {envName(tab?.kind === "terminal" ? shellEnv(tab.shell) : project.env)}
-        </Part>
-      )}
+      <div className="status-bar__side">
+        <GitParts projectId={project.id} />
+      </div>
+      {tab && <TabUsage tab={tab} look="status" />}
+      <div className="status-bar__side status-bar__side--end">
+        {(tab?.kind === "chat" || tab?.kind === "terminal") && <WorkParts tab={tab} />}
+        {tab?.kind === "file" && <FileParts tab={tab} />}
+        {/* Linux has only itself and the servers. */}
+        {(!onLinux() || isServer(project.env)) && (
+          <Part hint={t().status.environment}>
+            {envName(tab?.kind === "terminal" ? shellEnv(tab.shell) : project.env)}
+          </Part>
+        )}
+      </div>
     </section>
   );
 }

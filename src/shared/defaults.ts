@@ -1,3 +1,4 @@
+import { USUAL_CHAT_LOOK } from "./chat-look";
 import type { Settings, Theme } from "./types";
 
 export const THEMES: Theme[] = [
@@ -170,6 +171,7 @@ export const DEFAULT_SETTINGS: Settings = {
   foldActions: true,
   openEdits: false,
   showThoughts: false,
+  ...USUAL_CHAT_LOOK,
   pasteWarning: true,
   newChats: {},
   resumeSessions: true,

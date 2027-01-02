@@ -308,6 +308,29 @@ describe("Chats", () => {
       expect(await last()).toMatchObject({ text: "more", queued: true, joins: false });
     });
 
+    it("goes back to the field when the user wants to change it", async () => {
+      const id = await waiting();
+      await chats.takeBack("t", id);
+      expect(takeBack.mock.calls).toEqual([[[id]]]);
+      expect(agent.send).toHaveBeenCalledTimes(2);
+      expect((await items()).map((item) => item.type === "user" && item.text)).toEqual([TEXT.text]);
+      expect(tab.waiting).toMatchObject([{ text: TEXT.text }]);
+      expect(tab.draft).toBe("more");
+    });
+
+    it("stays with the agent if that has just begun with it, and goes back if it waits for the next one", async () => {
+      const id = await waiting();
+      takeBack.mockResolvedValueOnce([]);
+      await chats.takeBack("t", id);
+      expect((await items()).at(-1)).toMatchObject({ id, text: "more" });
+      expect(tab.draft ?? "").toBe("");
+      tab.switchTo = { provider: tab.provider } as ChatTab["switchTo"];
+      await chats.hold("t");
+      await chats.takeBack("t", id);
+      expect((await items()).some((item) => item.id === id)).toBe(false);
+      expect(tab.draft).toBe("more");
+    });
+
     it("is not sent twice if the agent has just begun with it", async () => {
       const id = await waiting();
       takeBack.mockResolvedValueOnce([]);

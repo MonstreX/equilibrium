@@ -20,13 +20,21 @@ body:has(.status-bar) .notice {
   inset-block-end: calc(1.75 * var(--rem) + var(--space-3));
 }
 
-.status-bar__space {
-  flex: 1;
+/* Both take the same room, so that what is between them stands in the middle. */
+.status-bar__side {
+  display: flex;
+  flex: 1 1 0;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.status-bar__side--end {
+  justify-content: end;
 }
 
 .status-bar__part {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   gap: var(--space-1);
   align-items: center;
   min-inline-size: 0;
@@ -40,6 +48,11 @@ body:has(.status-bar) .notice {
     inline-size: calc(1 * var(--rem));
     block-size: calc(1 * var(--rem));
   }
+}
+
+/* Only names and folders become shorter where there is no room. */
+.status-bar__part:has(> :is(.status-bar__name, .status-bar__path)) {
+  flex-shrink: 1;
 }
 
 button.status-bar__part {

@@ -145,6 +145,12 @@ export class Chats {
     });
   }
 
+  /** The user changes a message that waits: it goes back to the text field, unless the agent has begun with it. */
+  async takeBack(tabId: string, itemId: string): Promise<void> {
+    const chat = await this.chat(tabId);
+    await this.inTurn(tabId, () => this.unsent.change(this.tab(tabId), chat, itemId));
+  }
+
   private pass(tabId: string, chat: Chat, message: ChatMessage, isNow = false): void {
     const { id } = message;
     const wantsIn = isNow || this.store.state.settings.duringWork === "answer";
@@ -196,8 +202,7 @@ export class Chats {
   }
 
   async report(tabId: string): Promise<ChatReport | null> {
-    const chat = await this.chat(tabId);
-    return (await chat.agent?.report()) ?? null;
+    return (await (await this.chat(tabId)).agent?.report()) ?? null;
   }
 
   /** The agent of the chat; one that has ended is started again. */
@@ -227,8 +232,7 @@ export class Chats {
   /** Until another one goes on, the agent begins with nothing new. What it has not begun with waits here. */
   async hold(tabId: string): Promise<void> {
     const chat = await this.chat(tabId);
-    const { agent } = chat;
-    const ids = queueOf(chat);
+    const [agent, ids] = [chat.agent, queueOf(chat)];
     if (!agent?.takeBack || ids.length === 0) return;
     chat.holding = true;
     const back = await agent.takeBack(ids).finally(() => (chat.holding = false));
@@ -401,8 +405,7 @@ export class Chats {
     const account = this.accountOf(tab);
     const note = accountNote(chat.items, chat.account, account);
     if (note) this.shown.setItem(tabId, chat, note);
-    chat.account = account;
-    chat.carrier = undefined;
+    Object.assign(chat, { account, carrier: undefined });
     chat.agent = agent = chat.provider.start(
       {
         ...{ env, path, sessionId, resume: chat.saved },

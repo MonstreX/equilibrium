@@ -45,6 +45,16 @@
   padding-inline-start: calc(1.6 * var(--rem));
 }
 
+/* About as large as each other: that of an account is a full circle and looks larger. */
+.agents .provider-icon {
+  block-size: calc(1.32 * var(--rem));
+}
+
+.agents .account-sign {
+  inline-size: calc(1.19 * var(--rem));
+  block-size: calc(1.19 * var(--rem));
+}
+
 .agents__name {
   min-inline-size: 0;
   overflow-wrap: anywhere;

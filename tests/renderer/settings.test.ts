@@ -49,6 +49,7 @@ it("finds a setting by the values it may have", () => {
     ["keys", "keys"],
   ]);
   expect(found("two columns")).toEqual([["files", "diffColumns"]]);
+  expect(found("rose")).toEqual([["chat", "chatMineColor"]]);
   expect(found("marimba")).toEqual([["notifications", "soundAsk", "soundDone"]]);
 });
 
@@ -58,7 +59,7 @@ it("finds the page of the agents by what stands on it, and has the settings of t
   const parts = ["letters", "color", "protocol", "plan", "read only", "take off", "refresh", "log in again"];
   for (const query of parts) expect(found(query), query).toContainEqual(["agents", "agents"]);
   const groups = PAGES.find(({ id }) => id === "chat")?.items.map(({ group }) => group) ?? [];
-  expect([...new Set(groups)]).toEqual(["writing", "answers", "past"]);
+  expect([...new Set(groups)]).toEqual(["writing", "answers", "style", "past"]);
   expect(groups).toEqual(groups.toSorted((a, b) => groups.indexOf(a) - groups.indexOf(b)));
 });
 

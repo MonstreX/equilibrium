@@ -107,7 +107,7 @@ chmod +x bin/*`);
     await field().waitFor();
     await talk("where", `linux ${path} ${stand.home}/.claude`);
     await until("the title", async () => (await active()).title === "where");
-    await page.locator(".composer .usage__part--five-hours", { hasText: "33%" }).waitFor();
+    await page.locator(".status-bar .usage__part--five-hours", { hasText: "33%" }).waitFor();
     await stage.shot("server-chat");
   }, 120_000);
 

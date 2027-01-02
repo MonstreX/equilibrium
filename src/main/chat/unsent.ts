@@ -3,7 +3,7 @@ import { isQueued } from "@shared/chat";
 import type { ChatImage, ChatItem, ChatTab } from "@shared/types";
 import type { Store } from "../store";
 import type { ChatMessage } from "./agent";
-import { letGo } from "./held";
+import { heldIn, letGo } from "./held";
 import { joinTexts, nameTab, taken, takenNow } from "./kept";
 import type { Chat, ChatEvents } from "./opened";
 import type { Shown } from "./shown";
@@ -49,8 +49,8 @@ export class Unsent {
     for (const item of joining) this.shown.setItem(tabId, chat, { ...item, joins: false } as ChatItem);
   }
 
-  /** Takes a message out of the queue of the agent, to be sent once more. There is none if the agent has begun with it. */
-  async fetch(tab: ChatTab, chat: Chat, id: string): Promise<ChatMessage | undefined> {
+  /** Takes a message out of the queue of the agent. There is none if the agent has begun with it. */
+  private async takeOut(tab: ChatTab, chat: Chat, id: string) {
     const { agent } = chat;
     const item = chat.items.find((one) => one.id === id);
     if (!agent?.takeBack || !item || !isQueued(item) || chat.unsent.has(id)) return undefined;
@@ -59,10 +59,28 @@ export class Unsent {
     if (!back.includes(id) || chat.agent !== agent) return undefined;
     if (chat.carrier?.id === id) chat.carrier = undefined;
     this.drop(tab, chat, id);
+    return { text: item.text, images: item.images ?? [] };
+  }
+
+  /** Takes a message out of the queue of the agent, to be sent once more. */
+  async fetch(tab: ChatTab, chat: Chat, id: string): Promise<ChatMessage | undefined> {
+    const own = await this.takeOut(tab, chat, id);
+    if (!own) return undefined;
     // Claude Code leaves out a message whose number it has seen before.
-    const message = { id: randomUUID(), text: item.text, images: item.images ?? [] };
+    const message = { id: randomUUID(), ...own };
     this.keep(tab, chat, message);
     return message;
+  }
+
+  /** The user goes on writing a message that waits, for the agent or for the one after it. */
+  async change(tab: ChatTab, chat: Chat, id: string): Promise<void> {
+    const held = heldIn(chat).find((one) => one.id === id);
+    if (held) {
+      letGo(chat, [id]);
+      this.drop(tab, chat, id);
+    }
+    const own = held ? { text: held.text, images: held.images ?? [] } : await this.takeOut(tab, chat, id);
+    if (own) this.takeBack(tab, own);
   }
 
   /** What the agent has not taken goes back to the text field. `isLast`: there will be no next agent. */

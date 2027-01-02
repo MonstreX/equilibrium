@@ -1,0 +1,324 @@
+/* What the user chooses of the look of a chat, see `shared/chat-look.ts`. The choices are attributes of the root element. */
+
+/* The colour of the user's own messages. */
+:root {
+  --color-mine: var(--color-text);
+
+  &[data-chat-mine-color="blue"] {
+    --color-mine: var(--color-tool-blue);
+  }
+
+  &[data-chat-mine-color="green"] {
+    --color-mine: var(--color-tool-green);
+  }
+
+  &[data-chat-mine-color="violet"] {
+    --color-mine: var(--color-tool-violet);
+  }
+
+  &[data-chat-mine-color="sand"] {
+    --color-mine: var(--color-tool-yellow);
+  }
+
+  &[data-chat-mine-color="rose"] {
+    --color-mine: var(--color-context);
+  }
+}
+
+[data-section="chat"] {
+  /* The width of the conversation and of all below it. */
+  --chat-column: calc(54 * var(--rem));
+  /* Room for the sign of work at the left. */
+  --chat-side: calc(2.4 * var(--rem));
+  --chat-gap: calc(1.5 * var(--rem));
+
+  :root[data-chat-width="narrow"] & {
+    --chat-column: calc(43 * var(--rem));
+  }
+
+  :root[data-chat-width="full"] & {
+    --chat-column: calc(100% - 2 * var(--chat-side));
+  }
+
+  :root[data-chat-density="tight"] & {
+    --chat-gap: calc(0.95 * var(--rem));
+  }
+
+  :root[data-chat-text="larger"] & {
+    --rem: calc(1.12 * var(--rem-chat));
+  }
+}
+
+:root[data-chat-density="tight"] .chat__items {
+  line-height: 1.42;
+}
+
+/* The user's own messages. */
+.question {
+  position: relative;
+  align-self: end;
+  max-inline-size: 82%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--color-mine) 15%, var(--color-background));
+
+  :root[data-chat-mine="left"] & {
+    align-self: start;
+  }
+
+  :root[data-chat-mine="full"] & {
+    align-self: stretch;
+    max-inline-size: 100%;
+  }
+
+  :root[data-chat-mine-look="bar"] & {
+    padding-inline-start: var(--space-4);
+    box-shadow: inset 3px 0 var(--color-mine);
+  }
+
+  :root[data-chat-mine-look="text"] & {
+    padding-inline: 0;
+    background: none;
+    color: color-mix(in oklab, var(--color-mine) 60%, var(--color-text));
+    font-weight: 600;
+  }
+
+  :root[data-chat-mine-look="cloud"] & {
+    border-radius: var(--radius-large);
+  }
+}
+
+/* Day, time and the button to copy, in the gap below a message: they come with the pointer and move nothing. */
+.signs {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  block-size: round(1.2 * var(--rem), 1px);
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  /* Not hidden, so that the keys reach the button. */
+  opacity: 0;
+  pointer-events: none;
+
+  & > .copy-button {
+    inline-size: calc(1.2 * var(--rem));
+    block-size: calc(1.2 * var(--rem));
+  }
+
+  &:focus-within,
+  :is(.answer, .question):hover > &,
+  :root[data-chat-signs="always"] & {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* A short message at one side has room only towards the other. */
+:root[data-chat-signs="left"]:not([data-chat-mine="right"]) .signs,
+:root[data-chat-signs="left"] .answer > .signs,
+:root[data-chat-mine="left"] .question > .signs {
+  inset-inline: 0 auto;
+}
+
+/* Always there, they need more than the gap. */
+:root[data-chat-signs="always"] .chat__items {
+  --signs-room: calc(0.9 * var(--rem));
+
+  & > :is(.answer, .question) {
+    margin-block-end: var(--signs-room);
+  }
+
+  & > :is(.answer, .question) + .working-here > .working {
+    inset-block-end: calc(1px + var(--signs-room));
+  }
+}
+
+/* The part with the text field: a footer over the whole width, whose content is as wide as the conversation. */
+.composer {
+  --composer-side: max(var(--space-4), (100% - var(--chat-column)) / 2);
+
+  position: relative;
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  padding-block: var(--space-3) var(--space-2);
+  padding-inline: var(--composer-side);
+  background: color-mix(in oklab, var(--color-text) 5%, var(--color-background));
+
+  :root[data-chat-bottom="line"] & {
+    border-block-start: 1px solid var(--color-border);
+    background: none;
+  }
+
+  :root[data-chat-bottom="card"] & {
+    --composer-side: 0px;
+
+    inline-size: min(var(--chat-column) + 2 * var(--space-4), 100% - 2 * var(--space-3));
+    margin: 0 auto var(--space-3);
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-large);
+    background: var(--color-surface);
+  }
+
+  :root[data-chat-bottom="card"] &.composer--typing {
+    border-color: var(--color-accent);
+  }
+}
+
+:root[data-chat-bottom="field"] .composer__text {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+  background: var(--color-background);
+}
+
+:root[data-chat-bottom="card"] .composer__text {
+  padding: var(--space-1) var(--space-2);
+}
+
+/* Messages the agent has not taken yet. */
+.waiting {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+/* Its words are in the field above this line; the choices stand below both. */
+.waiting--in-field {
+  order: 1;
+
+  & ~ .composer__bar {
+    order: 2;
+  }
+}
+
+.composer__bar .provider-icon {
+  inline-size: calc(1.3 * var(--rem));
+}
+
+.waiting__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.waiting__sign {
+  --snake-gap: 1px;
+
+  flex: none;
+  inline-size: calc(3 * round(0.22 * var(--rem), 1px) + 2px);
+  block-size: calc(3 * round(0.22 * var(--rem), 1px) + 2px);
+}
+
+.waiting__text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer__text--waits::placeholder {
+  color: color-mix(in oklab, var(--color-text) 68%, var(--color-background));
+  opacity: 1;
+}
+
+/* What can be opened: a quiet line with its arrow behind the words. As cards, see `tools.css`. */
+:root:not([data-chat-opened="card"]) {
+  & :is(.tool-card__line, .tool-group__line, .thinking__line) {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    color: var(--color-muted);
+
+    &:hover,
+    &:hover > .tool-card__detail {
+      color: var(--color-text);
+    }
+
+    & > .chevron {
+      order: 1;
+    }
+  }
+
+  & :is(.tool-card__line, .tool-group__line) {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-small);
+
+    &:hover {
+      background: none;
+    }
+  }
+
+  & .tool-card {
+    border: 0;
+    border-radius: 0;
+  }
+
+  & .tool-card__title {
+    color: var(--color-text);
+  }
+
+  & .tool-card__state {
+    margin-inline-start: 0;
+  }
+
+  /* That it went well goes without saying; screen readers are told. */
+  & .tool-card__state--done {
+    inline-size: 0;
+    margin-inline-start: calc(-1 * var(--space-2));
+    overflow: hidden;
+  }
+
+  & .tool-card__body {
+    margin-block-start: var(--space-2);
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* Around what was opened. The actions of a group are inside of that of the group. */
+:root[data-chat-opened="line"] {
+  & .tool-group:not(.tool-group--over) > .tool-group__items > .tool-card > .tool-card__body,
+  & .thinking > .markdown {
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-border);
+  }
+
+  & .thinking > .markdown {
+    margin-block-start: var(--space-2);
+  }
+}
+
+:root[data-chat-opened="frame"] {
+  & .tool-group--over > .tool-group__items,
+  & .tool-group:not(.tool-group--over) > .tool-group__items > .tool-card > .tool-card__body,
+  & .thinking > .markdown {
+    padding: var(--space-3);
+    border: 1px solid color-mix(in oklab, var(--color-text) 9%, var(--color-background));
+    border-radius: var(--radius-large);
+  }
+
+  & .thinking > .markdown {
+    margin-block-start: var(--space-2);
+  }
+}
+
+:root[data-chat-opened="none"] {
+  & .tool-group--over > .tool-group__items,
+  & .tool-group:not(.tool-group--over) > .tool-group__items > .tool-card > .tool-card__body,
+  & .thinking > .markdown {
+    padding-inline-start: var(--space-4);
+    border: 0;
+  }
+}

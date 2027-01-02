@@ -24,11 +24,12 @@ one click goes on after a limit has stopped the work (C24a); a message during th
 After 0.4.0, not released yet: the app looks for updates by the usual addresses of a release and not by the interface of GitHub for programs, which answers an address only 60 times
 an hour (ADR-0013). Versions up to 0.4.0 still ask that one. The signs of the agents have their real forms, in the list of projects the sign stands before the path (L1),
 the signs at the icons are smaller, the bars there equally thick (L1a), and the sign of work in a chat is smaller and no longer blue (C16).
+The chat has another look, every part of it can be chosen (C16a), limits stand in the status bar (R3), and a message waits at the field until the agent takes it (C8). The pictures of the manual still show the old look.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
 Last whole runs, of 0.4.0: 1899 unit tests, 624 tests of the built app on Windows and 498 on Debian, none failed.
-Once in a whole run before that `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after that passed. The cause is not known.
+Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an agent that the page had crashed, though the next one was on its way; 24 tries after the first time passed. The cause is not known.
 
 ## Known defects
 

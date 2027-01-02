@@ -1,15 +1,17 @@
 import { ARRANGEMENTS, partsOf } from "@shared/arrangement";
+import { CHAT_LOOK, type ChatLook } from "@shared/chat-look";
 import { THEMES } from "@shared/defaults";
 import { LANGUAGES, type Texts, t } from "@shared/texts";
 import { UPDATE_PERIODS } from "@shared/updates";
 import { onLinux } from "../host";
 import { useView } from "../state";
 import { Agents, agentWords } from "./Agents";
-import { check, choice, grouped, type Item, number } from "./controls";
+import { Choice, check, choice, grouped, type Item, number } from "./controls";
 import { Distros } from "./Distros";
 import { EditorChoice } from "./EditorChoice";
 import { Keys, keyWords } from "./Keys";
 import { Machines } from "./Machines";
+import { MineColor } from "./MineColor";
 import { sectionLook } from "./SectionLook";
 import { sound, volume } from "./Sound";
 import { TextIndex } from "./TextIndex";
@@ -24,6 +26,19 @@ const themes = () => [
   { value: "system", name: t().appearance.asSystem },
   ...[...THEMES, ...(useView.getState().app?.settings.customThemes ?? [])].map(({ id, name }) => ({ value: id, name })),
 ];
+
+/** A choice of the look of a chat. */
+const style = (name: keyof ChatLook): Item => {
+  const names = (): Record<string, string> => t().settings.chatStyle[name];
+  return {
+    id: name,
+    names: [name],
+    draw: (field) => (
+      <Choice id={field} name={name} options={CHAT_LOOK[name].map((value) => ({ value, name: names()[value] }))} />
+    ),
+    words: () => Object.values(names()),
+  };
+};
 
 const ALL_PAGES: { id: PageId; items: Item[] }[] = [
   {
@@ -77,6 +92,22 @@ const ALL_PAGES: { id: PageId; items: Item[] }[] = [
         ]),
       ]),
       ...grouped("answers", [check("followAnswer"), check("foldActions"), check("openEdits"), check("showThoughts")]),
+      ...grouped("style", [
+        style("chatMine"),
+        style("chatMineLook"),
+        {
+          ...{ id: "chatMineColor", names: ["chatMineColor"], draw: (field) => <MineColor id={field} /> },
+          words: () => Object.values(t().settings.chatStyle.chatMineColor),
+        },
+        style("chatOpened"),
+        style("chatBottom"),
+        style("chatSigns"),
+        style("chatLimits"),
+        style("chatWidth"),
+        style("chatDensity"),
+        style("chatText"),
+        style("chatWaiting"),
+      ]),
       ...grouped("past", [
         check("searchTexts"),
         { id: "textIndex", names: [], draw: (field) => <TextIndex id={field} />, asks: true },

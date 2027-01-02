@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, it } from "vitest";
+import { CHAT_LOOK } from "../../src/shared/chat-look";
 import { THEMES } from "../../src/shared/defaults";
-import { contrast, readColor } from "./contrast";
+import { contrast, mix, readColor } from "./contrast";
 
 const RENDERER = resolve(import.meta.dirname, "../../src/renderer");
 const read = (extension: RegExp) =>
@@ -19,6 +20,28 @@ it("uses only variables that somebody sets", () => {
   const known = new Set([...own, ...Object.keys(THEMES[0].colors).map((name) => `--color-${name}`)]);
   expect(used.size).toBeGreaterThan(20);
   expect([...used].filter((name) => !known.has(name))).toEqual([]);
+});
+
+it("has words that can be read on and in every colour of the own messages, and links as well", () => {
+  const named = new Map(
+    [...read(/tokens\.css$/).matchAll(/(--color-[\w-]+): light-dark\((#\w{6}), (#\w{6})\)/g)].map(
+      ([, name, light, dark]) => [name, [light, dark]],
+    ),
+  );
+  const chosen = [...read(/chat-look\.css$/).matchAll(/--color-mine: var\((--color-[\w-]+)\)/g)].map(
+    ([, name]) => name,
+  );
+  expect(chosen).toHaveLength(CHAT_LOOK.chatMineColor.length);
+  for (const { name: theme, dark, colors } of THEMES) {
+    const [text, background] = [readColor(colors.text), readColor(colors.background)];
+    const colorOf = (name: string) => readColor(named.get(name)?.[dark ? 1 : 0] ?? colors.text);
+    for (const name of chosen) {
+      const where = `${theme} ${name}`;
+      expect(contrast(text, mix(colorOf(name), background, 0.15)), where).toBeGreaterThan(4.5);
+      expect(contrast(mix(colorOf(name), text, 0.6), background), where).toBeGreaterThan(4.5);
+    }
+    expect(contrast(colorOf("--color-tool-blue"), background), theme).toBeGreaterThan(4.5);
+  }
 });
 
 it("has signs in the toolbar that can be seen on every theme", () => {

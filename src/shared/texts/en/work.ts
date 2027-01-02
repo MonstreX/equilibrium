@@ -26,6 +26,8 @@ export const work = {
     queued: "queued",
     queuedNext: "queued for the next step",
     sendNow: "Send now",
+    change: "Change",
+    waiting: "Messages that are not sent yet",
     limitReached: "Limit reached",
     limitUntil: (time: string) => `Limit reached, resets ${time}`,
     continueAs: (account: string) => `Continue as “${account}”`,

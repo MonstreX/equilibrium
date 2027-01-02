@@ -1,20 +1,7 @@
-.composer {
-  position: relative;
-  display: grid;
-  flex: none;
-  gap: var(--space-2);
-  inline-size: min(calc(56 * var(--rem)), 100% - 2 * var(--space-3));
-  margin: 0 auto var(--space-3);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-large);
-  background: var(--color-surface);
-}
-
 .composer__text {
   min-block-size: calc(2.4 * var(--rem));
   max-block-size: 40vh;
-  padding: var(--space-1) var(--space-2);
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
@@ -22,10 +9,6 @@
   field-sizing: content;
   outline: none;
   resize: none;
-}
-
-.composer--typing {
-  border-color: var(--color-accent);
 }
 
 .composer__bar,
@@ -41,7 +24,7 @@
 }
 
 .composer__send {
-  border-radius: 50%;
+  border-radius: 4px;
 }
 
 .composer__select,
@@ -58,7 +41,7 @@
   padding: var(--space-1);
   border: 0;
   border-radius: var(--radius-small);
-  background: var(--color-surface);
+  background: none;
   color: var(--color-muted);
   font-size: var(--text-small);
   cursor: pointer;
@@ -124,7 +107,7 @@
 .composer__choices {
   position: absolute;
   inset-block-end: 100%;
-  inset-inline: 0;
+  inset-inline: var(--composer-side);
   z-index: 1;
   max-block-size: calc(18 * var(--rem));
   margin-block-end: var(--space-1);

@@ -120,7 +120,8 @@ it("tells whether a message goes into the answer or waits", async () => {
   await button("Send into the answer").waitFor();
   await stage.call("updateSettings", { duringWork: "queue" });
   await button("Queue").click();
-  const more = stage.page.getByRole("article", { name: "Your message" }).filter({ hasText: "more" });
+  await until("the message", async () => (await field().getAttribute("placeholder")) === "more");
+  const more = stage.page.getByRole("list", { name: "Messages that are not sent yet" }).getByRole("listitem");
   await more.getByRole("button", { name: "Send now" }).click();
   await more.getByText("queued for the next step").waitFor();
   expect(await more.count()).toBe(1);

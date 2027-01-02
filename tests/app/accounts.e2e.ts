@@ -54,6 +54,8 @@ it("finds the existing profiles and shows the limits of the current one", async 
   await under("Main");
   await part("five-hours", "7%");
   await part("week", "85%");
+  // An agent that is typed into the shell works under the same account.
+  await page.locator(".status-bar .usage__part--week", { hasText: "85%" }).waitFor();
   await card().locator(".usage__percent--high").waitFor();
   await card().locator(".provider-icon--claude").waitFor();
   const bars = await card()

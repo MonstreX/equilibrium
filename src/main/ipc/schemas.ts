@@ -2,6 +2,7 @@ import { aboutAgent, isAgent, type ProviderId } from "@shared/agents";
 import { RECORDED, SOUNDS } from "@shared/alerts";
 import type { Api } from "@shared/api";
 import { ARRANGEMENTS } from "@shared/arrangement";
+import { CHAT_LOOK } from "@shared/chat-look";
 import { isWindows } from "@shared/env";
 import { GROUP_ICONS } from "@shared/groups";
 import { LOGINS, targetOf } from "@shared/machines";
@@ -170,6 +171,17 @@ const settings = z.strictObject({
   foldActions: z.boolean(),
   openEdits: z.boolean(),
   showThoughts: z.boolean(),
+  chatMine: z.enum(CHAT_LOOK.chatMine),
+  chatMineLook: z.enum(CHAT_LOOK.chatMineLook),
+  chatMineColor: z.enum(CHAT_LOOK.chatMineColor),
+  chatOpened: z.enum(CHAT_LOOK.chatOpened),
+  chatBottom: z.enum(CHAT_LOOK.chatBottom),
+  chatSigns: z.enum(CHAT_LOOK.chatSigns),
+  chatLimits: z.enum(CHAT_LOOK.chatLimits),
+  chatWidth: z.enum(CHAT_LOOK.chatWidth),
+  chatDensity: z.enum(CHAT_LOOK.chatDensity),
+  chatText: z.enum(CHAT_LOOK.chatText),
+  chatWaiting: z.enum(CHAT_LOOK.chatWaiting),
   pasteWarning: z.boolean(),
   newChats,
   resumeSessions: z.boolean(),
@@ -319,6 +331,7 @@ export const schemas = {
   chatInterrupt: z.tuple([id]),
   chatStopWork: z.tuple([id, z.string().min(1).max(200)]),
   chatSendNow: z.tuple([id, z.string().min(1).max(200)]),
+  chatTakeBack: z.tuple([id, z.string().min(1).max(200)]),
   chatAnswer: z.tuple([id, z.string().min(1).max(200), answer]),
   chatConfigure: z.tuple([id, chatOptions]),
   chatRestart: z.tuple([id]),

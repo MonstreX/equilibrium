@@ -90,8 +90,8 @@ it("shows the end of a conversation in the look of the chat, with the time of ev
 
   const times = log.locator(".said");
   expect(await times.count()).toBe(await log.locator(".question, .answer").count());
-  await times.last().waitFor({ state: "visible" });
-  expect(plain(await times.last().innerText())).toBe(clock(SECOND_DAY + (PAIRS - 1) * 1000));
+  const text = await times.last().evaluate((time) => time.textContent ?? "");
+  expect(plain(text)).toBe(`Mar 3, 2026, ${clock(SECOND_DAY + (PAIRS - 1) * 1000)}`);
   expect(await log.locator(".day-line").allInnerTexts()).toEqual(["March 2, 2026", "March 3, 2026"]);
   const facts = await window.locator(".facts").innerText();
   for (const fact of [stray, "Claude · claude-old-1", "main"]) expect(facts).toContain(fact);
@@ -224,34 +224,29 @@ it("goes on with the conversation, and hands it over", async () => {
   const answer = page.getByRole("log").locator(".answer", { hasText: "It is blue now." });
   await answer.waitFor();
   await page.getByRole("textbox", { name: "Message", exact: true }).hover();
-  await answer.locator(".said").waitFor({ state: "hidden" });
+  const seen = () => answer.locator(".signs").evaluate((signs) => getComputedStyle(signs).opacity);
+  expect(await seen()).toBe("0");
   await answer.getByText("It is blue now.").hover();
-  await answer.locator(".said").waitFor({ state: "visible" });
-  expect(plain(await answer.locator(".said").innerText())).toBe(`3/2 ${clock(FIRST_DAY)}`);
+  expect(await seen()).toBe("1");
+  expect(plain(await answer.locator(".said").innerText())).toBe(`Mar 2, 2026, ${clock(FIRST_DAY)}`);
   await stage.shot("chat-time");
-  // The longest time in English has one line as well: above the button in a narrow window, at its right in a wide one.
+  // The longest time in English has one line as well, before the button and inside of the conversation.
   const placed = async (width: number) => {
     await stage.app.evaluate(({ BrowserWindow }, to) => BrowserWindow.getAllWindows()[0].setSize(to, 700), width);
     await until("the window", async () => Math.abs((await page.evaluate(() => window.innerWidth)) - width) < 50);
     return answer.locator(".said").evaluate((time) => {
-      const [day, clock] = time.children;
-      day.textContent = "12/29";
-      clock.textContent = "10:22 PM";
+      time.textContent = "Dec 29, 2026, 10:22 PM";
       const items = time.closest(".chat__items") as HTMLElement;
-      const button = time.previousElementSibling as HTMLElement;
-      const [own, other] = [day.getBoundingClientRect(), clock.getBoundingClientRect()];
+      const button = time.nextElementSibling as HTMLElement;
       const [all, beside] = [time.getBoundingClientRect(), button.getBoundingClientRect()];
-      const middle = all.top + all.height / 2;
       return {
-        isOneLine: own.top === other.top && own.right < other.left,
-        place: all.left >= beside.right && middle > beside.top && middle < beside.bottom ? "right" : "",
-        isAbove: all.bottom <= beside.top + 1,
+        isOneLine: all.width > 5 * all.height,
+        isBefore: all.right <= beside.left,
         over: items.scrollWidth - items.clientWidth,
       };
     });
   };
-  expect(await placed(900)).toEqual({ isOneLine: true, place: "", isAbove: true, over: 0 });
-  expect(await placed(1900)).toEqual({ isOneLine: true, place: "right", isAbove: false, over: 0 });
+  for (const width of [900, 1900]) expect(await placed(width)).toEqual({ isOneLine: true, isBefore: true, over: 0 });
   await answer.getByText("It is blue now.").hover();
   await stage.shot("chat-time-wide");
   assert.deepEqual(stage.problems, []);

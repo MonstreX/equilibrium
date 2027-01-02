@@ -56,35 +56,30 @@ it("shows the answer with its code and names the tab by the first message", asyn
   await until("the answer", async () => (await log()).includes("profile .claude got: hello there"));
   await page.locator(".code__text span[style*=color]").first().waitFor();
   await until("the title", async () => (await chatTab()).title === "hello there");
-  await page.locator(".composer .usage__part--context", { hasText: "12%" }).waitFor();
-  // The button to copy an answer stands beside it and takes no height.
+  await page.locator(".status-bar .usage__part--context", { hasText: "12%" }).waitFor();
+  // The button to copy an answer stands below it and takes no height.
   const answer = await page.locator(".answer").last().boundingBox();
   const words = await page.locator(".answer .markdown").last().boundingBox();
-  const copy = await page.locator(".answer__side .copy-button").last().boundingBox();
+  const copy = await page.locator(".answer .signs .copy-button").last().boundingBox();
   assert(answer && words && copy);
   expect(answer.height).toBeCloseTo(words.height, 0);
-  expect(copy.x).toBeGreaterThanOrEqual(words.x + words.width);
+  expect(copy.y).toBeGreaterThanOrEqual(words.y + words.height - 1);
   // So does the one of the user's message, in the same column. Both come with the pointer, and with them the day and the time.
   const question = page.locator(".question").last();
-  const time = question.locator(".said");
-  const buttons = page.locator(".answer__tools > .copy-button");
-  const seen = () => buttons.evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity).join(" "));
+  const signs = page.locator(".signs");
+  const seen = () => signs.evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity).join(" "));
   await page.getByRole("textbox", { name: "Message", exact: true }).hover();
-  await time.waitFor({ state: "hidden" });
   expect(await seen()).toBe("0 0");
   await question.hover();
-  await time.waitFor({ state: "visible" });
   expect(await seen()).toBe("1 0");
   const own = await question.getByRole("button", { name: "Copy", exact: true }).boundingBox();
-  const [bubble, said] = [await question.boundingBox(), await time.boundingBox()];
+  const [bubble, said] = [await question.boundingBox(), await question.locator(".said").boundingBox()];
   assert(own && bubble && said);
-  expect(own.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
+  expect(own.y).toBeGreaterThanOrEqual(bubble.y + bubble.height - 1);
   expect(own.x + own.width / 2).toBeCloseTo(copy.x + copy.width / 2, 0);
-  // In one line above the button, as there is no room beside it.
+  // In one line, the button behind the time.
   expect(said.width).toBeGreaterThan(3 * said.height);
-  expect(said.y + said.height).toBeLessThanOrEqual(own.y + 1);
-  expect(said.y + said.height).toBeLessThanOrEqual(bubble.y + 1);
-  expect(said.x + said.width).toBeLessThanOrEqual(own.x + own.width + 1);
+  expect(said.x + said.width).toBeLessThanOrEqual(own.x);
   await stage.shot("chat-question-copy");
   // The clipboard belongs to the user of this computer.
   await stage.app.evaluate(({ clipboard }) => {
@@ -99,7 +94,6 @@ it("shows the answer with its code and names the tab by the first message", asyn
   expect(await seen()).toBe("0 0");
   for (let step = 0; step < 20 && (await seen()) !== "0 1"; step++) await page.keyboard.press("Shift+Tab");
   expect(await seen()).toBe("0 1");
-  expect(await page.locator(".answer .said").last().isVisible()).toBe(true);
   await field.click();
   await stage.call("updateSettings", { usageInProjects: true, usageInTabs: true });
   await page.locator(".project .usage__part--context", { hasText: "12%" }).waitFor();
@@ -110,7 +104,7 @@ it("shows limits and context only where the user wants them", async () => {
   const places = [
     { name: "In the list of projects", bars: page.locator(".project--active .usage__part--context") },
     { name: "In tabs", bars: page.locator(".tab-bar__tab--active .usage__part--context") },
-    { name: "Below the input field of a chat", bars: page.locator(".composer .usage__part--context") },
+    { name: "For the open chat or terminal", bars: page.locator(".status-bar .usage__part--context") },
   ];
   const open = async () => {
     await button("Settings").click();
@@ -185,7 +179,7 @@ it("keeps a message in the queue and stops an answer", async () => {
   await say("after that");
   await page.getByText("queued").waitFor();
   // The sign of work stands at the left of the message it is about, and not at the one that waits.
-  const works = page.locator(".chat__items > .question:nth-last-child(2):not(.question--queued)");
+  const works = page.locator(".chat__items > .question").last();
   await works.locator(".working").waitFor();
   assert.equal(await page.locator(".working").count(), 1);
   const [sign, bubble] = [await works.locator(".working").boundingBox(), await works.boundingBox()];
@@ -194,7 +188,7 @@ it("keeps a message in the queue and stops an answer", async () => {
   // Three cubes of three points, two gaps of one, and the plate around them.
   expect(sign.width).toBe(19);
   const copy = await works.getByRole("button", { name: "Copy", exact: true }).boundingBox();
-  expect(copy?.x).toBeGreaterThanOrEqual(bubble.x + bubble.width);
+  expect(copy?.y).toBeGreaterThanOrEqual(bubble.y + bubble.height - 1);
   expect(Math.abs(sign.y + sign.height / 2 - bubble.y - bubble.height / 2)).toBeLessThan(2);
   const bar = page.getByRole("region", { name: "Status bar" });
   await page
@@ -232,7 +226,7 @@ it("shows /usage and /status in a panel until Esc and says nothing to the agent"
   await page.waitForTimeout(200);
   await stage.shot("chat-usage");
   // The small bars got the same fresh numbers.
-  await page.locator(".composer__bar .usage__part--week", { hasText: "83%" }).waitFor();
+  await page.locator(".status-bar .usage__part--week", { hasText: "83%" }).waitFor();
   await page.keyboard.press("Escape");
   await usage.waitFor({ state: "detached" });
 

@@ -11,15 +11,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--chat-gap);
   min-block-size: 0;
-  padding-block: var(--space-4);
-  /* There is always room for the sign of work at the left and for the button of a message at the right. */
-  padding-inline: max(calc(2.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2)
-    max(calc(4.4 * var(--rem)), (100% - calc(54 * var(--rem))) / 2);
+  padding-block: var(--space-4) calc(1.6 * var(--rem));
+  /* In one line with the field below. The bar for scrolling takes its 10 points from the right side. */
+  padding-inline: max(var(--chat-side), (100% - var(--chat-column)) / 2)
+    max(var(--space-2), (100% - var(--chat-column)) / 2 - 10px);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
-  line-height: 1.5;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   user-select: text;
 }
@@ -69,16 +70,6 @@
   justify-content: center;
 }
 
-.question {
-  position: relative;
-  align-self: end;
-  /* Room for the sign of work. */
-  max-inline-size: calc(100% - 3 * round(0.22 * var(--rem), 1px) - 10px - var(--space-2));
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-large);
-  background: var(--color-hover);
-}
-
 .question--queued {
   opacity: 0.7;
 }
@@ -108,13 +99,10 @@
   min-inline-size: 0;
 }
 
-/* As high as the message, so that the button stays in view beside a long one. */
+/* The button of an answer in a panel: as high as the answer, so that it stays in view beside a long one. */
 .answer__side {
   position: absolute;
   inset-block: 0;
-  inset-inline-start: 100%;
-  /* Without a gap, where the pointer would leave the message on its way to the button. */
-  padding-inline-start: var(--space-1);
 }
 
 .markdown {
@@ -164,7 +152,13 @@
 }
 
 .link {
-  color: var(--color-accent);
+  color: var(--color-tool-blue);
+  text-decoration: underline 1px color-mix(in oklab, var(--color-tool-blue) 55%, transparent);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .inline-code {
@@ -319,7 +313,7 @@
 .working-here {
   position: relative;
   block-size: 0;
-  margin-block-start: calc(-1 * var(--space-3));
+  margin-block-start: calc(-1 * var(--chat-gap));
 }
 
 .working-here > .working {

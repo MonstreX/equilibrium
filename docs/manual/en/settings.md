@@ -15,6 +15,7 @@
 | | **Theme colors** | Change any colour: the app makes a copy of the theme for it |
 | **Chat** | **A message while the agent works** | In the queue, or into the running answer |
 | | **Fold finished actions** | Switch it off to see every action |
+| | **Chat style** | Place, look and colour of your messages, the part with the input field, limits, width and more, see [Chats](chats.md#the-look-of-a-chat) |
 | **Terminal** | **Input field at the bottom of the terminal** | Off: you type into the shell itself |
 | **Agents and accounts** | **New chats** | The permissions, model and effort they begin with, for each agent |
 | | **Agents keep a list of their tasks in chats** | The panel with tasks |

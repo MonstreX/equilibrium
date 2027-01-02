@@ -73,7 +73,7 @@ interface ChoiceProps {
   options: Option<Value>[];
 }
 
-function Choice({ id, name, options }: ChoiceProps) {
+export function Choice({ id, name, options }: ChoiceProps) {
   const value = useSettings()[name];
   return (
     <select

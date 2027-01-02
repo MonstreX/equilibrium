@@ -30,6 +30,8 @@ export const work: typeof en = {
     queued: "в очереди",
     queuedNext: "уйдёт на ближайшем шаге",
     sendNow: "Отправить сейчас",
+    change: "Изменить",
+    waiting: "Ещё не отправленные сообщения",
     limitReached: "Лимит исчерпан",
     limitUntil: (time) => `Лимит исчерпан до ${time}`,
     continueAs: (account) => `Продолжить под «${account}»`,

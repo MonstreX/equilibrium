@@ -1,3 +1,4 @@
+import { CHAT_LOOK_NAMES } from "@shared/chat-look";
 import { DEFAULT_SETTINGS, findTheme } from "@shared/defaults";
 import { chatFontOf, terminalFontOf } from "@shared/sections";
 import type { Settings, Theme } from "@shared/types";
@@ -32,7 +33,9 @@ export function fontStack(fonts: string, usual: string): string {
 /** Passes the theme, the fonts and the sizes to the style sheets. */
 export function useDocumentStyle(theme: Theme, settings: Settings): void {
   useEffect(() => {
-    const { style } = document.documentElement;
+    const { style, dataset } = document.documentElement;
+    // As `data-chat-mine`, see chat-look.css.
+    for (const name of CHAT_LOOK_NAMES) dataset[name] = settings[name];
     const { ansi, ...colors } = theme.colors;
     for (const [name, value] of Object.entries(colors)) style.setProperty(`--color-${name}`, value);
     style.setProperty("--color-danger", ansi[1]);

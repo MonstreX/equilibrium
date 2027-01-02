@@ -118,7 +118,7 @@ it("talks in a chat and acts only after a permission", async () => {
   await idle(chat);
   assert.equal((await saved(chat)).title, "hello there");
   // The same number that Codex itself shows in the terminal, see below.
-  await stage.page.locator(".composer__bar .usage__part--context", { hasText: "31%" }).waitFor();
+  await stage.page.locator(".status-bar .usage__part--context", { hasText: "31%" }).waitFor();
   await stage.page.locator(".tab-bar__tab--active .provider-icon--codex").waitFor();
 
   const made = join(stage.folder, "made.txt");

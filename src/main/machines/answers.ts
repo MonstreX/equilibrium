@@ -111,6 +111,7 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   chatInterrupt: nothing,
   chatStopWork: nothing,
   chatSendNow: nothing,
+  chatTakeBack: nothing,
   chatAnswer: nothing,
   chatConfigure: nothing,
   chatRestart: nothing,
