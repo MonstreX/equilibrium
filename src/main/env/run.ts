@@ -11,15 +11,18 @@ import { host } from "./host";
  * (nvm and similar only appear in an interactive login shell). Anything the shell's
  * startup files print is dropped, so stdout belongs to the command alone.
  */
-const LOGIN_IN_WSL =
-  'exec 3>&1 1>/dev/null; shell=$(getent passwd "$(id -u)" | cut -d: -f7); ' +
+const LOGIN_SHELL =
+  'shell=$(getent passwd "$(id -u)" | cut -d: -f7); ' +
   'case "$shell" in */bash|"") exec bash -lic "$0";; esac; ' +
   'export ADE_LINE="$0"; exec "$shell" -l -i -c \'exec bash -c "$ADE_LINE"\'';
 
+const LOGIN_IN_WSL = `exec 3>&1 1>/dev/null; ${LOGIN_SHELL}`;
+
+const assigned = (vars: Vars): string[] =>
+  Object.entries(vars).flatMap(([key, value]) => (typeof value === "string" ? [`${key}=${value}`] : []));
+
 export function wslLoginArgs(distro: string, command: string[], cwd: string | undefined, vars: Vars = {}): string[] {
-  const assignments = Object.entries(vars)
-    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
-    .map(([key, value]) => shellQuote(`${key}=${value}`));
+  const assignments = assigned(vars).map(shellQuote);
   const line = [
     ...(cwd ? [`cd ${shellQuote(cwd)} &&`] : []),
     "exec env",
@@ -28,6 +31,17 @@ export function wslLoginArgs(distro: string, command: string[], cwd: string | un
     "1>&3 3>&-",
   ].join(" ");
   return ["-d", distro, "--exec", "bash", "-c", LOGIN_IN_WSL, line];
+}
+
+/**
+ * The same for a program whose errors the user reads: those of the startup files are dropped as well. These files get the
+ * variables, too, so that whatever they start can be found by the mark of its tab.
+ */
+export function wslQuietLoginArgs(distro: string, command: string[], vars: Vars = {}): string[] {
+  const all = assigned(vars);
+  const line = ["exec env", ...[...all, ...command].map(shellQuote), "1>&3 2>&4 3>&- 4>&-"].join(" ");
+  const script = `exec 3>&1 4>&2 1>/dev/null 2>&1; ${LOGIN_SHELL}`;
+  return ["-d", distro, "--exec", "env", ...all, "bash", "-c", script, line];
 }
 
 export interface SpawnRequest {
@@ -53,8 +67,7 @@ export function spawnIn({ env, command, args, isQuoted, cwd, vars, signal }: Spa
   refuseServer(env);
   const distro = distroOf(env);
   if (distro) {
-    const home = process.env.ADE_WSL_HOME ? { HOME: process.env.ADE_WSL_HOME } : {};
-    return spawn("wsl.exe", wslLoginArgs(distro, [command, ...args], cwd, { ...vars, ...home }), {
+    return spawn("wsl.exe", wslLoginArgs(distro, [command, ...args], cwd, { ...vars, ...ownHome() }), {
       env: cleanEnv(),
       signal,
       windowsHide: true,
@@ -102,17 +115,24 @@ export function runAgent(request: Omit<SpawnRequest, "signal">, input: string, t
   });
 }
 
-/** Runs a command that needs no login environment (git, readlink, mkdir…). */
+/** A system of WSL in which tests have a home of their own. */
+const ownHome = (): Vars => (process.env.ADE_WSL_HOME ? { HOME: process.env.ADE_WSL_HOME } : {});
+
+/**
+ * Runs a command that needs no login environment (reading with git, readlink, mkdir…). With `login` it gets the one of a
+ * terminal inside of WSL as well; the computer itself has it already.
+ */
 export async function runIn(
   env: EnvId,
   command: string,
   args: string[],
-  options: Omit<RunOptions, "env"> & { vars?: Vars } = {},
+  options: Omit<RunOptions, "env"> & { vars?: Vars; login?: boolean } = {},
 ): Promise<RunResult> {
   refuseServer(env);
-  const { cwd, vars = {}, ...rest } = options;
+  const { cwd, vars = {}, login, ...rest } = options;
   const distro = distroOf(env);
   if (!distro) return run(command, args, { ...rest, cwd, env: cleanEnv({ WSL_UTF8: "1", ...vars }) });
+  if (login) return run("wsl.exe", wslQuietLoginArgs(distro, [command, ...args], { ...vars, ...ownHome() }), rest);
   const assignments = Object.entries(vars).flatMap(([key, value]) => (value ? [`${key}=${value}`] : []));
   const line = [...(assignments.length > 0 ? ["env", ...assignments] : []), command, ...args];
   return run("wsl.exe", ["-d", distro, ...(cwd ? ["--cd", cwd] : []), "--exec", ...line], rest);

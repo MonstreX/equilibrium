@@ -68,6 +68,40 @@ it("does one thing after another in a repository, also after a failure", async (
   expect(order).toEqual(["one begins", "one ends", "two"]);
 });
 
+it("keeps the order in which things were asked for", async () => {
+  const order: number[] = [];
+  const all = Array.from({ length: 40 }, (_, index) => writer.run(ENV, repo, async () => order.push(index)));
+  await Promise.all(all);
+  expect(order).toEqual(all.map((_, index) => index));
+});
+
+it("does one thing after another also for two projects in one repository", async () => {
+  const inside = join(repo, "inside");
+  mkdirSync(inside);
+  let running = 0;
+  let most = 0;
+  const one = async () => {
+    most = Math.max(most, ++running);
+    await pause(30);
+    running--;
+  };
+  await Promise.all([repo, inside, repo, inside].map((path) => writer.run(ENV, path, one)));
+  expect(most).toBe(1);
+});
+
+it("stops at once what has only been asked for", async () => {
+  const done: string[] = [];
+  const asked = writer.run(ENV, repo, async (write) => {
+    await write(["commit", "--allow-empty", "-m", "no"], { canStop: true });
+    done.push("went on");
+  });
+  const [end] = await Promise.all([asked.catch((error: Error) => error.message), writer.stop(ENV, repo)]);
+  expect(end).toBe("Stopped.");
+  expect(done).toEqual([]);
+  await commit("after");
+  expect(git("log", "-1", "--format=%s")).toBe("after");
+});
+
 it("passes a text as it is, with the lines that begin with a hash", async () => {
   await commit('Заголовок\n\n#5 stays, "quotes" and $HOME, too\n');
   expect(git("log", "-1", "--format=%B")).toBe('Заголовок\n\n#5 stays, "quotes" and $HOME, too');

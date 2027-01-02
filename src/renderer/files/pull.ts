@@ -33,10 +33,11 @@ export interface PullReasons {
   both?: string;
 }
 
-/** `way` is missing as long as the server has not answered. */
-export function whyNot(what: GitToPull, way: GitPullWay | undefined, title: string): PullReasons {
+/** `way` is missing as long as the server has not answered. With `isPart` only what the server has is shown. */
+export function whyNot(what: GitToPull, way: GitPullWay | undefined, title: string, isPart = false): PullReasons {
   const words = t().gitPanel;
-  const push = what.sent && what.unsent === 0 ? words.nothingToPush : undefined;
+  const nothing = isPart ? words.pullWholeFirst : words.nothingToPush;
+  const push = what.sent && what.unsent === 0 ? nothing : undefined;
   const needsTitle = way?.kind !== "server" && !title.trim() ? words.pullNeedsTitle : undefined;
   const none = what.total === 0 ? words.pullNone : undefined;
   const request = (way ? undefined : words.pullAsking) ?? (way?.open && words.pullExists) ?? none ?? needsTitle;

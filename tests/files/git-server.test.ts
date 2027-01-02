@@ -24,6 +24,8 @@ beforeAll(() => {
   // Neither the settings of the user nor the program that keeps their logins take part.
   vi.stubEnv("GIT_CONFIG_GLOBAL", ENV === "win" ? "NUL" : "/dev/null");
   vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+  // Git sets it while the tests run as the hook of a commit, and a submodule has its index elsewhere.
+  vi.stubEnv("GIT_INDEX_FILE", undefined);
   for (const who of ["AUTHOR", "COMMITTER"]) {
     vi.stubEnv(`GIT_${who}_NAME`, "Test");
     vi.stubEnv(`GIT_${who}_EMAIL`, "t@test");
@@ -142,6 +144,32 @@ describe("push", () => {
     await pushAll();
     expect(git("ls-remote", "--tags", "origin")).toBe("");
   });
+
+  it.each([
+    ["push.recurseSubmodules", "on-demand"],
+    ["submodule.recurse", "true"],
+  ])(
+    "sends no submodule along with %s, and names one that is not on its server",
+    async (name, value) => {
+      vi.stubEnv("GIT_ALLOW_PROTOCOL", "file");
+      gitIn(root, "init", "-q", "--bare", "-b", "main", `lib ${count}.git`);
+      const library = join(root, `lib ${count}.git`);
+      gitIn(root, "clone", "-q", library, `lib ${count}`);
+      commit(join(root, `lib ${count}`), "first of the library");
+      gitIn(join(root, `lib ${count}`), "push", "-q", "origin", "HEAD:main");
+      git("submodule", "--quiet", "add", library, "lib");
+      commit(join(repo, "lib"), "only here");
+      git("add", "lib");
+      commit(repo, "with the library");
+      git("config", name, value);
+      await expect(pushAll()).rejects.toThrow(/lib/);
+      expect(gitIn(library, "log", "--format=%s", "main")).toBe("first of the library");
+      gitIn(join(repo, "lib"), "push", "-q", "origin", "HEAD:main");
+      await pushAll();
+      expect(onServer("main")).toBe(git("rev-parse", "HEAD"));
+    },
+    30_000,
+  );
 
   it("forces nothing when the server has more, and says to pull first", async () => {
     commit(other, "theirs");

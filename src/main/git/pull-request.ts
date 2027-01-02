@@ -56,19 +56,27 @@ export async function gitToPull(env: EnvId, path: string, wanted?: string): Prom
   const base = [wanted, main, ...USUAL, ...bases].find((name) => name !== undefined && bases.includes(name));
   const baseHash = there.find(({ name }) => name === base)?.hash;
   if (!base || !baseHash) throw new Error(t().git.noBase);
-  const range = [`${baseHash}..${hash}`];
-  const [commits, total, files, unsentOnes] = await Promise.all([
-    gitLog(env, path, MOST_COMMITS, range),
-    numberOf(env, path, range),
-    filesOf(env, path, since(baseHash, hash)),
+  const upTo = async (end: string) => {
+    const range = [`${baseHash}..${end}`];
+    const [commits, total, files] = await Promise.all([
+      gitLog(env, path, MOST_COMMITS, range),
+      numberOf(env, path, range),
+      filesOf(env, path, since(baseHash, end)),
+    ]);
+    return { commits, total, files };
+  };
+  const { sent } = push;
+  const [{ commits, total, files }, onServer, unsentOnes] = await Promise.all([
+    upTo(hash),
+    sent && sent !== hash ? upTo(sent) : undefined,
     output(env, path, ["rev-list", `--max-count=${MOST_COMMITS}`, hash, "--not", `--remotes=${remote}`, "--"]),
   ]);
   const local = new Set(unsentOnes.split("\n"));
   return {
-    ...{ remote, branch, hash, unsent: push.total, behind, ...(push.sent && { sent: push.sent }) },
+    ...{ remote, branch, hash, unsent: push.total, behind, ...(sent && { sent }) },
     ...{ bases, base, baseHash, ...(main === branch && { isMain: true as const }) },
     commits: commits.map((one) => (local.has(one.hash) ? { ...one, isLocal: true as const } : one)),
-    ...{ total, files },
+    ...{ total, files, ...(onServer && { onServer }) },
     uncommitted: changes.slice(0, MOST_NAMES).map((change) => change.path),
   };
 }
@@ -129,9 +137,10 @@ export async function gitSendPull(
   { how, way, shown, title, text, isDraft }: GitPullWanted,
 ): Promise<GitPullSent> {
   const { remote, branch, hash, base } = shown;
-  const repo = await repoAt(env, path, remote);
+  let repo: Repo | undefined;
   let told = "";
   const isSent = await writer.run(env, path, async (write) => {
+    repo = await repoAt(env, path, remote);
     if (!(await isAsShown(env, path, shown))) return false;
     if (how === "request") await checkServer(write, env, path, shown);
     else told = await sendBranch(write, env, path, { remote, branch, hash });

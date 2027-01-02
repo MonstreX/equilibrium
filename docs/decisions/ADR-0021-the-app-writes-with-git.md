@@ -9,7 +9,8 @@ Agents work with git in the same repositories at the same time, and a command th
 
 ## Decision
 - The app calls the `git` of the environment of the project: in Windows, in WSL, on a server. No library: so the settings, hooks, signatures and logins of the user hold, and the result is the one of a terminal.
-- **One way to write.** `src/main/git/write.ts` is the only module that changes a repository. In each repository one thing is done after another. Reading goes on beside it and takes no lock (`call.ts`).
+- **Programs of hooks, filters and logins** are found as in a terminal: in WSL what starts any goes through the login shell of the user, which takes about a second there. Ticks do without it, unless the repository has filters.
+- **One way to write.** `src/main/git/write.ts` is the only module that changes a repository. In each repository one thing is done after another, in the order it was asked for. Reading goes on beside it and takes no lock (`call.ts`).
 - **Locks of others are respected.** If another program holds the repository, the app tries again twice within two seconds and then says so. It never deletes a lock.
 - **What is never done**, also not on a click: `--force` in any form, `--no-verify`, `reset --hard`, `clean`, deleting a branch, changing the settings of git or the identity.
 - **Nothing is sent that was not shown.** Push and pull request get the number of the commit that the window has shown, and refuse if the branch has moved since.

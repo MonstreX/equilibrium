@@ -19,7 +19,11 @@ export async function gitStage(
   isOn: boolean,
 ): Promise<void> {
   await writer.run(env, path, async (write) => {
-    const { changes } = await gitStatus(env, path);
+    // A filter, such as the one for large files, is a program of its own.
+    const [{ changes }, filters] = await Promise.all([
+      gitStatus(env, path),
+      git(env, path, ["config", "--get-regexp", "^filter\\."]),
+    ]);
     const wanted = new Set(files);
     const own = new Set(changes.map((change) => change.path));
     const names = changes
@@ -37,7 +41,7 @@ export async function gitStage(
     const add = ["update-index", "--add", "--remove", "--replace", "-z", "--stdin"];
     // Unlike `restore --staged` it also works before the first commit.
     const reset = ["--literal-pathspecs", "reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul"];
-    await write(isOn ? add : reset, { input: listed(names) });
+    await write(isOn ? add : reset, { input: listed(names), isPlain: filters.stdout === "" });
   });
 }
 
@@ -68,7 +72,7 @@ export async function gitUndoCommit(writer: GitWriter, env: EnvId, path: string,
   await writer.run(env, path, async (write) => {
     const { parents } = await ownCommit(env, path, hash);
     if (parents !== 1) throw new Error(t().git.cannotUndo);
-    await write(["reset", "--soft", `${hash}~1`]);
+    await write(["reset", "--soft", `${hash}~1`], { isPlain: true });
   });
 }
 

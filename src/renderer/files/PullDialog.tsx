@@ -1,4 +1,4 @@
-import { firstWords, type GitPullWanted, type GitPullWay, type GitToPull } from "@shared/pull-request";
+import { firstWords, type GitPullWanted, type GitPullWay, type GitToPull, withoutPush } from "@shared/pull-request";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { useEffect, useId, useRef, useState } from "react";
@@ -150,16 +150,36 @@ function Notes({ what, way, isMoved }: { what: GitToPull; way?: GitPullWay; isMo
   );
 }
 
+function Made({ url, onClose }: { url: string; onClose(): void }) {
+  return (
+    <Modal title={t().gitPanel.pullMade} onClose={onClose}>
+      <p className="git-note">{url}</p>
+      <div className="modal__buttons">
+        <button type="button" className="button" onClick={onClose}>
+          {t().words.close}
+        </button>
+        <button type="button" className="button button--main" data-first-focus onClick={() => send("openLink", url)}>
+          {t().words.open}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 /** The one place where a pull request is made: everything that would go is shown here, and nothing else goes. */
-export function PullDialog({ project, what, onClose }: { project: Project; what: GitToPull; onClose(): void }) {
+export function PullDialog({ project, what: all, onClose }: { project: Project; what: GitToPull; onClose(): void }) {
   const words = t().gitPanel;
-  const { remote, branch, hash, sent, base, baseHash, bases } = what;
+  const { remote, branch, hash, sent, base, baseHash, bases } = all;
+  /** Only what the server has is shown, for a pull request without a Push. */
+  const [wantsSent, setWantsSent] = useState(false);
+  const isPart = wantsSent && all.onServer !== undefined;
+  const what = isPart ? withoutPush(all) : all;
   const [way, setWay] = useState<GitPullWay>();
   /** The commits that were shown when something had changed. */
   const [seen, setSeen] = useState<ReadonlySet<string> | null>(null);
   const [made, setMade] = useState<string>();
   const place = `pull ${project.id} ${branch}`;
-  const own = usePullWords((all) => all[place]);
+  const own = usePullWords((every) => every[place]);
   useEffect(() => {
     let isCurrent = true;
     bridge.invoke("gitPullWay", project.id, remote, branch).then((read) => {
@@ -172,12 +192,15 @@ export function PullDialog({ project, what, onClose }: { project: Project; what:
   const title = own?.title ?? firstWords(what).title;
   const text = own?.text ?? firstWords(what).text;
   const onSend = async (how: GitPullWanted["how"]) => {
+    // It has less than what is shown: that is shown first.
+    if (how === "request" && all.onServer && !isPart) return setWantsSent(true);
     const shown = { remote, branch, hash, base, baseHash, ...(sent && { sent }) };
     const fields = { title, text, isDraft: own?.isDraft ?? false };
     const end = await sendPull(project.id, { how, way: way?.kind ?? "server", shown, ...fields });
     if (end?.kind === "moved") {
       await askPull(project.id, base);
-      setSeen(new Set(what.commits.map((commit) => commit.hash)));
+      setSeen(new Set(all.commits.map((commit) => commit.hash)));
+      setWantsSent(false);
       return;
     }
     // After a failure a part may be done: what is left to do is shown.
@@ -186,20 +209,7 @@ export function PullDialog({ project, what, onClose }: { project: Project; what:
     if (end.kind === "created") setMade(end.url);
     else onClose();
   };
-  if (made)
-    return (
-      <Modal title={words.pullMade} onClose={onClose}>
-        <p className="git-note">{made}</p>
-        <div className="modal__buttons">
-          <button type="button" className="button" onClick={onClose}>
-            {t().words.close}
-          </button>
-          <button type="button" className="button button--main" data-first-focus onClick={() => send("openLink", made)}>
-            {t().words.open}
-          </button>
-        </div>
-      </Modal>
-    );
+  if (made) return <Made url={made} onClose={onClose} />;
   const hasFields = way?.kind !== "server" && !way?.open;
   return (
     <Modal title={words.pullFrom(branch)} look="pull" onClose={onClose}>
@@ -214,6 +224,14 @@ export function PullDialog({ project, what, onClose }: { project: Project; what:
       <div className="pull">
         <div className="pull__part">
           <Notes what={what} way={way} isMoved={seen !== null} />
+          {isPart && (
+            <p className="git-note git-note--warning" role="alert">
+              {words.pullPart}{" "}
+              <button type="button" className="button" onClick={() => setWantsSent(false)}>
+                {words.pullWhole}
+              </button>
+            </p>
+          )}
           {way?.open && (
             <p className="git-note">
               {words.pullOpen(way.open.number, way.open.title)}{" "}
@@ -228,7 +246,7 @@ export function PullDialog({ project, what, onClose }: { project: Project; what:
       </div>
       <Buttons
         projectId={project.id}
-        reasons={whyNot(what, way, title)}
+        reasons={whyNot(what, way, title, isPart)}
         isUnsent={what.unsent > 0}
         onSend={(how) => void onSend(how)}
         onClose={onClose}

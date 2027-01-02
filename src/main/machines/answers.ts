@@ -56,16 +56,22 @@ const change = z.object({
   lines: z.object({ added: z.number(), removed: z.number() }).optional(),
 }) satisfies z.ZodType<GitFileChange>;
 
-const toPull = z.object({
-  ...{ remote: z.string(), branch: z.string(), hash: z.string(), sent: z.string().optional() },
-  ...{ unsent: z.number(), behind: z.number(), bases: texts, base: z.string(), baseHash: z.string() },
-  ...{ isMain: z.literal(true).optional(), total: z.number(), files: z.array(change), uncommitted: texts },
+const pulled = z.object({
+  ...{ total: z.number(), files: z.array(change) },
   commits: z.array(
     z.object({
       ...{ hash: z.string(), author: z.string(), date: z.number(), subject: z.string() },
       isLocal: z.literal(true).optional(),
     }),
   ),
+});
+
+const toPull = z.object({
+  ...{ remote: z.string(), branch: z.string(), hash: z.string(), sent: z.string().optional() },
+  ...{ unsent: z.number(), behind: z.number(), bases: texts, base: z.string(), baseHash: z.string() },
+  ...{ isMain: z.literal(true).optional(), uncommitted: texts },
+  ...pulled.shape,
+  onServer: pulled.optional(),
 }) satisfies z.ZodType<GitToPull>;
 
 const pullWay = z.object({

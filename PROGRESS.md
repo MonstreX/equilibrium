@@ -31,7 +31,8 @@ Newer models of Claude send what they tell the user between two actions as a blo
 English, nothing tells it from a thought, and it stays folded.
 Texts of a chat have colours by their meaning, a line with the time of the work replaces the loader, and the width of the chat has a slider (C16, C16a).
 Git in the side panel is complete (G6 to G14, ADR-0021): commits with ticks, a tree of branches, the history with lines and a search, Fetch, Pull, Push, Merge, Stash, Undo, messages by the agent
-of the chat, and pull requests. A pull request from a fork into the original goes only by the page of GitHub.
+of the chat, and pull requests. A pull request from a fork into the original goes only by the page of GitHub. In WSL whatever may start a hook or a login takes about a second longer than in Windows.
+The independent review of it found two major and ten small defects. All are corrected with tests, without a second review.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

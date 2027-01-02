@@ -9,7 +9,7 @@ import type { SpawnRequest } from "../../src/main/env/run";
 import { pullPage, repoOf } from "../../src/main/git/gh";
 import { gitPullDiff, gitPullWay, gitSendPull, gitToPull, pageIn } from "../../src/main/git/pull-request";
 import { GitWriter } from "../../src/main/git/write";
-import { firstWords, type GitPullWanted, type GitToPull } from "../../src/shared/pull-request";
+import { firstWords, type GitPullWanted, type GitToPull, withoutPush } from "../../src/shared/pull-request";
 
 /** `gh` is never started: no test may reach GitHub. */
 const gh = vi.hoisted(() => vi.fn<(request: SpawnRequest, input: string) => Promise<RunResult>>());
@@ -181,6 +181,11 @@ describe("sending", () => {
     const what = await gitToPull(ENV, repo);
     expect(what).toMatchObject({ sent, unsent: 1, total: 2 });
     expect(what.commits.map(({ isLocal }) => isLocal)).toEqual([true, undefined]);
+    // What is shown before a pull request without a Push.
+    const part = withoutPush(what);
+    expect(part).toMatchObject({ hash: sent, total: 1, unsent: 0, commits: [{ subject: "change" }] });
+    expect(part.files).toEqual([{ path: "a.txt", status: "M", lines: { added: 1, removed: 2 } }]);
+    expect(firstWords(part)).toEqual({ title: "change", text: "" });
     answers("https://github.com/test/shop/pull/8\n");
     expect(await send(wanted(what, { how: "request" }))).toMatchObject({ kind: "created" });
     expect(onServer("feature/new-search")).toBe(sent);

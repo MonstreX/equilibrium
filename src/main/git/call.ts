@@ -36,12 +36,15 @@ const NO_QUESTIONS = {
   ...{ SSH_ASKPASS: process.env.SSH_ASKPASS || "false", SSH_ASKPASS_REQUIRE: "force" },
 };
 
-/** For commands that write, without a limit of time; only `write.ts` may use it. */
+/**
+ * For commands that write, without a limit of time; only `write.ts` may use it. With `login` hooks, filters and logins
+ * find what they find in a terminal.
+ */
 export function gitWriting(
   env: EnvId,
   path: string,
   args: string[],
-  { vars, ...options }: Pick<RunOptions, "input" | "started"> & { vars?: Vars },
+  { vars, ...options }: Pick<RunOptions, "input" | "started"> & { vars?: Vars; login: boolean },
 ): Promise<RunResult> {
   return runIn(env, "git", ["-C", path, ...NAMES, ...args], {
     ...{ timeout: 0, ...options },

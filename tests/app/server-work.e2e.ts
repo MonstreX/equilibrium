@@ -124,6 +124,25 @@ describe.skipIf(whyNoStand())("work on a server", async () => {
     await until("the changes", async () => (await stage.call("gitStatus", project.id)).changes.length === 2, 20_000);
   }, 60_000);
 
+  it("commits there, pushes, goes to another branch and brings it back in", async () => {
+    onServer(`git init -q --bare -b main ${stand.home}/all.git && cd '${path}' && git remote add origin ${stand.home}/all.git &&
+git config user.name a && git config user.email a@b.c`);
+    const there = (command: string) => onServer(`cd '${path}' && git ${command}`).trim();
+    await stage.call("gitStage", project.id, ["a.txt"], true);
+    await stage.call("gitCommit", project.id, "Второй 'коммит'");
+    expect(there("log -1 --format=%s")).toBe("Второй 'коммит'");
+    const { remote, branch, hash } = await stage.call("gitToPush", project.id);
+    await stage.call("gitPush", project.id, { remote, branch, hash });
+    expect(onServer(`git -C ${stand.home}/all.git rev-parse main`).trim()).toBe(hash);
+    await stage.call("gitNewBranch", project.id, "side");
+    await stage.call("gitStage", project.id, ["ещё один.txt"], true);
+    await stage.call("gitCommit", project.id, "on the side");
+    expect(await stage.call("gitToPull", project.id)).toMatchObject({ base: "main", total: 1, unsent: 1 });
+    await stage.call("gitCheckout", project.id, "main");
+    expect(await stage.call("gitMerge", project.id, "side")).toBe("merged");
+    expect(there("status --porcelain")).toBe("");
+  }, 60_000);
+
   it("keeps a second project there and those of this computer apart", async () => {
     const second = await server.addProject(`${stand.home}/second`);
     const own = await server.terminal(second);

@@ -2,8 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { host } from "../../src/main/env/host";
+import { gitCheckout, gitNewBranch, gitPush } from "../../src/main/git/actions";
+import { gitToPush } from "../../src/main/git/branches";
+import { gitCommit, gitStage, gitUndoCommit } from "../../src/main/git/commit";
+import { gitMerge } from "../../src/main/git/merge";
 import { GitWriter, type Write } from "../../src/main/git/write";
 import { inLinux, isLinux, LINUX, until } from "./harness";
 import { onServer, SshStand, whyNoStand } from "./ssh-stand";
@@ -18,6 +22,7 @@ beforeAll(() => {
   vi.stubEnv("GIT_CONFIG_GLOBAL", isLinux ? "/dev/null" : "NUL");
   vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
 });
+afterEach(() => vi.stubEnv("ADE_WSL_HOME", undefined));
 afterAll(() => {
   jobs.dispose();
   vi.unstubAllEnvs();
@@ -79,6 +84,42 @@ describe.skipIf(reason)("git with a server over SSH", async () => {
 });
 
 describe.skipIf(isLinux)("git in WSL", () => {
+  it("ticks, commits, pushes, switches and merges, with hooks that find what a terminal finds", async () => {
+    const home = inLinux("mktemp -d /tmp/ade-home-XXXXXX");
+    vi.stubEnv("ADE_WSL_HOME", home);
+    const folder = `${home}/мой проект`;
+    // What the files of the shell say belongs to nobody's message.
+    inLinux(`mkdir -p ${home}/tools '${folder}' && cd '${folder}' &&
+printf '#!/bin/sh\\necho checked >> ${home}/checked\\n' > ${home}/tools/lint-tool && chmod +x ${home}/tools/lint-tool &&
+printf 'export PATH="$PATH:${home}/tools"\\necho hello\\necho trouble >&2\\n' > ${home}/.bash_profile &&
+git init -q -b main . && git init -q --bare -b main ${home}/all.git && git remote add origin ${home}/all.git &&
+git config user.name T && git config user.email t@t && echo one > a.txt && echo two > b.txt &&
+for hook in pre-commit pre-push; do printf '#!/bin/sh\\nlint-tool || exit 1\\n' > .git/hooks/$hook; chmod +x .git/hooks/$hook; done`);
+    const there = (command: string) => inLinux(`cd '${folder}' && ${command}`);
+    await gitStage(writer, LINUX, folder, ["a.txt"], true);
+    await gitCommit(writer, LINUX, folder, "Первый 'коммит'\n\n- $HOME");
+    expect(there("git log -1 --format=%B")).toBe("Первый 'коммит'\n\n- $HOME");
+    expect(there("git status --porcelain")).toBe("?? b.txt");
+    await gitPush(writer, LINUX, folder, await gitToPush(LINUX, folder));
+    expect(inLinux(`git -C ${home}/all.git log --format=%s main`)).toBe("Первый 'коммит'");
+    await gitNewBranch(writer, LINUX, folder, "side");
+    await gitStage(writer, LINUX, folder, ["b.txt"], true);
+    await gitCommit(writer, LINUX, folder, "second");
+    await gitCheckout(writer, LINUX, folder, "main");
+    expect(await gitMerge(writer, LINUX, folder, "side")).toBe("merged");
+    expect(inLinux(`cat ${home}/checked`).split("\n")).toHaveLength(3);
+    // A filter is a program as well.
+    there(`printf '#!/bin/sh\\ntr a-z A-Z\\n' > ${home}/tools/shout && chmod +x ${home}/tools/shout`);
+    there("git config filter.shout.clean shout && echo '*.up filter=shout' > .gitattributes && echo loud > c.up");
+    await gitStage(writer, LINUX, folder, ["c.up"], true);
+    expect(there("git show :c.up")).toBe("LOUD");
+    // A refusal is shown without the words of the shell.
+    there("printf '#!/bin/sh\\necho no >&2\\nexit 1\\n' > .git/hooks/pre-commit");
+    await expect(gitUndoCommit(writer, LINUX, folder, there("git rev-parse HEAD"))).resolves.toBeUndefined();
+    await expect(gitCommit(writer, LINUX, folder, "third")).rejects.toThrow(/^no$/);
+    inLinux(`rm -rf ${home}`);
+  }, 60_000);
+
   it("ends with the hook it has started", async () => {
     const folder = inLinux("mktemp -d /tmp/ade-git-XXXXXX");
     const mark = `4${Date.now() % 100_000}`;

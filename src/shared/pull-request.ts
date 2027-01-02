@@ -23,9 +23,15 @@ export interface GitToPull {
   commits: (GitCommit & { isLocal?: true })[];
   total: number;
   files: GitFileChange[];
+  /** The same for what the server has of the branch already, if that is not all: a pull request without a Push. */
+  onServer?: Pick<GitToPull, "commits" | "total" | "files">;
   /** What is not committed does not go. */
   uncommitted: string[];
 }
+
+/** What a pull request without a Push would have. */
+export const withoutPush = (what: GitToPull): GitToPull =>
+  what.onServer && what.sent ? { ...what, ...what.onServer, hash: what.sent, unsent: 0 } : what;
 
 /** How a pull request can be made: with the program `gh`, on a page of GitHub, or on a page whose address the server tells after a Push. */
 export interface GitPullWay {

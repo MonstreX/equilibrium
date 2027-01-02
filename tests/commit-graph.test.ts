@@ -46,12 +46,13 @@ it("moves nothing when more commits are read", () => {
   expect(drawn(...all).slice(0, 3)).toEqual(drawn(...all.slice(0, 3)));
 });
 
-it("is quick with a long history of many branches", () => {
+// The time it takes grows with the lanes, so none may stay behind.
+it("needs few lanes for a long history of many branches", () => {
   const commits = Array.from({ length: 1000 }, (_, index) => ({
     hash: `${index}`,
     parents: index % 3 === 0 ? [`${index + 1}`, `${index + 7}`] : [`${index + 1}`],
   }));
-  const from = performance.now();
-  expect(graphOf(commits)).toHaveLength(1000);
-  expect(performance.now() - from).toBeLessThan(50);
+  const rows = graphOf(commits);
+  expect(rows).toHaveLength(1000);
+  expect(Math.max(...rows.map(({ width }) => width))).toBeLessThan(8);
 });

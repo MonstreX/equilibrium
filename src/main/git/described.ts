@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { GitFileChange } from "@shared/git";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
+import { commitOf } from "./branches";
 import { failure, git, output } from "./call";
 import { parseNames } from "./commit-files";
 import { gitLog, PLAIN } from "./git";
@@ -14,15 +15,19 @@ const MOST = 40_000;
 const SUBJECTS = 10;
 
 const SECRET_FILES =
-  /(^|\/)(\.env(\.[^/]*)?|\.envrc|\.npmrc|\.pypirc|[._]netrc|\.pgpass|\.htpasswd|id_(rsa|dsa|ecdsa|ed25519))$/i;
+  /(^|\/)(\.env(\.[^/]*)?|[^/]+\.env|\.envrc|\.npmrc|\.pypirc|[._]netrc|\.pgpass|\.htpasswd|id_(rsa|dsa|ecdsa|ed25519))$/i;
 const SECRET_KINDS = /\.(pem|key|pfx|p12|jks|keystore|kdbx|ppk|tfvars|tfstate)$/i;
 /** Only files with data: a program with such a word in its name is a program. */
 const SECRET_WORDS =
   /(secret|credential|password|token)([^/.]*|[^/]*\.(json|ya?ml|toml|ini|txt|conf|cfg|properties|xml|csv))$/i;
 
+/** Files with data in a folder for secrets. */
+const SECRET_FOLDERS =
+  /(^|\/)\.?(secrets?|credentials?)\/(.*\/)?([^/.]+|[^/]*\.(json|ya?ml|toml|ini|txt|conf|cfg|properties|xml|csv))$/i;
+
 /** Whether a file is there to keep secrets, going by its name. */
 export const looksSecret = (path: string): boolean =>
-  [SECRET_FILES, SECRET_KINDS, SECRET_WORDS].some((names) => names.test(path));
+  [SECRET_FILES, SECRET_KINDS, SECRET_WORDS, SECRET_FOLDERS].some((names) => names.test(path));
 
 export interface Changes {
   /** Lines that came and went, and the name of each file. */
@@ -39,23 +44,25 @@ const cut = (text: string): string => (text.length > MOST ? `${text.slice(0, tex
 
 /** What is staged; with `amends` also what the last commit has, as both become one. */
 export async function stagedChanges(env: EnvId, path: string, amends = false): Promise<Changes> {
-  const base = amends ? ["HEAD~1"] : [];
-  const changes = await changesOf(env, path, ["--cached", ...base], base);
+  const before = amends ? await commitOf(env, path, "HEAD~1") : "HEAD";
+  // The first commit of all is compared with nothing; its number depends on the kind of numbers the repository has.
+  const base = before ?? (await output(env, path, ["hash-object", "-t", "tree", "--stdin"])).trim();
+  const changes = await changesOf(env, path, amends ? ["--cached", base] : ["--cached"], before);
   if (!changes.numbers) throw new Error(t().gitPanel.nothingTicked);
   return changes;
 }
 
 /** What a branch has changed since it left the commit `base`, with its own commits. */
 export const pullChanges = (env: EnvId, path: string, base: string, hash: string): Promise<Changes> =>
-  changesOf(env, path, [`${base}...${hash}`], [`${base}..${hash}`]);
+  changesOf(env, path, [`${base}...${hash}`], `${base}..${hash}`);
 
-/** The changes of `range`, and the commits of `before` beside them. */
-async function changesOf(env: EnvId, path: string, range: string[], before: string[]): Promise<Changes> {
+/** The changes of `range`, and the commits of `before` beside them, if there are any. */
+async function changesOf(env: EnvId, path: string, range: string[], before?: string): Promise<Changes> {
   const diff = ["diff", ...PLAIN, ...range];
   const [names, numbers, log] = await Promise.all([
     output(env, path, [...diff, "--name-status", "-z", "--"]),
     output(env, path, [...diff, "--numstat", "--"]),
-    gitLog(env, path, SUBJECTS, before),
+    before ? gitLog(env, path, SUBJECTS, before === "HEAD" ? [] : [before]) : [],
   ]);
   const files = parseNames(names);
   const namesOf = ({ path, oldPath }: GitFileChange) => (oldPath ? [path, oldPath] : [path]);
@@ -95,7 +102,7 @@ function withChanges(asked: string[], { numbers, diff, secret }: Changes): strin
     `Lines that were added and removed in each file:\n${data("files", numbers)}`,
   ];
   if (secret.length > 0)
-    parts.push(`The content of these is not shown, as they may hold secrets: ${secret.join(", ")}`);
+    parts.push(`The content of these is not shown, as they may hold secrets:\n${data("secret", secret.join("\n"))}`);
   parts.push(diff ? `The changes:\n${data("changes", diff)}` : "The changes themselves are too long or not shown.");
   return parts.join("\n\n");
 }

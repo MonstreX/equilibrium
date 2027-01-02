@@ -19,7 +19,7 @@ The tab **Changes** has the files that differ from the last commit, as a tree or
 The star in the corner of the field has the agent write the message, a title and a short list of the changes: that of the chat you used last in this project, as it knows what was done. Its conversation stays as it is. Read the message before the commit; `Ctrl` + `Z` brings back what you had typed.
 It costs a little of the limits, so it never happens by itself. Of files that may hold passwords or keys, such as `.env`, the agent gets only the names.
 
-The message stays until the commit is made, also after a restart. If a hook of the repository refuses, you see all it says.
+The message stays until the commit is made, also after a restart. If a hook of the repository refuses, you see all it says. Hooks find the same programs as in a terminal.
 
 With **Amend the last commit** the ticked files and the message go into the last commit instead of a new one. That is only possible as long as no server has it.
 
@@ -64,7 +64,7 @@ The button **⋯** beside them has all actions. One that is not possible now is 
 
 - **Merge…** brings the commits of another branch into the current one. If both have changed the same lines, the files stand under **Conflicts** at the top of the changes. Solve them in your editor or ask the agent, tick them, and press **Commit**.
   **Abort merge** makes the files what they were before.
-- **Stash…** takes all changes out of the files, new files too, and keeps them. **Stash pop** puts the newest ones back. If they do not fit any more, they stay kept, and the app says so.
+- **Stash…** takes all changes of the project out of the files, new files too, and keeps them. **Stash pop** puts the newest ones back. If they do not fit any more, they stay kept, and the app says so.
 - **Undo last commit** takes the commit away and leaves its changes ticked; its message is in the field again. That is only possible as long as no server has it.
 
 ## Pull request
@@ -77,7 +77,7 @@ Commits in bold are not on the server yet. The title and the description come fr
 Three buttons send something, and nothing goes without them:
 
 - **Push** sends only the commits.
-- **Pull request** makes only the pull request, for the commits the server has already.
+- **Pull request** makes only the pull request, for the commits the server has already. If some are only here, the window first shows what is left without them, and you press the button once more.
 - **Push + Pull request** does both.
 
 If anything has changed since you opened the window, for example by a commit of an agent, nothing is sent. The window shows what is new, and you press the button again.

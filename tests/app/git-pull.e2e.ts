@@ -116,6 +116,17 @@ it("sends nothing if an agent has committed meanwhile, and marks the new commit"
 it("sends one more commit and makes the pull request", async () => {
   commit("notes.md", "one\n", "Shorter notes");
   await open();
+  // Without a Push it would have less: that is shown before anything is made.
+  await isReady("Pull request");
+  await button("Pull request").click();
+  await dialog.getByText("only what the server has already").waitFor();
+  expect(await dialog.getByText("Shorter notes").count()).toBe(0);
+  expect(await button("Push + Pull request").isDisabled()).toBe(true);
+  expect(await button("Pull request").isEnabled()).toBe(true);
+  expect(calls().every((call) => call.startsWith("pr\nlist"))).toBe(true);
+  await stage.shot("git-pull-part");
+  await button("Show all commits").click();
+  await dialog.getByText("Shorter notes").waitFor();
   // What was written before is still there.
   expect(await title.inputValue()).toBe("Search all of the history");
   await title.fill('Search "all" $HOME');
@@ -155,6 +166,8 @@ it("opens the page of GitHub without gh", async () => {
   // Only for what the server has: the last commit stays here.
   const before = onServer("feature/history-search");
   await isReady("Pull request");
+  await button("Pull request").click();
+  await dialog.getByText("only what the server has already").waitFor();
   await button("Pull request").click();
   await dialog.waitFor({ state: "detached" });
   const links = await stage.app.evaluate(() => (globalThis as unknown as { links: string[] }).links);

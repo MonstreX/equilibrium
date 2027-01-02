@@ -103,6 +103,27 @@ describe("merge", () => {
     expect(await gitStatus(ENV, repo)).not.toHaveProperty("merging");
   });
 
+  it("shows what a hook says that refuses, and speaks of no conflict", async () => {
+    git("switch", "-q", "-c", "side");
+    commit("b.txt", "b\n", "on the side");
+    git("switch", "-q", "main");
+    commit("c.txt", "c\n", "on main");
+    const hook = "#!/bin/sh\necho NEEDS-A-TICKET >&2\nexit 1\n";
+    writeFileSync(join(repo, ".git", "hooks", "commit-msg"), hook, { mode: 0o755 });
+    await expect(merge("side")).rejects.toThrow("NEEDS-A-TICKET");
+    expect(await gitStatus(ENV, repo)).toMatchObject({ merging: true });
+  });
+
+  it("finds a conflict outside of the folder of the project", async () => {
+    mkdirSync(join(repo, "inside"));
+    commit("inside/x.txt", "x\n", "inside");
+    git("switch", "-q", "-c", "side");
+    commit("a.txt", "theirs\n", "on the side");
+    git("switch", "-q", "main");
+    commit("a.txt", "mine\n", "on main");
+    expect(await gitMerge(writer, ENV, join(repo, "inside"), "side")).toBe("conflicts");
+  });
+
   it("goes back to what was there before", async () => {
     await conflict();
     await gitAbortMerge(writer, ENV, repo);
@@ -144,6 +165,24 @@ describe("stash", () => {
     expect(read("a.txt")).toBe("two\n");
     expect(read("new.txt")).toBe("new\n");
     expect(await gitBranches(ENV, repo)).not.toHaveProperty("hasStash");
+  });
+
+  it("leaves alone what is outside of the folder of the project", async () => {
+    const inside = join(repo, "inside");
+    mkdirSync(inside);
+    commit("inside/in.txt", "one\n", "inside");
+    put("a.txt", "mine outside\n");
+    expect(await gitStash(writer, ENV, inside, "")).toBe(false);
+    put("inside/new.txt", "new\n");
+    expect(await gitStash(writer, ENV, inside, "")).toBe(true);
+    put("inside/in.txt", "two\n");
+    put("inside/new [1].txt", "new\n");
+    git("add", "a.txt");
+    expect(await gitStash(writer, ENV, inside, "")).toBe(true);
+    expect((await gitStatus(ENV, inside)).changes).toEqual([]);
+    expect(read("a.txt")).toBe("mine outside\n");
+    await gitStashPop(writer, ENV, inside);
+    expect([read("inside/in.txt"), read("inside/new [1].txt")]).toEqual(["two\n", "new\n"]);
   });
 
   it("says when there is nothing to lay aside or to put back", async () => {

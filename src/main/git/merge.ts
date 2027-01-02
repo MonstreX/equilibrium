@@ -2,12 +2,17 @@ import type { GitMerged } from "@shared/git";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
 import { commitOf, gitBranches } from "./branches";
-import { git } from "./call";
+import { git, output } from "./call";
+import { gitStatus } from "./git";
 import type { GitWriter } from "./write";
 
 /** Bringing two branches together, and changes that are laid aside. */
 
 const isMerging = async (env: EnvId, path: string) => (await commitOf(env, path, "MERGE_HEAD")) !== undefined;
+
+/** From the root on: the project may be a folder inside. */
+const hasConflicts = async (env: EnvId, path: string) =>
+  (await output(env, path, ["ls-files", "--unmerged", "-z", "--", ":/"])) !== "";
 
 /** The short name of a branch, as git takes it into its message; the whole one if the short one means something else. */
 async function nameOf(env: EnvId, path: string, short: string, ref: string): Promise<string> {
@@ -23,18 +28,19 @@ export async function gitMerge(
   branch: string,
   remote?: string,
 ): Promise<GitMerged> {
-  const { branches } = await gitBranches(env, path);
-  const wanted = branches.find((one) => one.name === branch && one.remote === remote);
-  if (!wanted) throw new Error(t().git.noBranch(branch));
-  const short = remote ? `${remote}/${branch}` : branch;
-  const name = await nameOf(env, path, short, `refs/${remote ? "remotes" : "heads"}/${short}`);
   return writer.run(env, path, async (write) => {
+    const { branches } = await gitBranches(env, path);
+    const wanted = branches.find((one) => one.name === branch && one.remote === remote);
+    if (!wanted) throw new Error(t().git.noBranch(branch));
+    const short = remote ? `${remote}/${branch}` : branch;
+    const name = await nameOf(env, path, short, `refs/${remote ? "remotes" : "heads"}/${short}`);
     const before = await commitOf(env, path, "HEAD");
     const wasMerging = await isMerging(env, path);
     try {
       await write(["merge", "--no-edit", name]);
     } catch (error) {
-      if (!wasMerging && (await isMerging(env, path))) return "conflicts";
+      // A hook may have refused although all fits together: then its words count.
+      if (!wasMerging && (await isMerging(env, path)) && (await hasConflicts(env, path))) return "conflicts";
       throw error;
     }
     return (await commitOf(env, path, "HEAD")) === before ? "nothing" : "merged";
@@ -46,11 +52,15 @@ export async function gitAbortMerge(writer: GitWriter, env: EnvId, path: string)
   await writer.run(env, path, (write) => write(["merge", "--abort"]));
 }
 
-/** Takes all changes out of the files and keeps them, new files too. Tells whether there were any. */
+/** Takes all changes out of the files of the project and keeps them, new files too. Tells whether there were any. */
 export async function gitStash(writer: GitWriter, env: EnvId, path: string, message: string): Promise<boolean> {
   return writer.run(env, path, async (write) => {
     const before = await commitOf(env, path, "refs/stash");
-    await write(["stash", "push", "--include-untracked", ...(message ? ["--message", message] : [])]);
+    const isInside = (await output(env, path, ["rev-parse", "--show-prefix"])).trim() !== "";
+    // The rest of the repository is not shown, so nothing of it may go unseen.
+    const here = isInside ? ["--", "."] : [];
+    if (isInside && (await gitStatus(env, path)).changes.length === 0) return false;
+    await write(["stash", "push", "--include-untracked", ...(message ? ["--message", message] : []), ...here]);
     return (await commitOf(env, path, "refs/stash")) !== before;
   });
 }
