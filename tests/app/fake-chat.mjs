@@ -366,6 +366,9 @@ const answers = {
     if (question.startsWith("long") || question.includes("take your time")) await wait(60_000);
     if (question === "refused") throw new Error("Unsupported control request subtype");
     if (question === "limit") return { response: "(API error: 429 the limit)", synthetic: true };
+    const [, file] = question.match(/^1\t0\t(.+)$/m) ?? [];
+    if (question.startsWith("Write the message of the commit"))
+      return { response: `\`\`\`\nAdd ${file}\n\nIt was asked for.\n\`\`\`` };
     const before = history.map(({ question, response }) => `${question} = ${response}`).join("; ");
     return { response: `aside **${question}** after [${before}]` };
   },

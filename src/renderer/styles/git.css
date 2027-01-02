@@ -169,7 +169,20 @@
   border-block-start: 1px solid var(--color-border);
 }
 
+.commit-box__field {
+  display: grid;
+  position: relative;
+}
+
+/* In the corner of the field, and no text runs under it. */
+.commit-box__agent {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+}
+
 .commit-box__message {
+  padding-inline-end: calc(2.2 * var(--rem));
   min-block-size: calc(3 * var(--rem));
   max-block-size: 40vh;
   resize: vertical;

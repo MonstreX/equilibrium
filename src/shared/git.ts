@@ -135,6 +135,12 @@ export interface GitToPush extends GitPushed {
   behind: number;
 }
 
+/** What an agent is asked to describe: the commit that is about to be made, or with `amends` the last one with it. */
+export interface Described {
+  kind: "commit";
+  amends?: boolean;
+}
+
 export interface GitApi {
   gitStatus(projectId: string): GitStatus;
   gitBranches(projectId: string): GitBranches;

@@ -103,6 +103,8 @@ export const WAYS: Record<CoreMethod, Way> = {
   chatReport: "tab",
   chatAside: "tab",
   chatAsideStop: "tab",
+  chatDescribe: "tab",
+  chatDescribeStop: "tab",
   chatToTerminal: "tab",
   terminalToChat: "tab",
 
@@ -233,6 +235,8 @@ const THERE = [
   "chatReport",
   "chatAside",
   "chatAsideStop",
+  "chatDescribe",
+  "chatDescribeStop",
   "chatToTerminal",
   "terminalToChat",
   "keptSessions",

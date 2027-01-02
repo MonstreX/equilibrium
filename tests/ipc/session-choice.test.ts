@@ -222,6 +222,7 @@ describe("openTerminal with a conversation", () => {
       ...{
         files: { handlers: () => ({}) },
         git: { handlers: () => ({}) },
+        describing: { handlers: () => ({}) },
         edits: { handlers: () => ({}) },
         browser: { handlers: () => ({}) },
       },

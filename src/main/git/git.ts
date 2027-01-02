@@ -8,7 +8,7 @@ const MAX_DIFF = 2_000_000;
 /** What git compares with before the first commit. */
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 /** Only text comes out, whatever the user's settings say; the programs named there are not started. */
-const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/"];
+export const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/"];
 
 /** The staged state counts first, but whether a file is there or deleted is decided by the one on the disk. */
 function letterOf([staged, disk]: string): string {

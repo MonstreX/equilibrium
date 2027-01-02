@@ -36,6 +36,9 @@ One or two columns are chosen above the changes.
 2. Write what is done.
 3. Press **Commit** or `Ctrl` + `Enter`. **Commit and Push** then shows the commits that would go to the server.
 
+The star in the corner of the field has the agent write the message: that of the chat you used last in this project, as it knows what was done. Its conversation stays as it is. Read the message before the commit; `Ctrl` + `Z` brings back what you had typed.
+It costs a little of the limits, so it never happens by itself. Of files that may hold passwords or keys, such as `.env`, the agent gets only the names.
+
 The message stays until the commit is made, also after a restart. If a hook of the repository refuses, you see all it says.
 
 With **Amend the last commit** the ticked files and the message go into the last commit instead of a new one. That is only possible as long as no server has it.

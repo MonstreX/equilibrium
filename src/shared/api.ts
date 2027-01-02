@@ -1,4 +1,4 @@
-import type { GitApi } from "./git";
+import type { Described, GitApi } from "./git";
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { MachineQuestion, MachineState } from "./machines";
 import type { NewProject } from "./new-project";
@@ -275,6 +275,9 @@ export interface Api extends GitApi {
   chatAside(tabId: string, question: SideQuestion): SideAnswer;
   /** Gives up the side question that has no answer yet. */
   chatAsideStop(tabId: string): void;
+  /** Has the agent write a text about changes of the project, without a word in the conversation. */
+  chatDescribe(tabId: string, what: Described): string;
+  chatDescribeStop(tabId: string): void;
   chatToTerminal(tabId: string): Tab;
   terminalToChat(tabId: string): Tab;
   /** Windows and the systems of WSL, without those the user has hidden. The page knows the servers. */

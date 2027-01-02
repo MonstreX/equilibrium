@@ -1,11 +1,13 @@
 import type { GitLastCommit } from "@shared/git";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { showNotice } from "../state";
+import { showField, stopWriting } from "./agent-message";
 import { setDraft, useDraft } from "./commit-draft";
 import { askPush, commit, useGitWork } from "./git-work";
 import { useLastCommit } from "./last-commit";
+import { MessageButton } from "./MessageButton";
 
 interface Props {
   project: Project;
@@ -35,12 +37,13 @@ export function CommitBox({ project: { id }, ticked, outside, merging }: Props) 
   const [wanted, setWanted] = useState<string>();
   const cannotAmend = amendOff(last, merging !== undefined);
   const amends = !cannotAmend && wanted === last?.hash ? wanted : undefined;
-  const isNothing = ticked + outside === 0 && !amends;
-  const missing = (isNothing && words.nothingTicked) || (!message.trim() && words.noMessage) || undefined;
+  const nothing = ticked + outside === 0 && !amends ? words.nothingTicked : undefined;
+  const missing = nothing ?? (message.trim() ? undefined : words.noMessage);
   // Git has words of its own for a merge, and it is a commit also if all files are as they were.
   const unsolved = merging?.conflicts ? words.conflicts(merging.conflicts) : undefined;
   const reason = merging ? unsolved : missing;
 
+  const fieldRef = useCallback((field: HTMLTextAreaElement | null) => showField(id, field), [id]);
   const amend = (isOn: boolean) => {
     if (!last) return;
     setWanted(isOn ? last.hash : undefined);
@@ -52,6 +55,7 @@ export function CommitBox({ project: { id }, ticked, outside, merging }: Props) 
       showNotice(reason);
       return;
     }
+    stopWriting(id);
     if (!(await commit(id, message, amends))) return;
     setDraft(id, "");
     setWanted(undefined);
@@ -62,20 +66,24 @@ export function CommitBox({ project: { id }, ticked, outside, merging }: Props) 
   return (
     <div className="commit-box">
       {outside > 0 && <p className="git-note git-note--warning">{words.outside(outside)}</p>}
-      <textarea
-        className="field commit-box__message"
-        rows={3}
-        placeholder={merging ? words.mergeMessage : words.message}
-        aria-label={words.message}
-        value={message}
-        readOnly={work === "commit"}
-        onChange={({ target }) => setDraft(id, target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || !event.ctrlKey) return;
-          event.preventDefault();
-          void make(false);
-        }}
-      />
+      <div className="commit-box__field">
+        <textarea
+          ref={fieldRef}
+          className="field commit-box__message"
+          rows={3}
+          placeholder={merging ? words.mergeMessage : words.message}
+          aria-label={words.message}
+          value={message}
+          readOnly={work === "commit"}
+          onChange={({ target }) => setDraft(id, target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !event.ctrlKey) return;
+            event.preventDefault();
+            void make(false);
+          }}
+        />
+        <MessageButton projectId={id} amends={amends !== undefined} reason={merging ? words.mergeHasWords : nothing} />
+      </div>
       <label className="commit-box__amend" title={cannotAmend ?? words.amendHint}>
         <input
           type="checkbox"

@@ -361,6 +361,8 @@ export const schemas = {
     }),
   ]),
   chatAsideStop: z.tuple([id]),
+  chatDescribe: z.tuple([id, z.strictObject({ kind: z.literal("commit"), amends: z.boolean().optional() })]),
+  chatDescribeStop: z.tuple([id]),
   chatToTerminal: z.tuple([id]),
   terminalToChat: z.tuple([id]),
   listSessions: z.tuple([

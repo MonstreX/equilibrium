@@ -27,6 +27,7 @@ import type { BrowserDesk } from "./browser";
 import type { ChatSwitch } from "./chat-switch";
 import { ChatDesk, showOpen } from "./chats";
 import { openCommand, runCommand } from "./commands";
+import type { Describing } from "./describing";
 import type { CoreHandlers } from "./dispatch";
 import type { EditDesk } from "./edits";
 import type { FileDesk } from "./files";
@@ -84,6 +85,7 @@ export interface Parts {
   folders: TabFolders;
   files: FileDesk;
   git: GitDesk;
+  describing: Describing;
   edits: EditDesk;
   pictures: PictureDesk;
   pages: ShownPageDesk;
@@ -305,6 +307,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     ...userWrites(parts, talk),
     ...files.handlers(),
     ...parts.git.handlers(),
+    ...parts.describing.handlers(),
     ...parts.pages.handlers(),
     ...edits.handlers(),
     ...browser.handlers(),

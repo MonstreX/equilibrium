@@ -68,6 +68,13 @@ export const git = {
     nothingTicked: "Tick the files that go into the commit.",
     noMessage: "Write what is done.",
     outside: (count: number) => `Ticked outside of this folder: ${count}. They go into the commit as well.`,
+    agentWrites: "Have the agent write it",
+    agentHint: (name: string) =>
+      `${name} writes the message from what is ticked and from its conversation, which stays as it is. That costs a little of its limits.`,
+    agentStop: "Stop the agent",
+    agentMissing: "There is no chat in this project whose agent could write the message.",
+    agentCannot: (name: string) => `${name} cannot answer beside its conversation.`,
+    mergeHasWords: "Git has its own words for a merge.",
     amend: "Amend the last commit",
     more: "More actions",
     merge: "Merge",

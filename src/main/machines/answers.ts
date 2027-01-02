@@ -128,6 +128,8 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   chatReport: agentAnswers.report,
   chatAside: agentAnswers.aside,
   chatAsideStop: nothing,
+  chatDescribe: z.string(),
+  chatDescribeStop: nothing,
   chatToTerminal: tab,
   terminalToChat: tab,
 

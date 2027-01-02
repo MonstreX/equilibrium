@@ -12,7 +12,7 @@ import type { ChatEvents } from "./chat/opened";
 import { ShownPages } from "./chat/shown-pages";
 import { Texts } from "./chat/texts";
 import { createControl } from "./control";
-import { host } from "./env/host";
+import { host, type TabProcesses } from "./env/host";
 import { processesOfTab } from "./env/tab-processes";
 import { Drafts } from "./files/drafts";
 import { GitWatcher } from "./git/watch";
@@ -23,6 +23,7 @@ import { AgentWatch } from "./ipc/agent-watch";
 import { BrowserDesk } from "./ipc/browser";
 import { ChatSwitch } from "./ipc/chat-switch";
 import { restCommands } from "./ipc/commands";
+import { Describing } from "./ipc/describing";
 import { dispatch } from "./ipc/dispatch";
 import { EditDesk } from "./ipc/edits";
 import { FileDesk } from "./ipc/files";
@@ -64,6 +65,15 @@ function openBrowser(
       if (state) send("tabState", { tabId, state, acted: waits });
     },
   });
+}
+
+/** One writer for both, so what an agent describes is what the user has ticked last. */
+function openGit(store: Store, watcher: GitWatcher, jobs: TabProcesses, chats: Chats) {
+  const writer = new GitWriter(jobs);
+  return {
+    git: new GitDesk(store, watcher, writer),
+    describing: new Describing(store, writer, (tabId) => chats.awake(tabId)),
+  };
 }
 
 /** Everything that has to survive a failure of the app: the state, the terminals, the agents. See ADR-0003. */
@@ -148,7 +158,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     agents,
     folders,
     files,
-    git: new GitDesk(store, watcher, new GitWriter(jobs)),
+    ...openGit(store, watcher, jobs, chats),
     edits,
     pictures,
     pages,

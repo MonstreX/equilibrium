@@ -297,6 +297,8 @@ it("merges a branch, shows the conflicts, and ends with a commit", async () => {
     await more("Merge…");
     const dialog = page.getByRole("dialog", { name: "Merge into from-there" });
     await dialog.getByRole("searchbox").fill("left");
+    // It was begun outside of the app, which looks for such ones from time to time.
+    await dialog.getByRole("button", { name: "left", exact: true }).waitFor();
     await dialog.getByRole("searchbox").press("Enter");
     await dialog.getByRole("button", { name: "Merge", exact: true }).click();
     await panel.getByText("Merge with conflicts. Files to solve: 1").waitFor();
