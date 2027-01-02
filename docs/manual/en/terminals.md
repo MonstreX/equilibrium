@@ -1,6 +1,6 @@
 # Terminals
 
-[Contents](README.md) · Back: [Accounts and limits](accounts.md) · Next: [Files and Git](files-and-git.md)
+[Contents](README.md) · Back: [Accounts and limits](accounts.md) · Next: [Files](files.md)
 
 ## Opening one
 

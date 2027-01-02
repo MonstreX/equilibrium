@@ -18,7 +18,8 @@ installed yourself: Claude Code, Codex, OpenCode and others.
 - [Conversations](conversations.md): find an old one, go on with it, hand it over to another agent.
 - [Accounts and limits](accounts.md): several accounts, their limits, what to do when a limit is used up.
 - [Terminals](terminals.md): shells, panes, the input field, commands of a project.
-- [Files and Git](files-and-git.md): the file tree, the editor, changes and branches.
+- [Files](files.md): the file tree, a look into a file, small edits.
+- [Git](git.md): changes, commits, branches, the server and pull requests.
 - [Browser](browser.md): the page you and the agent see together.
 - [Projects on a server](servers.md): work with a server over SSH as with this computer, and let the agents go on there.
 

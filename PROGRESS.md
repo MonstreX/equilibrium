@@ -3,7 +3,7 @@
 What the app has to do is in `SPEC.md`, how it is built in `docs/architecture.md`, why in `docs/decisions`. Here is the state of the work, what is open,
 and what was learnt on the way. Keep it short: replace what is no longer true.
 
-## State (2027-01-01)
+## State (2027-01-02)
 
 Version 0.4.0 is the release of 2027-01-01, after 0.3.0 and 0.2.0 on the day before; 0.1.0 was the first one for testers. Everything in `SPEC.md` is done except the search in the title bar (H4). Projects on a server
 (R1 to R10, ADR-0015) came with 0.3.0; besides the tests the user has only begun to work with them. The app works in Windows 11 with WSL and on Linux (Debian 13, GNOME 48, Wayland and X11).
@@ -29,7 +29,9 @@ Elements of a page go into the chat with a note (B13), a picture of the page too
 Diagrams in answers are drawn (C30, ADR-0020), and a page an agent shows can be opened in a tab of its own (C28).
 Newer models of Claude send what they tell the user between two actions as a block of thoughts; the chat shows it as text again (C16a, `agents/claude/notes.ts`). If such a block comes alone and in
 English, nothing tells it from a thought, and it stays folded.
-In work: git in the side panel (G6 to G14, ADR-0021). There is the module that writes, and the state of each file for the next commit; the window shows nothing of it yet.
+Texts of a chat have colours by their meaning, a line with the time of the work replaces the loader, and the width of the chat has a slider (C16, C16a).
+Git in the side panel is complete (G6 to G14, ADR-0021): commits with ticks, a tree of branches, the history with lines and a search, Fetch, Pull, Push, Merge, Stash, Undo, messages by the agent
+of the chat, and pull requests. A pull request from a fork into the original goes only by the page of GitHub.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 
@@ -60,6 +62,7 @@ Twice in a whole run, before that and on 2027-01-02, `browser-crash` told an age
 
 ## Not tried
 
+- Git in the panel: the real `gh`, servers other than GitHub, messages by real agents, and 5 000 changed files at once.
 - Agents on a server: Claude Code 2.1.358 and Codex 0.180.0 have worked on a Debian (chat, permissions, stop, a cut, a crash of the core, the app closed during an answer, handing over both ways, the browser). Not tried there:
   Codex in a terminal beyond its question about the folder, OpenCode, and the login of Claude Code. The login of Codex there is `codex login --device-auth`. ChatGPT refused the code of one
   account although it was allowed, so there is a second way through the browser (`machines/login-ports.ts`). The real Codex answers at that port; a login finished in this way was not tried, only the same by hand (`ssh -L`).

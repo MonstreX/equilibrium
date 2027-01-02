@@ -1,6 +1,6 @@
 # Browser
 
-[Contents](README.md) · Back: [Files and Git](files-and-git.md) · Next: [Projects on a server](servers.md)
+[Contents](README.md) · Back: [Git](git.md) · Next: [Projects on a server](servers.md)
 
 A tab with a web page inside the project. Its main use: you and the agent look at the same page of your own site.
 
