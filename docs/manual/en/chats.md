@@ -92,6 +92,8 @@ A diagram the agent writes as `mermaid` code is drawn as a diagram. The buttons 
 
 To show the agent a place in a picture, draw on it: press **Mark the picture**, the pencil beside a picture in the input field, or the button of the same name under a picture you have opened large. There are arrows, frames, a pencil, texts and numbers. **Done** puts the marked picture into the field. The original stays as it was.
 
+![Marks on a picture of a page](images/marks.png)
+
 A picture from the web is not loaded by itself, because its server would learn that you read the chat. You see the name of the site and load the picture with a click.
 
 An agent can also show a small page with scripts in the chat: a chart, a diagram, a sketch of an interface, a table to sort. Just ask: "Show me in the chat how the size of the build has changed." The page runs in a closed

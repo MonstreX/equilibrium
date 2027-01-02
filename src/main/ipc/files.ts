@@ -16,7 +16,6 @@ import type { CoreHandlers } from "./dispatch";
 import { pathsForTab } from "./paths";
 import { openOnce } from "./tabs";
 
-/** Shows the tab with the same content if there is one. */
 function diffTitle(commit: string | null, file: string | undefined): string {
   if (commit) return t().git.commit(commit.slice(0, 8));
   return file ? baseName(file) : t().git.changes;

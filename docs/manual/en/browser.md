@@ -31,6 +31,8 @@ Instead of describing a place on the page, point at it:
 
 **Picture of the page into the chat**, the camera beside it, takes the page as you see it. In the field of the chat you can [draw on it](chats.md#pictures-and-small-pages).
 
+![A button of a page is chosen, with a note for the agent](images/element.png)
+
 What is typed into fields of the page does not get into the description, but the picture shows what you see.
 
 ## Which sites it may use

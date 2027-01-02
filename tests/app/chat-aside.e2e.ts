@@ -103,7 +103,7 @@ it("does not leave pictures out without a word", async () => {
   await page.getByText("A side question cannot have pictures.").waitFor();
   assert.equal(await field().inputValue(), "/btw what is this?");
   assert.equal(await exchanges().count(), 5);
-  await page.locator(".composer .pictures button").click();
+  await page.locator(".composer .pictures").getByRole("button", { name: "Remove picture" }).click();
   await page.locator(".composer .pictures__image").waitFor({ state: "detached" });
   await field().fill("");
 });
