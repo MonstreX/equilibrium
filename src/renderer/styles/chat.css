@@ -356,6 +356,10 @@
   align-items: start;
 }
 
+.pictures__buttons {
+  display: grid;
+}
+
 .pictures__image {
   max-inline-size: calc(12 * var(--rem));
   max-block-size: calc(8 * var(--rem));

@@ -3,10 +3,11 @@ import { isLocal } from "@shared/sites";
 import { t } from "@shared/texts";
 import type { BrowserTab, EnvId } from "@shared/types";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { addPicture, chatOf, withoutChat } from "../chat/last-shown";
 import { IconButton } from "../components/IconButton";
 import type { IconName } from "../icons/Icon";
 import { useMachines, usePlace as useServer } from "../machines";
-import { bridge, send, showError } from "../state";
+import { bridge, send, showError, showNotice, useView } from "../state";
 import { PickingBar, PickingLayer, usePicker } from "./Picking";
 import { usePlace } from "./place";
 import { loadPage, useBrowser } from "./store";
@@ -90,6 +91,15 @@ function Action({ tabId, action, label, title, icon, disabled }: ActionProps) {
   );
 }
 
+/** What is seen of the page goes into the field of the chat. */
+async function shoot({ id, projectId }: BrowserTab): Promise<void> {
+  const { app } = useView.getState();
+  const chat = app && chatOf(app, projectId);
+  if (!chat) return withoutChat(projectId);
+  addPicture(chat.id, await bridge.invoke("browserShot", id));
+  showNotice(t().picking.shot(chat.title));
+}
+
 /** What may be the reason, where the page does not know it. */
 function useHint(env: EnvId, url: string): string | undefined {
   const server = serverOf(env);
@@ -134,6 +144,12 @@ export function BrowserView({ tab, env }: { tab: BrowserTab; env: EnvId }) {
         <span className="browser__loading" role="status">
           {state?.loading ? browser.loading : ""}
         </span>
+        <IconButton
+          icon="camera"
+          label={t().picking.shoot}
+          disabled={!isThere || view !== null}
+          onClick={() => shoot(tab).catch(showError)}
+        />
         <IconButton
           icon="pick"
           label={t().picking.choose}

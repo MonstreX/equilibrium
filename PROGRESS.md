@@ -25,7 +25,7 @@ After 0.4.0, not released yet: the app looks for updates by the usual addresses 
 an hour (ADR-0013). Versions up to 0.4.0 still ask that one. The signs of the agents have their real forms, in the list of projects the sign stands before the path (L1),
 the signs at the icons are smaller, the bars there equally thick (L1a), and the sign of work in a chat is smaller and no longer blue (C16).
 The chat has another look, every part of it can be chosen (C16a), limits stand in the status bar (R3), and a message waits at the field until the agent takes it (C8). The pictures of the manual still show the old look.
-Elements of a page go into the chat with a note (B13).
+Elements of a page go into the chat with a note (B13), a picture of the page too (B14), and pictures can be marked (C29).
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

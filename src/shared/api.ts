@@ -379,6 +379,8 @@ export interface Api {
   browserNavigate(tabId: string, url: string): void;
   browserAction(tabId: string, action: "back" | "forward" | "reload" | "devtools" | "realSize"): void;
   browserState(tabId: string): BrowserState | null;
+  /** What is seen of the page. */
+  browserShot(tabId: string): ChatImage;
   /** The page stands still, so that the user can choose elements in a picture of it. The points belong to the page. */
   browserPick(tabId: string): PickView;
   browserPickAt(tabId: string, x: number, y: number): PickedBox | null;

@@ -25,7 +25,7 @@ type PageCalls = {
   [K in keyof Api]: (...args: Parameters<Api[K]>) => ReturnType<Api[K]> | Promise<ReturnType<Api[K]>>;
 };
 
-type PageCall = "browserLayout" | "browserNavigate" | "browserAction" | "browserState";
+type PageCall = "browserLayout" | "browserNavigate" | "browserAction" | "browserState" | "browserShot";
 type PickCall = Extract<keyof Api, `browserPick${string}`>;
 
 /** The built-in browser in the process with the window: for the interface and for the agents, which are in the core. */
@@ -131,6 +131,11 @@ export class PagesDesk {
         pages.page(tabId).leave(action);
       },
       browserState: (tabId) => this.state(tabId),
+      browserShot: async (tabId) => {
+        const picture = await pages.opened(tabId)?.shot();
+        if (!picture) throw new Error(t().picking.noPicture);
+        return picture;
+      },
     };
   }
 

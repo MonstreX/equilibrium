@@ -38,7 +38,12 @@ export type MachineMethod =
   | "pickKeyFile";
 /** The pages of the built-in browser are drawn by that process. */
 export type PageMethod =
-  "browserLayout" | "browserNavigate" | "browserAction" | "browserState" | (keyof Api & `browserPick${string}`);
+  | "browserLayout"
+  | "browserNavigate"
+  | "browserAction"
+  | "browserState"
+  | "browserShot"
+  | (keyof Api & `browserPick${string}`);
 export type WindowHandlers = Pick<Handlers, WindowMethod>;
 export type CoreHandlers = Omit<Handlers, WindowMethod>;
 

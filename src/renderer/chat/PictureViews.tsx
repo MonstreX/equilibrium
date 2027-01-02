@@ -1,14 +1,18 @@
 import { namedPictures, type PictureAsk, pictureFile } from "@shared/pictures";
 import { t } from "@shared/texts";
-import type { ChatItem } from "@shared/types";
+import type { ChatImage, ChatItem } from "@shared/types";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { Modal } from "../components/Dialogs";
+import { markable } from "../marks/flatten";
+import { MarkDialog } from "../marks/MarkDialog";
 import { bridge, showError } from "../state";
 import { useSeen } from "./seen";
 
 /** Where the pictures of a conversation come from; `null` is one that is not there any more. */
 export type LoadPicture = (ask: PictureAsk) => Promise<string | null>;
 export const PictureSource = createContext<LoadPicture | null>(null);
+/** Takes a picture with marks into the field of the chat; `null` where there is no field. */
+export const PictureTaker = createContext<((image: ChatImage) => void) | null>(null);
 /** The item whose text names a picture. */
 export const PictureOwner = createContext<string | null>(null);
 
@@ -24,6 +28,9 @@ interface ShownProps {
 /** A picture in the chat; a click shows it as large as the window. */
 export function Picture({ src, name, look }: ShownProps) {
   const [isLarge, setLarge] = useState(false);
+  const [marking, setMarking] = useState<ChatImage | null>(null);
+  const take = useContext(PictureTaker);
+  const own = isLarge && take ? markable(src) : null;
   const words = name || t().chat.image;
   return (
     <>
@@ -38,7 +45,31 @@ export function Picture({ src, name, look }: ShownProps) {
       {isLarge && (
         <Modal title={words} look="picture" onClose={() => setLarge(false)}>
           <img className="picture__large" src={src} alt={words} />
+          {own && (
+            <div className="modal__buttons">
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  setLarge(false);
+                  setMarking(own);
+                }}
+              >
+                {t().marks.mark}
+              </button>
+            </div>
+          )}
         </Modal>
+      )}
+      {marking && take && (
+        <MarkDialog
+          picture={marking}
+          onDone={(marked) => {
+            setMarking(null);
+            take(marked);
+          }}
+          onClose={() => setMarking(null)}
+        />
       )}
     </>
   );

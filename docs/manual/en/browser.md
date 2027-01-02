@@ -29,6 +29,8 @@ Instead of describing a place on the page, point at it:
 3. Choose more if you like: each one gets a number. The wheel moves the page.
 4. **To the chat** leads to the field of the chat you saw last. The pictures and descriptions are there; add what you want and send it. `Esc` ends choosing.
 
+**Picture of the page into the chat**, the camera beside it, takes the page as you see it. In the field of the chat you can [draw on it](chats.md#pictures-and-small-pages).
+
 What is typed into fields of the page does not get into the description, but the picture shows what you see.
 
 ## Which sites it may use

@@ -1,17 +1,18 @@
 import { t } from "@shared/texts";
-import type { ChatInfo, ChatTab, Project } from "@shared/types";
+import type { ChatImage, ChatInfo, ChatTab, Project } from "@shared/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Loading } from "../components/Loading";
 import { Snake } from "../components/Snake";
 import { useIsAway } from "../machines";
-import { bridge, send } from "../state";
+import { bridge, send, showError } from "../state";
 import { ChatSearch, useSearchKey } from "./ChatSearch";
 import { SwitchNext } from "./Chooser";
 import { Composer } from "./Composer";
 import { Feed } from "./Feed";
+import { addPicture } from "./last-shown";
 import { LinkedFiles } from "./links";
 import { FailedWays, Needs, neededIn } from "./Needs";
-import { type LoadPicture, PictureSource } from "./PictureViews";
+import { type LoadPicture, PictureSource, PictureTaker } from "./PictureViews";
 import { Quote } from "./Quote";
 import { loadChat, showConversations, showEarlier, useChats } from "./store";
 import { TaskPanel } from "./TaskPanel";
@@ -73,6 +74,14 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
   const works = WORKS.includes(info.status);
   const need = neededIn(items);
   const busy = busyOf(info.status, items);
+  const take = (image: ChatImage) => {
+    try {
+      addPicture(tab.id, image);
+      list.current?.closest(".chat")?.querySelector<HTMLElement>(".composer__text")?.focus();
+    } catch (error) {
+      showError(error);
+    }
+  };
   const endSearch = () => {
     closeSearch();
     list.current?.closest(".chat")?.querySelector<HTMLElement>(".composer__text")?.focus();
@@ -82,20 +91,22 @@ export function ChatView({ tab, project }: { tab: ChatTab; project: Project }) {
       {search && <ChatSearch list={list} asked={search} onClose={endSearch} />}
       <LinkedFiles value={base}>
         <PictureSource value={loadPicture}>
-          <Feed
-            {...{ list, items, works, live }}
-            busy={busy}
-            folder={project.path}
-            loadEarlier={info.hasEarlier ? loadEarlier : undefined}
-            empty={
-              <>
-                <p>{t().chat.empty(project.path)}</p>
-                <button type="button" className="button" onClick={() => showConversations(tab)}>
-                  {t().chat.continuePast}
-                </button>
-              </>
-            }
-          />
+          <PictureTaker value={take}>
+            <Feed
+              {...{ list, items, works, live }}
+              busy={busy}
+              folder={project.path}
+              loadEarlier={info.hasEarlier ? loadEarlier : undefined}
+              empty={
+                <>
+                  <p>{t().chat.empty(project.path)}</p>
+                  <button type="button" className="button" onClick={() => showConversations(tab)}>
+                    {t().chat.continuePast}
+                  </button>
+                </>
+              }
+            />
+          </PictureTaker>
         </PictureSource>
       </LinkedFiles>
       {/* With a message the sign stands beside that. */}

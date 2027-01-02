@@ -2,11 +2,13 @@ import { aboutAgent } from "@shared/agents";
 import { canJoin } from "@shared/chat";
 import { t } from "@shared/texts";
 import type { ChatImage, ProviderId } from "@shared/types";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconButton } from "../components/IconButton";
+import { addressOf, markable } from "../marks/flatten";
+import { MarkDialog } from "../marks/MarkDialog";
 import { send, useSettings } from "../state";
 import { withKeys } from "./pictures";
-import { setDraft } from "./store";
+import { draftOf, setDraft } from "./store";
 
 export interface Choice {
   /** What goes into the text. */
@@ -48,23 +50,30 @@ export function Choices({ choices, marked, onChoose }: ChoicesProps) {
 }
 
 export function Pictures({ tabId, images }: { tabId: string; images: ChatImage[] }) {
+  const [marking, setMarking] = useState<ChatImage | null>(null);
   if (images.length === 0) return null;
+  const replace = (marked: ChatImage) => {
+    setMarking(null);
+    setDraft(tabId, { images: draftOf(tabId).images.map((one) => (one === marking ? marked : one)) });
+  };
   return (
     <ul className="pictures">
       {withKeys(images).map(({ key, image }) => (
         <li key={key} className="pictures__item">
-          <img
-            className="pictures__image"
-            src={`data:${image.mediaType};base64,${image.base64}`}
-            alt={t().chat.attachment}
-          />
-          <IconButton
-            icon="close"
-            label={t().chat.removePicture}
-            onClick={() => setDraft(tabId, { images: images.filter((other) => other !== image) })}
-          />
+          <img className="pictures__image" src={addressOf(image)} alt={t().chat.attachment} />
+          <span className="pictures__buttons">
+            <IconButton
+              icon="close"
+              label={t().chat.removePicture}
+              onClick={() => setDraft(tabId, { images: images.filter((other) => other !== image) })}
+            />
+            {markable(addressOf(image)) && (
+              <IconButton icon="edit" label={t().marks.mark} onClick={() => setMarking(image)} />
+            )}
+          </span>
         </li>
       ))}
+      {marking && <MarkDialog picture={marking} onDone={replace} onClose={() => setMarking(null)} />}
     </ul>
   );
 }

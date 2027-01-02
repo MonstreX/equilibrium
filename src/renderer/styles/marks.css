@@ -1,0 +1,74 @@
+/* The window in which a picture is marked. */
+
+.modal--marks {
+  inline-size: fit-content;
+  max-inline-size: 96vw;
+  max-block-size: 96vh;
+}
+
+.marks {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.marks__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+}
+
+.marks__gap {
+  inline-size: 1px;
+  block-size: calc(1.4 * var(--rem));
+  margin-inline: var(--space-2);
+  background: var(--color-border);
+}
+
+.marks__colour {
+  inline-size: calc(1.4 * var(--rem));
+  block-size: calc(1.4 * var(--rem));
+  margin-inline: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mark);
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
+}
+
+.marks__picture {
+  position: relative;
+  max-inline-size: 100%;
+
+  & > img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border-radius: var(--radius-small);
+  }
+
+  & > svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+  }
+}
+
+/* The text begins where it will stand, and the field stays inside of the picture. */
+.marks__words {
+  position: absolute;
+  inset: max(0px, calc(var(--y) - 1.4 * var(--rem))) auto auto
+    clamp(0px, var(--x), calc(100% - min(100%, 14 * var(--rem))));
+  inline-size: min(100%, calc(14 * var(--rem)));
+}

@@ -3,14 +3,11 @@ import { t } from "@shared/texts";
 import type { BrowserTab, ChatTab } from "@shared/types";
 import { type CSSProperties, type FormEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { showTab } from "../active";
-import { chatOf } from "../chat/last-shown";
+import { chatOf, checkRoom, withoutChat } from "../chat/last-shown";
 import { draftOf, setDraft } from "../chat/store";
 import { newestOnly } from "../newest";
-import { ask, bridge, send, showError, useView } from "../state";
+import { bridge, send, showError, useView } from "../state";
 import { nextNumber, withPicked } from "./picked-text";
-
-/** As many as one message takes. */
-const MOST_PICTURES = 20;
 
 /** An element that has been taken, with its number in the message. */
 interface Pin {
@@ -29,12 +26,6 @@ export interface Picker {
   end(): void;
   show(view: PickView): void;
   took(): void;
-}
-
-async function withoutChat(projectId: string): Promise<void> {
-  const { noChat, noChatText, newChat } = t().picking;
-  if (!(await ask({ title: noChat, text: noChatText, action: newChat }))) return;
-  useView.setState({ session: { page: "new", projectId } });
 }
 
 /** The choice of elements in the page of a tab. It ends as soon as another page is there or an agent needs it. */
@@ -129,7 +120,7 @@ function Note({ box, view, onAdd, onClose }: NoteProps) {
 
 /** Puts an element into the field of the chat and returns its number there. */
 async function addTo(chatId: string, tabId: string, element: number, note: string): Promise<number> {
-  if (draftOf(chatId).images.length >= MOST_PICTURES) throw new Error(t().picking.tooMany(MOST_PICTURES));
+  checkRoom(chatId);
   const picked = await bridge.invoke("browserPickTake", tabId, element);
   const { text, images } = draftOf(chatId);
   const number = nextNumber(text);

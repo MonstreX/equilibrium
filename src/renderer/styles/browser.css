@@ -148,7 +148,7 @@
   inline-size: min(100%, calc(18 * var(--rem)));
   padding: var(--space-2);
   border: 1px solid var(--color-border);
-  border-radius: calc(0.4 * var(--rem));
+  border-radius: var(--radius-small);
   background: var(--color-surface);
   box-shadow: 0 6px 20px rgb(0 0 0 / 40%);
 }

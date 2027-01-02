@@ -311,6 +311,7 @@ export const schemas = {
   browserNavigate: z.tuple([id, address]),
   browserAction: z.tuple([id, z.enum(["back", "forward", "reload", "devtools", "realSize"])]),
   browserState: z.tuple([id]),
+  browserShot: z.tuple([id]),
   browserPick: z.tuple([id]),
   browserPickAt: z.tuple([id, point, point]),
   browserPickScroll: z.tuple([id, point, point, distance, distance]),

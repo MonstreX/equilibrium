@@ -2,6 +2,7 @@ import type { BrowserState } from "@shared/api";
 import { isSettingsKey, nextZoom, zoomDirection } from "@shared/keys";
 import { isLocal, isWeb, pageUrl, siteOf } from "@shared/sites";
 import { t } from "@shared/texts";
+import type { ChatImage } from "@shared/types";
 import { type Input, type Session, type WebContents, WebContentsView, type WebFrameMain, webFrameMain } from "electron";
 import type { Size } from "../browser/orders";
 import type { Strange } from "./frames";
@@ -49,6 +50,8 @@ export interface Requested {
   frame?: WebFrameMain | null;
 }
 
+/** The longer side of a picture for a chat: models make larger ones smaller themselves. */
+const SHOT_SIDE = 2000;
 const LOG_LIMIT = 200;
 const ENTRY_LIMIT = 2000;
 /** How long after a click or a key a page may open another one, as in other browsers. */
@@ -295,6 +298,16 @@ export class Page {
     if (action === "back") history.goBack();
     else if (action === "forward") history.goForward();
     else this.contents.reload();
+  }
+
+  /** The page as the user sees it; nothing if it is not drawn just now. */
+  async shot(): Promise<ChatImage | undefined> {
+    const picture = await this.contents.capturePage().catch(() => undefined);
+    if (!picture || picture.isEmpty()) return undefined;
+    const { width, height } = picture.getSize();
+    const share = Math.min(1, SHOT_SIDE / Math.max(width, height));
+    const fitting = share < 1 ? picture.resize({ width: Math.round(width * share), quality: "best" }) : picture;
+    return { mediaType: "image/png", base64: fitting.toPNG().toString("base64") };
   }
 
   toggleDevTools(): void {

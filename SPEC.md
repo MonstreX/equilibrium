@@ -375,6 +375,9 @@ process that was killed.
   - A page has the colours and the font of the chat. It runs in a closed frame: no network, no files, no way to the app or to other pages. It runs only while it is in sight, cannot hold up the window and does not take the
     keys from the message field; one that keeps trying is stopped and has a button to start again.
   - A setting takes the tools away.
+- **C29. Marks on pictures.** A pencil at a picture in the message field, and a button at one shown large, open a window to draw on it: arrow, frame, pencil, text and numbers in four colours, undo and redo. In
+  the field the marked picture takes the place of the other, and its marks can be changed until the message is sent. From the conversation a new picture goes into the field. The original is never changed.
+  Moving pictures (GIF, WebP) cannot be marked.
 
 ### Chat and terminal
 
@@ -525,6 +528,7 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
   chat that was seen last in the project, numbered; nothing is sent by itself. The wheel moves the page, `Esc` ends choosing, also another page and an agent that needs this one. The
   page does not learn of it. What is typed into fields is never told, nor a password in an address; the text of the page stands only in a quote. Of a frame of another site only
   the frame itself can be chosen.
+- **B14.** A camera in the bar takes what is seen of the page into the field of the chat that was seen last, where it can be marked (C29).
 
 ## 11. Themes
 

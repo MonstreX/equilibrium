@@ -1,5 +1,10 @@
-import type { AppState, ChatTab } from "@shared/types";
-import { useView } from "../state";
+import { t } from "@shared/texts";
+import type { AppState, ChatImage, ChatTab } from "@shared/types";
+import { ask, useView } from "../state";
+import { draftOf, setDraft } from "./store";
+
+/** As many as one message takes. */
+const MOST_PICTURES = 20;
 
 /** The chat the user has seen last in each project. */
 const shown = new Map<string, string>();
@@ -20,4 +25,21 @@ export function connectLastChats(): void {
 export function chatOf({ tabs }: Pick<AppState, "tabs">, projectId: string, last = shown.get(projectId)) {
   const chats = tabs.filter((tab): tab is ChatTab => tab.kind === "chat" && tab.projectId === projectId);
   return chats.find(({ id }) => id === last) ?? chats.at(-1);
+}
+
+/** Something is wanted for a chat, but the project has none. */
+export async function withoutChat(projectId: string): Promise<void> {
+  const { noChat, noChatText, newChat } = t().picking;
+  if (!(await ask({ title: noChat, text: noChatText, action: newChat }))) return;
+  useView.setState({ session: { page: "new", projectId } });
+}
+
+export function checkRoom(tabId: string): void {
+  if (draftOf(tabId).images.length >= MOST_PICTURES) throw new Error(t().picking.tooMany(MOST_PICTURES));
+}
+
+/** Puts a picture into the field of a chat, after those that are there. */
+export function addPicture(tabId: string, image: ChatImage): void {
+  checkRoom(tabId);
+  setDraft(tabId, { images: [...draftOf(tabId).images, image] });
 }

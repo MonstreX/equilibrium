@@ -44,7 +44,7 @@ interface ModalProps {
    * The window of the settings is larger and has no shade: the theme is seen behind it. One with a list is larger, too,
    * and that with a conversation is the largest. A picture takes what it needs.
    */
-  look?: "settings" | "list" | "viewer" | "picture";
+  look?: "settings" | "list" | "viewer" | "picture" | "marks";
   children: ReactNode;
 }
 
