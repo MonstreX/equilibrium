@@ -1,0 +1,151 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { SHELL, startStage, until } from "./harness";
+
+/** Branches, Fetch, Pull and Push in the window. The server is a bare repository in a folder. */
+const stage = await startStage("git-panel");
+const { page, project, folder } = stage;
+const root = mkdtempSync(join(tmpdir(), "ade-git-panel-"));
+const other = join(root, "other");
+const env = {
+  ...process.env,
+  ...{ GIT_CONFIG_GLOBAL: "NUL", GIT_CONFIG_NOSYSTEM: "1" },
+  ...{ GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "t@test", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "t@test" },
+};
+const gitIn = (cwd: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd, env, stdio: "pipe" }).toString().trim();
+const git = (...args: string[]) => gitIn(folder, ...args);
+const commit = (cwd: string, text: string) => gitIn(cwd, "commit", "-q", "--allow-empty", "-m", text);
+
+const panel = page.getByRole("complementary", { name: "Files and git" });
+const button = (name: string) => panel.getByRole("button", { name, exact: true });
+const onBranch = (name: string) => button(`Branch: ${name}`);
+const field = panel.getByRole("searchbox", { name: "Find a branch" });
+const notice = (text: string) => page.getByRole("status").getByText(text).first();
+
+beforeAll(async () => {
+  git("init", "-q", "-b", "main");
+  commit(folder, "The first commit");
+  gitIn(root, "init", "-q", "--bare", "-b", "main", "all.git");
+  git("remote", "add", "origin", join(root, "all.git"));
+  git("push", "-q", "-u", "origin", "main");
+  gitIn(root, "clone", "-q", "all.git", "other");
+  gitIn(other, "switch", "-q", "-c", "theirs/one");
+  commit(other, "On the branch of somebody else");
+  gitIn(other, "push", "-q", "-u", "origin", "theirs/one");
+  gitIn(other, "switch", "-q", "main");
+  for (const name of ["fix/login", "fix/scroll", "feature/git/panel"]) git("branch", name);
+  await stage.call("setActiveProject", project.id);
+  await page.getByRole("button", { name: "Git", exact: true }).first().click();
+});
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+
+it("shows the branches as a tree, and finds one by a part of its name with the keys alone", async () => {
+  await onBranch("main").click();
+  const here = panel.getByRole("region", { name: "On this computer" });
+  await here.getByRole("button", { name: "fix", exact: true }).waitFor();
+  await here.getByRole("button", { name: "feature/git", exact: true }).waitFor();
+  expect(await here.getByRole("button", { name: "main", exact: true }).getAttribute("aria-current")).toBe("true");
+  await panel.getByRole("region", { name: "On the server (origin)" }).waitFor();
+  await stage.shot("git-branches");
+  // A folder closes and opens with the arrows.
+  await here.getByRole("button", { name: "fix", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await here.getByRole("button", { name: "login", exact: true }).waitFor({ state: "detached" });
+  await page.keyboard.press("ArrowRight");
+  await here.getByRole("button", { name: "login", exact: true }).waitFor();
+  await field.fill("scr");
+  await here.getByRole("button", { name: "login", exact: true }).waitFor({ state: "detached" });
+  await field.press("Enter");
+  await onBranch("fix/scroll").waitFor();
+  expect(git("branch", "--show-current")).toBe("fix/scroll");
+});
+
+it("learns with Fetch of a branch of the server and takes it over", async () => {
+  await button("Fetch").click();
+  await notice("The server has answered").waitFor();
+  await onBranch("fix/scroll").click();
+  const there = panel.getByRole("region", { name: "On the server (origin)" });
+  await there.getByRole("button", { name: "one", exact: true }).click();
+  await onBranch("theirs/one").waitFor();
+  expect(git("rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/theirs/one");
+});
+
+it("begins a new branch with the name that was not found, and says what is wrong with a name", async () => {
+  await onBranch("theirs/one").click();
+  await field.fill("my branch");
+  await panel.getByText("No such branch").waitFor();
+  await button("New branch…").click();
+  const dialog = page.getByRole("dialog", { name: "New branch" });
+  const name = dialog.getByRole("textbox", { name: "Name of the branch" });
+  expect(await name.inputValue()).toBe("my branch");
+  await name.press("Enter");
+  await dialog.getByText("“my branch” cannot be the name of a branch.").waitFor();
+  await name.fill("my/branch");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  await dialog.waitFor({ state: "detached" });
+  await onBranch("my/branch").waitFor();
+  await until("a reason", async () => (await button("Pull").getAttribute("title"))?.includes("does not follow"));
+  expect(await button("Pull").isDisabled()).toBe(true);
+});
+
+it("shows the commits before a Push, sends them, and can be stopped", async () => {
+  commit(folder, "Mine, the first");
+  commit(folder, "Mine, the second");
+  const hook = join(folder, ".git", "hooks", "pre-push");
+  writeFileSync(hook, "#!/bin/sh\nsleep 30\n", { mode: 0o755 });
+  await button("Push").click();
+  const dialog = page.getByRole("dialog", { name: "Push to origin/my/branch" });
+  await dialog.getByText("Commits that go to the server: 2").waitFor();
+  await dialog.getByText("Mine, the first").waitFor();
+  await stage.shot("git-push");
+  await dialog.getByRole("button", { name: "Push" }).click();
+  await dialog.waitFor({ state: "detached" });
+  await panel.getByText("Push is running").waitFor();
+  await button("Stop").click();
+  await button("Push").waitFor();
+  expect(await page.getByRole("alert").innerText()).toBe("");
+  expect(git("ls-remote", "origin", "refs/heads/my/branch")).toBe("");
+  rmSync(hook);
+  await button("Push").click();
+  await dialog.getByRole("button", { name: "Push" }).click();
+  await notice("Sent to origin/my/branch").waitFor();
+  expect(git("ls-remote", "origin", "refs/heads/my/branch")).toContain(git("rev-parse", "HEAD"));
+  await button("Push").click();
+  await dialog.getByText("The server has all commits of this branch.").waitFor();
+  expect(await dialog.getByRole("button", { name: "Push" }).isDisabled()).toBe(true);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
+it("asks before a Pull under a running program, and tells what has come", async () => {
+  git("switch", "-q", "main");
+  commit(other, "News");
+  gitIn(other, "push", "-q");
+  git("fetch", "-q");
+  await onBranch("main").waitFor();
+  await until("the number", async () => (await button("Pull").innerText()).trim() === "1");
+  const tab = await stage.openShell(project, SHELL);
+  await stage.type("sleep 30");
+  await until("the program runs", async () => (await stage.tabState(tab)) === "working");
+  await button("Pull").click();
+  const question = page.getByRole("dialog", { name: "Pull now?" });
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await question.waitFor({ state: "detached" });
+  expect(git("log", "-1", "--format=%s")).toBe("The first commit");
+  await button("Pull").click();
+  await question.getByRole("button", { name: "Pull" }).click();
+  await notice("Commits that have come: 1").waitFor();
+  await panel.getByRole("button", { name: /News/ }).waitFor();
+  await stage.call("closeTab", tab.id);
+});
+
+it("switches the buttons off without a server, and says why", async () => {
+  git("remote", "remove", "origin");
+  for (const name of ["Fetch", "Pull", "Push"]) {
+    await until(`${name} is off`, async () => button(name).isDisabled());
+    expect(await button(name).getAttribute("title")).toContain("knows no server");
+  }
+});

@@ -14,7 +14,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { existingFiles, ignoredFiles, listFolder, readContent } from "../../src/main/files/browse";
-import { gitBranches, gitDiff, gitLog, gitStatus } from "../../src/main/git/git";
+import { gitBranches } from "../../src/main/git/branches";
+import { gitDiff, gitLog, gitStatus } from "../../src/main/git/git";
 import { FileDesk } from "../../src/main/ipc/files";
 import { Store } from "../../src/main/store";
 import { parsePatch } from "../../src/renderer/files/patch";
@@ -169,7 +170,7 @@ describe("git", () => {
     git("add", ".");
     git("commit", "-q", "-m", "first");
     git("tag", "main");
-    expect(await gitBranches("win", repo)).toEqual(["main"]);
+    expect(await gitBranches("win", repo)).toEqual({ branches: [{ name: "main", current: true }], remotes: [] });
   });
 
   it("lists commits also when the user wants to see signatures", async () => {

@@ -53,6 +53,7 @@ const change = z.object({
 const status = z.object({
   isRepo: z.boolean(),
   branch: z.string().nullable(),
+  upstream: z.string().optional(),
   ahead: z.number().optional(),
   behind: z.number().optional(),
   changes: z.array(change),
@@ -172,8 +173,22 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   projectPathsFor: texts,
 
   gitStatus: status,
-  gitBranches: texts,
+  gitBranches: z.object({
+    branches: z.array(
+      z.object({ name: z.string(), remote: z.string().optional(), current: z.literal(true).optional() }),
+    ),
+    remotes: texts,
+  }),
   gitCheckout: nothing,
+  gitNewBranch: nothing,
+  gitFetch: nothing,
+  gitPull: z.number(),
+  gitToPush: z.object({
+    ...{ remote: z.string(), branch: z.string(), hash: z.string(), commits: z.array(commit) },
+    ...{ total: z.number(), isNew: z.boolean(), behind: z.number() },
+  }),
+  gitPush: nothing,
+  gitStop: nothing,
   gitLog: z.array(commit),
   gitDiff: z.object({ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() }),
 };

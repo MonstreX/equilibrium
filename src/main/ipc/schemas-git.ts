@@ -1,0 +1,22 @@
+import type { GitApi } from "@shared/git";
+import { z } from "zod";
+
+const id = z.string().min(1).max(100);
+/** Of a file, a branch or a server. What it names is looked up before git gets it. */
+const name = z.string().min(1).max(4096);
+export const hash = z.string().regex(/^[0-9a-f]{7,64}$/);
+const commit = hash.nullable();
+
+export const gitSchemas = {
+  gitStatus: z.tuple([id]),
+  gitBranches: z.tuple([id]),
+  gitCheckout: z.union([z.tuple([id, name]), z.tuple([id, name, name])]),
+  gitNewBranch: z.tuple([id, name]),
+  gitLog: z.tuple([id, z.int().min(1)]),
+  gitDiff: z.union([z.tuple([id, commit]), z.tuple([id, commit, name])]),
+  gitFetch: z.tuple([id]),
+  gitPull: z.tuple([id]),
+  gitToPush: z.tuple([id]),
+  gitPush: z.tuple([id, z.strictObject({ remote: name, branch: name, hash })]),
+  gitStop: z.tuple([id]),
+} satisfies { [K in keyof GitApi]: z.ZodType<Parameters<GitApi[K]>> };

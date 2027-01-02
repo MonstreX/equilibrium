@@ -123,16 +123,6 @@
   gap: var(--space-3);
 }
 
-.git-panel__branch {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-
-  & > select {
-    flex: 1;
-  }
-}
-
 .git-panel__section {
   min-inline-size: 0;
 }
@@ -154,22 +144,6 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.git-panel__item--commit {
-  display: grid;
-  gap: 0;
-}
-
-.git-panel__subject {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.git-panel__author {
-  color: var(--color-muted);
-  font-size: var(--text-small);
 }
 
 .file-view {

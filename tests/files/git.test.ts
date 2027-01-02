@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { existingFiles, ignoredFiles, listFolder, readContent } from "../../src/main/files/browse";
 import { placeOf, relativeTo } from "../../src/main/files/places";
-import { gitBranches, gitDiff, gitLines, gitLog, gitStatus, parseLines, parseStatus } from "../../src/main/git/git";
+import { gitCheckout } from "../../src/main/git/actions";
+import { gitBranches } from "../../src/main/git/branches";
+import { gitDiff, gitLines, gitLog, gitStatus, parseLines, parseStatus } from "../../src/main/git/git";
 import { GitWatcher } from "../../src/main/git/watch";
-import { GitWriter, gitCheckout } from "../../src/main/git/write";
+import { GitWriter } from "../../src/main/git/write";
 import { Store } from "../../src/main/store";
 import { parsePatch } from "../../src/renderer/files/patch";
 import type { Project } from "../../src/shared/types";
@@ -247,7 +249,7 @@ describe("git", () => {
 
   it("does not lose changes when it goes to another branch", async () => {
     const writer = new GitWriter(NO_JOBS);
-    expect((await gitBranches("win", repo)).sort()).toEqual(["main", "other"]);
+    expect((await gitBranches("win", repo)).branches.map(({ name }) => name)).toEqual(["main", "other"]);
     await expect(gitCheckout(writer, "win", repo, "other")).rejects.toThrow("src/a.ts");
     await expect(gitCheckout(writer, "win", repo, "--force")).rejects.toThrow("No such branch");
     expect((await gitStatus("win", repo)).branch).toBe("main");

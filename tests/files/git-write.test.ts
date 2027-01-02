@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { host, type TabProcesses } from "../../src/main/env/host";
-import { gitBranches, gitStatus } from "../../src/main/git/git";
-import { GitWriter, gitCheckout } from "../../src/main/git/write";
+import { gitCheckout } from "../../src/main/git/actions";
+import { gitBranches } from "../../src/main/git/branches";
+import { gitStatus } from "../../src/main/git/git";
+import { GitWriter } from "../../src/main/git/write";
 
 const ENV = process.platform === "win32" ? "win" : "linux";
 let root: string;
@@ -141,7 +143,7 @@ it("switches to a branch that is there, and keeps what git would lose", async ()
   await gitCheckout(writer, ENV, repo, "other");
   expect(git("branch", "--show-current")).toBe("other");
   await expect(gitCheckout(writer, ENV, repo, "nothing")).rejects.toThrow("No such branch: nothing");
-  expect(await gitBranches(ENV, repo)).toHaveLength(2);
+  expect((await gitBranches(ENV, repo)).branches).toHaveLength(2);
 });
 
 it("tells of each file whether all of it, a part or nothing goes into the next commit", async () => {

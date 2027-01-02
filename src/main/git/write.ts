@@ -6,7 +6,6 @@ import type { RunResult } from "../env/exec";
 import { TAB_VARIABLE, type TabProcesses } from "../env/host";
 import { stopTab } from "../env/stop";
 import { failure, gitFolder, gitWriting } from "./call";
-import { gitBranches } from "./git";
 
 /** Another program, mostly an agent, holds the repository for a moment. After the last of them git's message is shown. */
 const TRY_AGAIN_MS = [500, 1200];
@@ -132,10 +131,4 @@ export class GitWriter {
     if (!folder) throw new Error(t().git.noRepository(path));
     return `${env} ${folder}`;
   }
-}
-
-/** Git itself refuses if uncommitted changes would be lost; its message reaches the user. */
-export async function gitCheckout(writer: GitWriter, env: EnvId, path: string, branch: string): Promise<void> {
-  if (!(await gitBranches(env, path)).includes(branch)) throw new Error(t().git.noBranch(branch));
-  await writer.run(env, path, (write) => write(["switch", "--no-guess", branch]));
 }

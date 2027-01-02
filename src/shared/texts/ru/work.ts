@@ -309,7 +309,6 @@ export const work: typeof en = {
     switchTitle: (branch) => `Перейти на ветку «${branch}»?`,
     switchText: (tabs) => `В проекте работают табы: ${tabs}. Файлы изменятся прямо во время работы.`,
     switch: "Перейти",
-    branch: "Ветка",
     noBranch: "нет",
     count: (count) => `Изменения: ${count}`,
     showAll: "Показать все",

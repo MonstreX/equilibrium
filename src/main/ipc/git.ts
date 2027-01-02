@@ -1,7 +1,9 @@
 import type { Project } from "@shared/types";
-import { gitBranches, gitDiff, gitLog } from "../git/git";
+import { gitCheckout, gitFetch, gitNewBranch, gitPull, gitPush } from "../git/actions";
+import { gitBranches, gitToPush } from "../git/branches";
+import { gitDiff, gitLog } from "../git/git";
 import type { GitWatcher } from "../git/watch";
-import { type GitWriter, gitCheckout } from "../git/write";
+import type { GitWriter } from "../git/write";
 import type { Store } from "../store";
 import type { CoreHandlers } from "./dispatch";
 
@@ -21,15 +23,30 @@ export class GitDesk {
         const { env, path } = this.store.project(projectId);
         return action(env, path, ...args);
       };
+    /** Changes the repository, and has the window look at it: also a failure may have come after half of the way. */
+    const writing =
+      <A extends unknown[], R>(
+        action: (writer: GitWriter, env: Project["env"], path: string, ...args: A) => Promise<R>,
+      ) =>
+      async (projectId: string, ...args: A): Promise<R> => {
+        const project = this.store.project(projectId);
+        try {
+          return await action(this.writer, project.env, project.path, ...args);
+        } finally {
+          await this.watcher.look(project);
+        }
+      };
     return {
       gitBranches: within(gitBranches),
-      gitLog: within(gitLog),
+      gitLog: within((env, path, count: number) => gitLog(env, path, count)),
       gitDiff: within(gitDiff),
-      gitCheckout: async (projectId, branch) => {
-        const project = this.store.project(projectId);
-        await gitCheckout(this.writer, project.env, project.path, branch);
-        await this.watcher.look(project);
-      },
+      gitToPush: within(gitToPush),
+      gitCheckout: writing(gitCheckout),
+      gitNewBranch: writing(gitNewBranch),
+      gitFetch: writing(gitFetch),
+      gitPull: writing(gitPull),
+      gitPush: writing(gitPush),
+      gitStop: within((env, path) => this.writer.stop(env, path)),
     } satisfies Partial<CoreHandlers>;
   }
 }

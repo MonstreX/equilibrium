@@ -18,6 +18,12 @@ function letterOf([staged, disk]: string): string {
 /** A commit without a branch is named by its number. */
 const branchOf = (head: string, commit: string) => (head === "(detached)" ? commit.slice(0, 8) : head || null);
 
+/** The name of the followed branch is there also if the server has it no more. */
+function upstreamOf(text: string): Pick<GitStatus, "upstream"> {
+  const [, upstream] = text.match(/(?:^|\0)# branch\.upstream ([^\0]+)/) ?? [];
+  return upstream ? { upstream } : {};
+}
+
 /** `# branch.ab +2 -1`; only a branch that follows another one has this line. */
 function distanceOf(text: string): Pick<GitStatus, "ahead" | "behind"> {
   const [, ahead, behind] = text.match(/(?:^|\0)# branch\.ab \+(\d+) -(\d+)(?:\0|$)/) ?? [];
@@ -86,7 +92,7 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
     if (kind === "?") add(name(1), "..", "?", line.endsWith("/"));
   }
   for (const name of moved) markGone(name);
-  return { branch: branchOf(head, commit), ...distanceOf(text), changes: [...changes.values()] };
+  return { branch: branchOf(head, commit), ...upstreamOf(text), ...distanceOf(text), changes: [...changes.values()] };
 }
 
 export async function gitStatus(env: EnvId, path: string): Promise<GitStatus> {
@@ -118,14 +124,6 @@ export async function gitInit(env: EnvId, path: string): Promise<void> {
   await output(env, path, ["init"]);
 }
 
-/** Local branches, the last used first. */
-export async function gitBranches(env: EnvId, path: string): Promise<string[]> {
-  // The short name of git would be a longer one next to a tag with the same name.
-  const format = "--format=%(refname:lstrip=2)";
-  const list = await output(env, path, ["for-each-ref", "--sort=-committerdate", format, "refs/heads"]);
-  return list.split("\n").filter(Boolean);
-}
-
 export function parseLog(text: string): GitCommit[] {
   return text
     .split("\0")
@@ -136,10 +134,10 @@ export function parseLog(text: string): GitCommit[] {
     });
 }
 
-/** The last commits, at most `count` of them. */
-export async function gitLog(env: EnvId, path: string, count: number): Promise<GitCommit[]> {
+/** The last commits, at most `count` of them; of a `range` instead of the current branch, if it is given. */
+export async function gitLog(env: EnvId, path: string, count: number, range: string[] = []): Promise<GitCommit[]> {
   const format = ["-z", "--no-show-signature", "--encoding=UTF-8", "--format=%H%x1f%an%x1f%at%x1f%s"];
-  const log = await git(env, path, ["log", ...format, `--max-count=${count}`, "--"]);
+  const log = await git(env, path, ["log", ...format, `--max-count=${count}`, ...range, "--"]);
   if (/does not have any commits yet/.test(log.stderr)) return [];
   if (log.code !== 0) throw failure(log);
   return parseLog(log.stdout);

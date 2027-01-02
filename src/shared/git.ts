@@ -1,0 +1,96 @@
+/** What the window and the core tell each other about the repository of a project. */
+
+export interface GitFileChange {
+  path: string;
+  /** One-letter status as git prints it: M, A, D, R, ?… */
+  status: string;
+  /** The name before a file was renamed. */
+  oldPath?: string;
+  /** A repository inside of this one, which git lists as a whole. */
+  dir?: true;
+  /** How much of the change goes into the next commit; nothing of it without this. */
+  staged?: "part" | "all";
+}
+
+export interface GitDiff {
+  text: string;
+  /** The changes are too long, and their end is left out. */
+  cut: boolean;
+  /** Number of new files that are left out for the same reason. */
+  hidden: number;
+  /** New files that could not be read, for example because another program holds them. */
+  unread?: string[];
+}
+
+export interface GitStatus {
+  isRepo: boolean;
+  branch: string | null;
+  /** The branch it follows, as `origin/main`. */
+  upstream?: string;
+  /** Commits that the branch it follows does not have, and the other way round. */
+  ahead?: number;
+  behind?: number;
+  changes: GitFileChange[];
+  /** Changed since the last commit; git does not count the lines of new files it does not know yet. */
+  lines?: { added: number; removed: number };
+  /** Those of the files in the tabs of the project that git ignores. */
+  ignored?: string[];
+}
+
+export interface GitCommit {
+  hash: string;
+  author: string;
+  date: number;
+  subject: string;
+}
+
+export interface GitBranch {
+  /** Without the name of the server. */
+  name: string;
+  /** The server it is on, as of the last Fetch; without it the branch is on this computer. */
+  remote?: string;
+  current?: true;
+}
+
+export interface GitBranches {
+  branches: GitBranch[];
+  /** All servers the repository knows, also those without branches. */
+  remotes: string[];
+}
+
+/** What a Push names: exactly the commit the user has seen. */
+export interface GitPushed {
+  remote: string;
+  branch: string;
+  hash: string;
+}
+
+/** What a Push would send, as of the last Fetch. */
+export interface GitToPush extends GitPushed {
+  /** The newest first, and not all of them if they are very many. */
+  commits: GitCommit[];
+  total: number;
+  /** The server does not know the branch yet. */
+  isNew: boolean;
+  /** Commits of the server that are missing here: it will refuse. */
+  behind: number;
+}
+
+export interface GitApi {
+  gitStatus(projectId: string): GitStatus;
+  gitBranches(projectId: string): GitBranches;
+  /** A branch of a `remote` is taken over, if there is none of its name here yet. */
+  gitCheckout(projectId: string, branch: string, remote?: string): void;
+  /** Begins at the commit that is there now, and goes to it. */
+  gitNewBranch(projectId: string, name: string): void;
+  /** The last commits, at most `count` of them. */
+  gitLog(projectId: string, count: number): GitCommit[];
+  gitDiff(projectId: string, commit: string | null, file?: string): GitDiff;
+  gitFetch(projectId: string): void;
+  /** Only goes forward. Tells how many commits have come. */
+  gitPull(projectId: string): number;
+  gitToPush(projectId: string): GitToPush;
+  gitPush(projectId: string, what: GitPushed): void;
+  /** Ends the Fetch, Pull or Push that is under way. */
+  gitStop(projectId: string): void;
+}

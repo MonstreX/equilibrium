@@ -1,3 +1,4 @@
+import type { GitApi } from "./git";
 import type { GroupInput, ProjectGroup } from "./groups";
 import type { MachineQuestion, MachineState } from "./machines";
 import type { NewProject } from "./new-project";
@@ -24,9 +25,6 @@ import type {
   ChatReport,
   EnvId,
   FileEntry,
-  GitCommit,
-  GitDiff,
-  GitStatus,
   PaneSplit,
   PermissionAnswer,
   Project,
@@ -158,7 +156,7 @@ export interface SiteRequest {
 }
 
 /** Everything the window may ask the main process to do. */
-export interface Api {
+export interface Api extends GitApi {
   getState(): AppState;
   /** States of the tabs that have something running or have had it since the start of the app. */
   getTabStates(): Record<string, TabState>;
@@ -371,13 +369,6 @@ export interface Api {
   projectPathsFor(tabId: string, paths: string[]): string[];
   openInEditor(projectId: string, path: string): void;
   revealFile(projectId: string, path: string): void;
-
-  gitStatus(projectId: string): GitStatus;
-  gitBranches(projectId: string): string[];
-  gitCheckout(projectId: string, branch: string): void;
-  /** The last commits, at most `count` of them. */
-  gitLog(projectId: string, count: number): GitCommit[];
-  gitDiff(projectId: string, commit: string | null, file?: string): GitDiff;
 
   browserLayout(tabId: string, rect: Rect | null): void;
   browserNavigate(tabId: string, url: string): void;

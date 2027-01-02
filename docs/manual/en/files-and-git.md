@@ -23,14 +23,27 @@ If another program or an agent has changed the file meanwhile, the app says so b
 
 - **Changes** lists the files that differ from the last commit. A click shows the difference, **Show all** shows all of them in one tab.
 - **Commits** has the history; a click shows what a commit has changed.
-- **Branch** switches to another local branch. If git refuses because of uncommitted changes, you see its message; nothing is forced. If an agent works in the project, the app warns you first: the files would change under
-  its hands.
+- The branch stands at the top. A click shows all branches as a tree: those **On this computer** and those of the server. Type a part of a name to find one. A branch of the server begins here with the same name, and
+  **New branch…** begins one at the last commit.
+- If git refuses to switch because of uncommitted changes, you see its message; nothing is forced. If an agent works in the project, the app warns you first: the files would change under its hands.
 
 One or two columns are chosen above the changes.
 
-The app shows, it does not commit, push or merge. Do that in a terminal, in your editor, or ask the agent.
+### Fetch, Pull and Push
 
-In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last `git fetch`.
+Three buttons beside the branch work with the server:
+
+- **Fetch** asks what is new there. Your files stay as they are.
+- **Pull** takes the new commits. It only goes forward: if you and the server both have commits the other one does not have, nothing changes, and the app says what to do.
+- **Push** first shows the commits that would go and where. Only these are sent, also if an agent commits meanwhile. The app never forces anything on the server.
+
+The numbers on the buttons tell how many commits wait. What takes long can be stopped with **Stop**.
+
+The app keeps no passwords of git: it uses the login git has already. If there is none, it says so; log in once in a terminal, for example with `git fetch`.
+
+The app does not commit or merge. Do that in a terminal, in your editor, or ask the agent.
+
+In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last **Fetch**.
 
 ## A good way to review an agent's work
 

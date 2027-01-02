@@ -14,6 +14,7 @@ import type { EnvId } from "@shared/types";
 import { UPDATE_PERIODS } from "@shared/updates";
 import { z } from "zod";
 import { host } from "../env/host";
+import { gitSchemas, hash } from "./schemas-git";
 
 const id = z.string().min(1).max(100);
 const text = z.string().max(200);
@@ -23,10 +24,7 @@ const env = z.custom<EnvId>(
 );
 /** A script would need a shell that takes the name of the file apart; Linux tells a program by its rights. */
 export const programOn = (env: EnvId): RegExp => (isWindows(env) ? /^$|^[a-z]:\\.+\.exe$/i : /^$|^\/./);
-const commit = z
-  .string()
-  .regex(/^[0-9a-f]{7,64}$/)
-  .nullable();
+const commit = hash.nullable();
 const line = z.string().max(1_000_000);
 const address = z.string().max(8192);
 const side = z.int().min(0).max(20_000);
@@ -254,6 +252,7 @@ const projectPatch = z.strictObject({
  * so a method of the contract becomes available only together with its check.
  */
 export const schemas = {
+  ...gitSchemas,
   getState: z.tuple([]),
   getTabStates: z.tuple([]),
   updateSettings: z.tuple([settings.partial()]),
@@ -413,12 +412,6 @@ export const schemas = {
   projectPathsFor: z.tuple([id, z.array(path).max(1000)]),
   openInEditor: z.tuple([id, path]),
   revealFile: z.tuple([id, path]),
-
-  gitStatus: z.tuple([id]),
-  gitBranches: z.tuple([id]),
-  gitCheckout: z.tuple([id, path]),
-  gitLog: z.tuple([id, z.int().min(1)]),
-  gitDiff: z.union([z.tuple([id, commit]), z.tuple([id, commit, path])]),
 
   discoverAccounts: z.tuple([]),
   addAccount: z.tuple([z.strictObject({ provider, env, name: accountName })]),

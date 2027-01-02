@@ -1,0 +1,203 @@
+/* The branch takes the room that the buttons leave. */
+.git-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.git-head__branch {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: calc(7 * var(--rem));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: var(--color-background);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  & > .icon {
+    color: var(--color-muted);
+  }
+
+  & > .chevron {
+    rotate: 90deg;
+  }
+}
+
+.git-head__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-head__actions {
+  display: flex;
+  flex: none;
+}
+
+.git-head__action {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &:hover:enabled {
+    background: var(--color-hover);
+    color: var(--color-text);
+  }
+}
+
+.git-head__action--waits {
+  color: var(--color-accent);
+}
+
+.git-head__work {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.git-head__sign {
+  flex: none;
+  inline-size: calc(1.15 * var(--rem));
+  block-size: calc(1.15 * var(--rem));
+}
+
+.git-note {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.git-note--warning {
+  color: var(--color-git-conflict);
+}
+
+.branches-menu {
+  inline-size: min(calc(22 * var(--rem)), 90vw);
+  overflow: hidden;
+}
+
+/* The field and the last row stay, only the branches between them are scrolled. */
+.branches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-block-size: min(calc(34 * var(--rem)), 66vh);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.branches__list {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.branches__title {
+  margin: 0;
+  padding: var(--space-2) var(--space-2) 2px;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.branches__part .branches__part {
+  padding-inline-start: calc(1.2 * var(--rem));
+}
+
+.branches__row {
+  display: flex;
+  gap: calc(0.3 * var(--rem));
+  align-items: center;
+  inline-size: 100%;
+  padding: calc(0.2 * var(--rem)) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &[aria-current="true"] {
+    font-weight: 600;
+  }
+}
+
+.branches__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: calc(1.15 * var(--rem));
+  color: var(--color-accent);
+}
+
+.branches__name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.branches__new {
+  flex: none;
+  border-block-start: 1px solid var(--color-border);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+.commit-list {
+  display: grid;
+  gap: var(--space-2);
+  max-block-size: 40vh;
+  margin-block: var(--space-2);
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.commit-text {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.commit-text__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-text__author {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}

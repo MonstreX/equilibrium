@@ -10,6 +10,12 @@ const { page, project, folder, linuxProject, linuxFolder } = stage;
 const button = (name: string | RegExp) => page.getByRole("button", { name, exact: true });
 const panel = page.getByRole("complementary", { name: "Files and git" });
 const text = () => page.locator(".file-view").innerText();
+const onBranch = (name: string) => panel.getByRole("button", { name: `Branch: ${name}`, exact: true });
+/** From the branch the project is on to another one. */
+async function goTo(from: string, to: string): Promise<void> {
+  await onBranch(from).click();
+  await panel.getByRole("region", { name: "On this computer" }).getByRole("button", { name: to, exact: true }).click();
+}
 
 const env = {
   ...process.env,
@@ -58,7 +64,7 @@ it("shows the state of the project under the central area", async () => {
     by(/UTF-8\s*LF\s*TypeScript\s*Windows/, /UTF-8\s*LF\s*TypeScript\s*$/).test(await bar.innerText()),
   );
   await bar.getByRole("button", { name: "main" }).click();
-  await page.getByRole("combobox", { name: "Branch" }).waitFor();
+  await onBranch("main").waitFor();
   // The bar lies under the central area only.
   const [line, main] = [await bar.boundingBox(), await page.locator("main").boundingBox()];
   assert(line && main);
@@ -90,17 +96,15 @@ it("shows uncommitted changes and commits in one and two columns", async () => {
 });
 
 it("changes the branch and shows why git refuses", async () => {
-  const branch = page.getByRole("combobox", { name: "Branch" });
-  await branch.selectOption("other");
-  await page.getByText("⎇ other").waitFor();
+  await goTo("main", "other");
+  await onBranch("other").waitFor();
   write("notes.md", "# Notes\nin other\n");
   git("commit", "-q", "-am", "Another commit");
   write("notes.md", "# Notes\nnot committed\n");
-  await branch.selectOption("main");
+  await goTo("other", "main");
   await page.getByRole("alert").getByText("notes.md").waitFor();
-  await page.getByText("⎇ other").waitFor();
   await button("Close message").click();
-  await until("the menu shows the real branch", async () => (await branch.inputValue()) === "other");
+  await onBranch("other").waitFor();
 });
 
 it("shows a change made in a file that is open, and why git does not answer", async () => {
@@ -122,7 +126,7 @@ it("warns before the branch changes under a running program", async () => {
   const tab = await stage.openShell(project, SHELL);
   await stage.type("sleep 30");
   await until("the program runs", async () => (await stage.tabState(tab)) === "working");
-  await page.getByRole("combobox", { name: "Branch" }).selectOption("main");
+  await goTo("other", "main");
   const question = page.getByRole("dialog", { name: /Switch to the branch/ });
   await question.getByRole("button", { name: "Cancel" }).click();
   await question.waitFor({ state: "detached" });
@@ -242,7 +246,7 @@ it("works with a repository in Linux, also behind links", async () => {
   await button("Git").click();
   await panel.getByRole("button", { name: /In WSL/ }).waitFor();
   inLinux(`cd ${linuxFolder} && git checkout -q -b fresh`);
-  await page.getByText("⎇ fresh").waitFor();
+  await onBranch("fresh").waitFor();
 });
 
 it("reports no defects of the page", () => {

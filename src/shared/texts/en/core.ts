@@ -253,6 +253,17 @@ export const core = {
     notMade: (path: string, reason: string) => `The folder ${path} is not a git repository. ${reason}`,
     noBranch: (branch: string) => `No such branch: ${branch}`,
     noRepository: (path: string) => `The folder ${path} is not a git repository.`,
+    badName: (name: string) => `“${name}” cannot be the name of a branch.`,
+    notOnBranch: "The project is at a single commit and not on a branch. Go to a branch or begin a new one.",
+    noCommits: (branch: string) => `The branch ${branch} has no commits yet.`,
+    noRemote: "The repository knows no server. Add one in a terminal: “git remote add origin <address>”.",
+    noUpstream: (branch: string) =>
+      `The branch ${branch} does not follow any branch of a server yet. It does after its first Push.`,
+    cannotForward: (upstream: string, message: string) =>
+      `This branch and ${upstream} both have commits the other one does not have, so Pull has changed no file. Merge ${upstream} into this branch: ask the agent, or use “git merge” in a terminal.\n\n${message}`,
+    pushRefused: (message: string) =>
+      `The server has commits that are missing here. Pull first, then Push again.\n\n${message}`,
+    moved: "The branch has changed since its commits were shown. Look at them again.",
     stopped: "Stopped.",
     locked: (message: string) =>
       `Another program works with this repository right now. Try again in a moment.\n\n${message}`,

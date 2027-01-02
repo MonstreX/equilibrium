@@ -4,6 +4,7 @@ import type { Wished } from "./machines";
 import type { AfterLogin, Chain, ChatPart, PastUse, Recent, SessionWorker } from "./session-choice";
 import type { Settings } from "./settings";
 
+export type { GitCommit, GitDiff, GitFileChange, GitStatus } from "./git";
 export type { ChatImage, ChatItem, ChatQuestion } from "./items";
 export type { Language, NewChat, Settings, Theme, ThemeColors } from "./settings";
 
@@ -263,48 +264,6 @@ export interface FileEntry {
   path: string;
   dir: boolean;
   ignored?: boolean;
-}
-
-export interface GitFileChange {
-  path: string;
-  /** One-letter status as git prints it: M, A, D, R, ?… */
-  status: string;
-  /** The name before a file was renamed. */
-  oldPath?: string;
-  /** A repository inside of this one, which git lists as a whole. */
-  dir?: true;
-  /** How much of the change goes into the next commit; nothing of it without this. */
-  staged?: "part" | "all";
-}
-
-export interface GitDiff {
-  text: string;
-  /** The changes are too long, and their end is left out. */
-  cut: boolean;
-  /** Number of new files that are left out for the same reason. */
-  hidden: number;
-  /** New files that could not be read, for example because another program holds them. */
-  unread?: string[];
-}
-
-export interface GitStatus {
-  isRepo: boolean;
-  branch: string | null;
-  /** Commits that the branch it follows does not have, and the other way round. */
-  ahead?: number;
-  behind?: number;
-  changes: GitFileChange[];
-  /** Changed since the last commit; git does not count the lines of new files it does not know yet. */
-  lines?: { added: number; removed: number };
-  /** Those of the files in the tabs of the project that git ignores. */
-  ignored?: string[];
-}
-
-export interface GitCommit {
-  hash: string;
-  author: string;
-  date: number;
-  subject: string;
 }
 
 export interface ConversationInfo {

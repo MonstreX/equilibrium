@@ -325,7 +325,6 @@ export const work = {
     switchTitle: (branch: string) => `Switch to the branch “${branch}”?`,
     switchText: (tabs: string) => `Tabs are working in the project: ${tabs}. The files will change while they work.`,
     switch: "Switch",
-    branch: "Branch",
     noBranch: "none",
     count: (count: number) => `Changes: ${count}`,
     showAll: "Show all",

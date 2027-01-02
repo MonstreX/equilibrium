@@ -42,7 +42,7 @@ export function SidePanel({ project }: { project: Project }) {
         <button type="button" className="side-panel__view" aria-pressed={view === "git"} onClick={() => setView("git")}>
           Git
         </button>
-        <Branch projectId={project.id} />
+        {view === "files" && <Branch projectId={project.id} />}
         <IconButton
           icon="refresh"
           label={t().files.refreshFiles}
