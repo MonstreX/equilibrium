@@ -46,6 +46,12 @@ export class Jobs implements TabProcesses {
     if (this.tabs.delete(tab)) await this.ask("stop", tab);
   }
 
+  /** The helper lets go of what still runs, so it also survives the helper. */
+  release(tab: string): void {
+    this.lost.delete(tab);
+    if (this.tabs.delete(tab)) this.helper?.stdin.write(`release ${tab}\n`);
+  }
+
   /** Whether the helper has failed and taken the programs of the tab with it: then nobody has ended them. */
   wasLost(tab: string): boolean {
     return this.lost.has(tab);

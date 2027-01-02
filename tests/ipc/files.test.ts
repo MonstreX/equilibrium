@@ -17,7 +17,7 @@ it("opens a file in the program of the settings, or in the one the app finds", a
     ...{ accounts: {}, commands: [], allowedSites: [] },
   });
   writeFileSync(join(root, "a.txt"), "a");
-  const { openInEditor } = new FileDesk(store, { look: vi.fn() }).handlers();
+  const { openInEditor } = new FileDesk(store).handlers();
   await openInEditor("p", "a.txt");
   expect(startProgram.mock.lastCall?.[0]).toBe(host.editor());
   store.state.settings.editor = "C:\\tools\\edit.exe";

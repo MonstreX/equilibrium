@@ -252,6 +252,12 @@ export const core = {
     failed: "The git command failed.",
     notMade: (path: string, reason: string) => `The folder ${path} is not a git repository. ${reason}`,
     noBranch: (branch: string) => `No such branch: ${branch}`,
+    noRepository: (path: string) => `The folder ${path} is not a git repository.`,
+    stopped: "Stopped.",
+    locked: (message: string) =>
+      `Another program works with this repository right now. Try again in a moment.\n\n${message}`,
+    loginNeeded: (message: string) =>
+      `The server wants a login, and git has none. Log in once in a terminal of this project, for example with “git fetch”.\n\n${message}`,
     commit: (hash: string) => `Commit ${hash}`,
     changes: "Changes",
   },

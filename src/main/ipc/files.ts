@@ -9,8 +9,7 @@ import { startProgram } from "../env/run";
 import { existingFiles, ignoredFiles, listFolder, readContent, windowsPaths } from "../files/browse";
 import { onDisk, placeInFolder, placeOf, relativeTo } from "../files/places";
 import { searchFiles } from "../files/search";
-import { gitBranches, gitCheckout, gitDiff, gitLines, gitLog, gitStatus } from "../git/git";
-import type { GitWatcher } from "../git/watch";
+import { gitLines, gitStatus } from "../git/git";
 import type { Store } from "../store";
 import type { CoreHandlers } from "./dispatch";
 import { pathsForTab } from "./paths";
@@ -21,12 +20,9 @@ function diffTitle(commit: string | null, file: string | undefined): string {
   return file ? baseName(file) : t().git.changes;
 }
 
-/** Files and git of the projects. */
+/** Files of the projects, also in the eyes of git. */
 export class FileDesk {
-  constructor(
-    private readonly store: Store,
-    private readonly watcher: Pick<GitWatcher, "look">,
-  ) {}
+  constructor(private readonly store: Store) {}
 
   handlers() {
     const { store } = this;
@@ -60,14 +56,6 @@ export class FileDesk {
         await startProgram(editor, [await onDisk(env, project, placeOf(env, project, path))]);
       }),
       gitStatus: (projectId) => this.status(projectId),
-      gitBranches: within(gitBranches),
-      gitLog: within(gitLog),
-      gitDiff: within(gitDiff),
-      gitCheckout: async (projectId, branch) => {
-        const project = store.project(projectId);
-        await gitCheckout(project.env, project.path, branch);
-        await this.watcher.look(project);
-      },
     } satisfies Partial<CoreHandlers>;
   }
 

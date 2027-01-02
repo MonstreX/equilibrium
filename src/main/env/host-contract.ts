@@ -30,6 +30,8 @@ export interface TabProcesses {
   add(tab: string, pid: number): void;
   /** Ends everything started from the tab, also after its shell has exited. */
   stop(tab: string): Promise<void>;
+  /** Nobody will stop the tab any more: what it has left goes on by itself. */
+  release(tab: string): void;
   /** Whether the programs of the tab have ended by a failure of the app itself: then nobody has ended them. */
   wasLost(tab: string): boolean;
   /**

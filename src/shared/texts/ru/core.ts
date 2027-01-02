@@ -245,6 +245,12 @@ export const core: typeof en = {
     failed: "Команда git не выполнена.",
     notMade: (path, reason) => `Папка ${path} не стала репозиторием git. ${reason}`,
     noBranch: (branch) => `Нет такой ветки: ${branch}`,
+    noRepository: (path) => `Папка ${path} не является репозиторием git.`,
+    stopped: "Остановлено.",
+    locked: (message) =>
+      `С этим репозиторием сейчас работает другая программа. Повторите через мгновение.\n\n${message}`,
+    loginNeeded: (message) =>
+      `Сервер просит войти, а у git нет входа. Войдите один раз в терминале этого проекта, например командой «git fetch».\n\n${message}`,
     commit: (hash) => `Коммит ${hash}`,
     changes: "Изменения",
   },

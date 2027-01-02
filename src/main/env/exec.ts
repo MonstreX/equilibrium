@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { type ChildProcess, execFile } from "node:child_process";
 
 export type Vars = Record<string, string | null | undefined>;
 
@@ -31,11 +31,17 @@ export interface RunResult {
 export const whyFailed = ({ stderr }: RunResult): string =>
   stderr.startsWith("Command failed:") ? "it said nothing, or not in time" : stderr.trim().slice(0, 500);
 
-export function run(
-  file: string,
-  args: string[],
-  options: { cwd?: string; input?: string; timeout?: number; maxBuffer?: number; env?: Record<string, string> } = {},
-): Promise<RunResult> {
+export interface RunOptions {
+  cwd?: string;
+  input?: string;
+  timeout?: number;
+  maxBuffer?: number;
+  env?: Record<string, string>;
+  /** Gets the program right after its start, for whoever may want to end it. */
+  started?(child: ChildProcess): void;
+}
+
+export function run(file: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
   return new Promise((resolve) => {
     let inputError = "";
     const child = execFile(
@@ -55,6 +61,7 @@ export function run(
         resolve({ code, stdout, stderr: stderr || error?.message || inputError, ...(cut ? { cut } : {}) });
       },
     );
+    options.started?.(child);
     // The program may exit without reading its input; its exit code decides, the reason is only reported.
     child.stdin?.on("error", (error) => {
       inputError = error.message;

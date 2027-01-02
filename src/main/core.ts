@@ -16,6 +16,7 @@ import { host } from "./env/host";
 import { processesOfTab } from "./env/tab-processes";
 import { Drafts } from "./files/drafts";
 import { GitWatcher } from "./git/watch";
+import { GitWriter } from "./git/write";
 import { AccountDesk } from "./ipc/accounts";
 import { firstCommand } from "./ipc/agent-commands";
 import { AgentWatch } from "./ipc/agent-watch";
@@ -25,6 +26,7 @@ import { restCommands } from "./ipc/commands";
 import { dispatch } from "./ipc/dispatch";
 import { EditDesk } from "./ipc/edits";
 import { FileDesk } from "./ipc/files";
+import { GitDesk } from "./ipc/git";
 import { createHandlers } from "./ipc/handlers";
 import { withoutResting } from "./ipc/inactive";
 import { PictureDesk } from "./ipc/pictures";
@@ -130,7 +132,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
   const accounts: AccountDesk = new AccountDesk(store, terminals, chats, limits, folders, agentIn, tell);
   const switches = new ChatSwitch(store, chats, accounts, tell);
   const watcher = new GitWatcher(store, (projectId) => send("gitChanged", { projectId }));
-  const files = new FileDesk(store, watcher);
+  const files = new FileDesk(store);
   const edits = new EditDesk(store, new Drafts(join(dataDir, "drafts")));
   const listed = new Listed(join(dataDir, "sessions.json"));
   const texts = new Texts(join(import.meta.dirname, "text-worker.js"), join(dataDir, "texts.db"));
@@ -146,6 +148,7 @@ function createParts(dataDir: string, scripts: string, emit: Send) {
     agents,
     folders,
     files,
+    git: new GitDesk(store, watcher, new GitWriter(jobs)),
     edits,
     pictures,
     pages,

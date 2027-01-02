@@ -6,20 +6,20 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { existingFiles, ignoredFiles, listFolder, readContent } from "../../src/main/files/browse";
 import { placeOf, relativeTo } from "../../src/main/files/places";
-import {
-  gitBranches,
-  gitCheckout,
-  gitDiff,
-  gitLines,
-  gitLog,
-  gitStatus,
-  parseLines,
-  parseStatus,
-} from "../../src/main/git/git";
+import { gitBranches, gitDiff, gitLines, gitLog, gitStatus, parseLines, parseStatus } from "../../src/main/git/git";
 import { GitWatcher } from "../../src/main/git/watch";
+import { GitWriter, gitCheckout } from "../../src/main/git/write";
 import { Store } from "../../src/main/store";
 import { parsePatch } from "../../src/renderer/files/patch";
 import type { Project } from "../../src/shared/types";
+
+/** Nothing here is stopped. */
+const NO_JOBS = {
+  ready: async () => undefined,
+  add: () => undefined,
+  stop: async () => undefined,
+  release: () => undefined,
+};
 
 let root: string;
 let repo: string;
@@ -138,7 +138,7 @@ describe("git", () => {
     expect(parseStatus(`${lines.join("\0")}\0`, "")).toEqual({
       branch: "01234567",
       changes: [
-        { path: "new name.ts", status: "R", oldPath: "old name.ts" },
+        { path: "new name.ts", status: "R", oldPath: "old name.ts", staged: "all" },
         { path: "both.ts", status: "U" },
         { path: "gone.ts", status: "D" },
       ],
@@ -155,13 +155,13 @@ describe("git", () => {
       ...[line("2", "RD", "d.ts"), "old.ts", line("2", "CD", "e.ts"), "source.ts"],
     ];
     expect(parseStatus(`${lines.join("\0")}\0`, "").changes).toEqual([
-      { path: "a.ts", status: "D" },
-      { path: "b.ts", status: "D" },
-      { path: "c.ts", status: "M" },
-      { path: "again.ts", status: "A" },
-      { path: "out.ts", status: "D" },
-      { path: "d.ts", status: "D", oldPath: "old.ts" },
-      { path: "e.ts", status: "D" },
+      { path: "a.ts", status: "D", staged: "part" },
+      { path: "b.ts", status: "D", staged: "part" },
+      { path: "c.ts", status: "M", staged: "part" },
+      { path: "again.ts", status: "A", staged: "part" },
+      { path: "out.ts", status: "D", staged: "all" },
+      { path: "d.ts", status: "D", oldPath: "old.ts", staged: "part" },
+      { path: "e.ts", status: "D", staged: "part" },
     ]);
   });
 
@@ -187,8 +187,8 @@ describe("git", () => {
       "",
     );
     expect(changes).toEqual([
-      { path: "b.ts", status: "D" },
-      { path: "e.ts", status: "D", oldPath: "d.ts" },
+      { path: "b.ts", status: "D", staged: "part" },
+      { path: "e.ts", status: "D", oldPath: "d.ts", staged: "part" },
       { path: "c.ts", status: "R", oldPath: "b.ts" },
       { path: "f.ts", status: "R", oldPath: "e.ts" },
     ]);
@@ -219,7 +219,7 @@ describe("git", () => {
     ];
     expect(parseStatus(`${lines.join("\0")}\0`, "").changes).toEqual([
       { path: "lib", status: "M", dir: true },
-      { path: "new lib", status: "R", oldPath: "old lib", dir: true },
+      { path: "new lib", status: "R", oldPath: "old lib", dir: true, staged: "all" },
       { path: "Some file", status: "M" },
       { path: "nested/", status: "?", dir: true },
     ]);
@@ -246,9 +246,10 @@ describe("git", () => {
   });
 
   it("does not lose changes when it goes to another branch", async () => {
+    const writer = new GitWriter(NO_JOBS);
     expect((await gitBranches("win", repo)).sort()).toEqual(["main", "other"]);
-    await expect(gitCheckout("win", repo, "other")).rejects.toThrow("src/a.ts");
-    await expect(gitCheckout("win", repo, "--force")).rejects.toThrow("No such branch");
+    await expect(gitCheckout(writer, "win", repo, "other")).rejects.toThrow("src/a.ts");
+    await expect(gitCheckout(writer, "win", repo, "--force")).rejects.toThrow("No such branch");
     expect((await gitStatus("win", repo)).branch).toBe("main");
   });
 

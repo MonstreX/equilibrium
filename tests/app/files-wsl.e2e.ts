@@ -35,7 +35,7 @@ describe("a project in WSL", () => {
   it("shows a file in the Explorer that is itself a link of Linux", async () => {
     const store = new Store(data, () => undefined);
     store.update((state) => state.projects.push({ id: "p", env, path: `${folder}/app` } as Project));
-    const desk = new FileDesk(store, { look: async () => undefined });
+    const desk = new FileDesk(store);
     expect(await desk.placeOnDisk("p", "l.txt")).toMatch(/\\app\\l\.txt$/);
     await expect(desk.placeOnDisk("p", "gone.txt")).rejects.toThrow("File not found");
     store.flush();

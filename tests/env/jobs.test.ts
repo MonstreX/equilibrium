@@ -62,6 +62,22 @@ describe("Jobs", { timeout: 30_000 }, () => {
     await Promise.all([jobs.stop("mine"), jobs.stop("another")]);
   });
 
+  it("lets go of what goes on by itself, also when it ends", async () => {
+    const own = new Jobs(SCRIPT);
+    await own.ready();
+    const child = start("ping.exe", ["-n", "60", "127.0.0.1"]);
+    own.add("mine", child.pid ?? 0);
+    expect(await own.inside("mine", [child.pid ?? 0])).toHaveLength(1);
+    own.release("mine");
+    expect(await own.inside("mine", [child.pid ?? 0])).toEqual([]);
+    const helper = (own as unknown as { helper: ChildProcess }).helper;
+    const end = ended(helper);
+    own.dispose();
+    await end;
+    expect(child.exitCode ?? child.signalCode).toBeNull();
+    child.kill();
+  });
+
   it("answers two questions about one tab at the same time", async () => {
     const [first, second] = [1, 2].map(() => start("ping.exe", ["-n", "60", "127.0.0.1"]).pid ?? 0);
     jobs.add("both", first);

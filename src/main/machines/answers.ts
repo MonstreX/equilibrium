@@ -47,6 +47,7 @@ const change = z.object({
   status: z.string(),
   oldPath: z.string().optional(),
   dir: z.literal(true).optional(),
+  staged: z.enum(["part", "all"]).optional(),
 }) satisfies z.ZodType<GitFileChange>;
 
 const status = z.object({

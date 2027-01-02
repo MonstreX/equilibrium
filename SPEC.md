@@ -21,7 +21,7 @@ What sets it apart:
 - Accounts and limits of agents other than Claude Code and Codex.
 - macOS, a mobile version, a cloud, work in teams.
 - Servers with another system than Linux; handing conversations over between computers, copying logins to a server.
-- Commits, push, merge, git worktree, pull requests.
+- git worktree, rebase, and everything in git that throws work away: forced pushes, hard resets, deleting branches.
 - A full code editor. The tab of a file has simple editing (F4), the rest is for an external editor.
 - Suggestions of commands, a store of plugins.
 
@@ -504,7 +504,20 @@ does steps 3 and 4. Other agents that are ready stand there too (C25).
 - **G2.** Uncommitted changes, the list of commits and the diff of each.
 - **G3.** Diffs in one or two columns, highlighted, in the colours of the theme.
 - **G4.** Changing the local branch. If git refuses because of uncommitted changes, its message is shown. There is no forced change.
-- **G5.** If an agent works in the project, the app warns before the branch is changed.
+- **G5.** If an agent works in the project, the app warns before the branch is changed. The same holds for Pull, Merge and Stash.
+- **G6. What the app never does:** it forces nothing, skips no hook, deletes no branch and no lock, and changes no settings of git. What git says reaches the user as it is (ADR-0021).
+- **G7. Branches.** A menu with a search shows those of this computer and those of the servers as a tree by the parts of their names. A branch of a server is taken over by going to it. New ones begin at the
+  commit that is shown.
+- **G8. Fetch, Pull, Push** with the numbers of commits that wait on both sides. Pull only goes forward. Before a push a window shows the commits that go, and exactly those are sent. What takes long can be stopped.
+- **G9. Changes** are a tree or a list with check boxes: what is ticked goes into the next commit, whoever has ticked it. Message, Commit, Commit and Push. The last commit can be amended as long as it is on no server.
+  The message that is being written stays until the commit has been made.
+- **G10. Commits** are a list with the lines of the branches, their names, a mark for those no server has, and a search in the whole history. A chosen one shows its message and its files.
+- **G11. Merge, Stash, Stash pop, Undo last commit.** A merge with conflicts names the files and can be aborted; the conflicts are solved by an agent or an editor. Undo keeps the changes, and a commit that is on a server
+  is not undone.
+- **G12. A message by the agent.** On a click the agent of the chat used last writes the message of the commit, beside its conversation. It can be changed and never goes by itself.
+- **G13. Pull requests** only through a window that shows everything first: branches, commits, files, title and description. If anything has changed meanwhile, nothing is sent and the window shows what. Without `gh` the page of
+  GitHub opens with the same words.
+- **G14. Logins.** The app asks for none and keeps none. What git can do in a terminal without a question works here; otherwise the app says how to log in once.
 
 ## 10. Browser
 

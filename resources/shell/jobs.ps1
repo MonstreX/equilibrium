@@ -2,7 +2,7 @@
 # ended together, also those whose parent has already exited. When the core of ADE ends or fails, this one ends too, Windows
 # closes the jobs and with them everything they contain.
 #
-# Reads lines "add <tab> <pid> <pid of the core>", "stop <number> <tab>" (answers "<number>") and
+# Reads lines "add <tab> <pid> <pid of the core>", "release <tab>", "stop <number> <tab>" (answers "<number>") and
 # "inside <number> <tab> <pid>..." (answers "<number> <pid>:<start>..." for those that belong to the tab, with the time
 # of their start). The number tells the questions apart. Says "ready" first. Keep this file ASCII.
 
@@ -153,6 +153,16 @@ public static class AdeJobs {
     CloseHandle(job);
   }
 
+  // What is still in the job goes on, and the job is gone with the last of it.
+  static void Release(string tab) {
+    IntPtr job;
+    if (!jobs.TryGetValue(tab, out job)) return;
+    jobs.Remove(tab);
+    ExtendedLimits none = new ExtendedLimits();
+    SetInformationJobObject(job, 9, ref none, Marshal.SizeOf(typeof(ExtendedLimits)));
+    CloseHandle(job);
+  }
+
   static string Inside(string[] words) {
     string answer = words[1];
     IntPtr job;
@@ -177,6 +187,7 @@ public static class AdeJobs {
     for (string line = Console.In.ReadLine(); line != null; line = Console.In.ReadLine()) {
       string[] words = line.Split(' ');
       if (words[0] == "add") Add(words[1], uint.Parse(words[2]), uint.Parse(words[3]));
+      if (words[0] == "release") Release(words[1]);
       if (words[0] == "inside") {
         Console.Out.WriteLine(Inside(words));
         Console.Out.Flush();

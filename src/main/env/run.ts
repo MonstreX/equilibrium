@@ -3,7 +3,7 @@ import { distroOf, isHost, isServer, isWindows } from "@shared/env";
 import { shellQuote } from "@shared/quote";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
-import { cleanEnv, type RunResult, run, type Vars } from "./exec";
+import { cleanEnv, type RunOptions, type RunResult, run, type Vars } from "./exec";
 import { host } from "./host";
 
 /**
@@ -102,18 +102,18 @@ export function runAgent(request: Omit<SpawnRequest, "signal">, input: string, t
   });
 }
 
-/** Runs a short command that needs no login environment (git, readlink, mkdir…). */
+/** Runs a command that needs no login environment (git, readlink, mkdir…). */
 export async function runIn(
   env: EnvId,
   command: string,
   args: string[],
-  options: { cwd?: string; timeout?: number; input?: string; maxBuffer?: number; vars?: Record<string, string> } = {},
+  options: Omit<RunOptions, "env"> & { vars?: Vars } = {},
 ): Promise<RunResult> {
   refuseServer(env);
   const { cwd, vars = {}, ...rest } = options;
   const distro = distroOf(env);
   if (!distro) return run(command, args, { ...rest, cwd, env: cleanEnv({ WSL_UTF8: "1", ...vars }) });
-  const assignments = Object.entries(vars).map(([key, value]) => `${key}=${value}`);
+  const assignments = Object.entries(vars).flatMap(([key, value]) => (value ? [`${key}=${value}`] : []));
   const line = [...(assignments.length > 0 ? ["env", ...assignments] : []), command, ...args];
   return run("wsl.exe", ["-d", distro, ...(cwd ? ["--cd", cwd] : []), "--exec", ...line], rest);
 }

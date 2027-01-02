@@ -1,49 +1,13 @@
-import { t } from "@shared/texts";
 import type { EnvId, GitCommit, GitDiff, GitFileChange, GitStatus } from "@shared/types";
-import type { RunResult } from "../env/exec";
-import { runIn } from "../env/run";
+import { failure, git, output } from "./call";
 import { freshDiff } from "./fresh";
 
-const READ_MS = 60_000;
 /** A longer diff is of no use to a reader and would only stop the window. */
 const MAX_DIFF = 2_000_000;
 /** What git compares with before the first commit. */
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 /** Only text comes out, whatever the user's settings say; the programs named there are not started. */
 const PLAIN = ["--no-color", "--no-ext-diff", "--no-textconv", "-M", "--src-prefix=a/", "--dst-prefix=b/"];
-
-/** `diff` would write the index anew after a file has only got another time, whatever the first option says. */
-const NO_LOCKS = ["--no-optional-locks", "-c", "diff.autoRefreshIndex=false"];
-
-/**
- * Does not take the lock of the index: an agent may work with git at the same moment. Goes to the folder itself:
- * if there is none, `wsl.exe` would start it in another one, maybe in another repository.
- */
-function git(
-  env: EnvId,
-  path: string,
-  args: string[],
-  options: { timeout?: number; maxBuffer?: number } = {},
-): Promise<RunResult> {
-  return runIn(env, "git", ["-C", path, ...NO_LOCKS, "-c", "core.quotePath=false", ...args], {
-    ...{ timeout: READ_MS, ...options },
-    // Only the language of the messages: `gitStatus` reads one of them.
-    vars: { LANGUAGE: "en" },
-  });
-}
-
-function failure({ stderr }: RunResult): Error {
-  if (/^spawn git ENOENT|^env: .*git.*No such file/m.test(stderr)) {
-    return new Error(t().git.missing);
-  }
-  return new Error(stderr.trim() || t().git.failed);
-}
-
-async function output(env: EnvId, path: string, args: string[]): Promise<string> {
-  const result = await git(env, path, args);
-  if (result.code !== 0) throw failure(result);
-  return result.stdout;
-}
 
 /** The staged state counts first, but whether a file is there or deleted is decided by the one on the disk. */
 function letterOf([staged, disk]: string): string {
@@ -60,6 +24,16 @@ function distanceOf(text: string): Pick<GitStatus, "ahead" | "behind"> {
   return { ...(Number(ahead) ? { ahead: Number(ahead) } : {}), ...(Number(behind) ? { behind: Number(behind) } : {}) };
 }
 
+/** The first letter is the change between the last commit and the index, the second that between the index and the disk. */
+function stagedOf([index, disk]: string): GitFileChange["staged"] {
+  if (index === ".") return undefined;
+  return disk === "." ? "all" : "part";
+}
+
+/** Only what has a value: without it the answer to the window is shorter, and a list of changes may be long. */
+const given = (all: Partial<GitFileChange>): Partial<GitFileChange> =>
+  Object.fromEntries(Object.entries(all).filter(([, value]) => value));
+
 /** Reads `git status --porcelain=v2 -z --branch`. Names are given from the root of the repository. */
 export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRepo"> {
   let head = "";
@@ -67,21 +41,23 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
   // A file taken out of the index but not from the disk comes twice; then it is a new one.
   const changes = new Map<string, GitFileChange>();
   const inside = (path: string) => (path.startsWith(prefix) ? path.slice(prefix.length) : undefined);
-  const add = (name: string, status: string, dir: boolean, oldName?: string) => {
+  const add = (name: string, state: string, status: string, dir: boolean, oldName?: string) => {
     const path = inside(name);
     const oldPath = oldName === undefined ? undefined : inside(oldName);
     if (path === undefined) {
       // For the project a file that has moved out of it is gone, if git does not say more in an entry of its own.
       if (oldPath !== undefined && status !== "C" && !changes.has(oldPath))
-        changes.set(oldPath, { path: oldPath, status: "D" });
+        changes.set(oldPath, { path: oldPath, status: "D", ...given({ staged: stagedOf(state) }) });
       return;
     }
-    changes.set(path, { path, status, ...(oldPath ? { oldPath } : {}), ...(dir ? { dir } : {}) });
+    // Gone from the index and still there on the disk: a half of both.
+    const staged = changes.has(path) ? "part" : stagedOf(state);
+    changes.set(path, { path, status, ...given({ oldPath, dir: dir || undefined, staged }) });
   };
   const moved: string[] = [];
   const addMoved = (name: string, state: string, dir: boolean, oldName: string) => {
     // The source of a copy is still there, also after the copy itself is gone.
-    add(name, letterOf(state), dir, state === "CD" ? undefined : oldName);
+    add(name, state, letterOf(state), dir, state === "CD" ? undefined : oldName);
     if (state.endsWith("R")) moved.push(oldName);
   };
   /** What was staged for a file before it was moved on the disk is listed as if the file were still there. */
@@ -89,7 +65,9 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
     const old = changes.get(inside(name) ?? "");
     if (!old || old.status === "?") return;
     const { oldPath, ...rest } = old;
-    changes.set(old.path, { ...rest, status: "D", ...(oldPath && old.status !== "C" ? { oldPath } : {}) });
+    const source = old.status === "C" ? undefined : oldPath;
+    // That it is gone has not been staged.
+    changes.set(old.path, { ...rest, status: "D", ...given({ oldPath: source, staged: old.staged && "part" }) });
   };
   const lines = text.split("\0");
   for (let index = 0; index < lines.length; index++) {
@@ -101,11 +79,11 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
     // A name follows a fixed number of fields and may itself contain spaces.
     const name = (fields: number) => line.split(" ").slice(fields).join(" ");
     const dir = module.startsWith("S");
-    if (kind === "1") add(name(8), letter, dir);
+    if (kind === "1") add(name(8), state, letter, dir);
     // The old name comes as a line of its own.
     if (kind === "2") addMoved(name(9), state, dir, lines[++index]);
-    if (kind === "u") add(name(10), "U", dir);
-    if (kind === "?") add(name(1), "?", line.endsWith("/"));
+    if (kind === "u") add(name(10), "..", "U", dir);
+    if (kind === "?") add(name(1), "..", "?", line.endsWith("/"));
   }
   for (const name of moved) markGone(name);
   return { branch: branchOf(head, commit), ...distanceOf(text), changes: [...changes.values()] };
@@ -135,12 +113,6 @@ export async function gitLines(env: EnvId, path: string): Promise<GitStatus["lin
   return code === 0 ? parseLines(stdout) : undefined;
 }
 
-/** Folder with the state of the repository, native to the environment; `null` outside of a repository. */
-export async function gitFolder(env: EnvId, path: string): Promise<string | null> {
-  const { code, stdout } = await git(env, path, ["rev-parse", "--absolute-git-dir"]);
-  return code === 0 ? stdout.trimEnd() : null;
-}
-
 /** Makes the folder a repository; the name of its first branch comes from the settings of the user. */
 export async function gitInit(env: EnvId, path: string): Promise<void> {
   await output(env, path, ["init"]);
@@ -152,14 +124,6 @@ export async function gitBranches(env: EnvId, path: string): Promise<string[]> {
   const format = "--format=%(refname:lstrip=2)";
   const list = await output(env, path, ["for-each-ref", "--sort=-committerdate", format, "refs/heads"]);
   return list.split("\n").filter(Boolean);
-}
-
-/** Git itself refuses if uncommitted changes would be lost; its message reaches the user. */
-export async function gitCheckout(env: EnvId, path: string, branch: string): Promise<void> {
-  if (!(await gitBranches(env, path)).includes(branch)) throw new Error(t().git.noBranch(branch));
-  // It may take minutes, and ended halfway it would leave a mixture of two branches and a locked index.
-  const result = await git(env, path, ["switch", "--no-guess", branch], { timeout: 0 });
-  if (result.code !== 0) throw failure(result);
 }
 
 export function parseLog(text: string): GitCommit[] {

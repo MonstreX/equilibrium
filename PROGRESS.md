@@ -29,6 +29,7 @@ Elements of a page go into the chat with a note (B13), a picture of the page too
 Diagrams in answers are drawn (C30, ADR-0020), and a page an agent shows can be opened in a tab of its own (C28).
 Newer models of Claude send what they tell the user between two actions as a block of thoughts; the chat shows it as text again (C16a, `agents/claude/notes.ts`). If such a block comes alone and in
 English, nothing tells it from a thought, and it stays folded.
+In work: git in the side panel (G6 to G14, ADR-0021). There is the module that writes, and the state of each file for the next commit; the window shows nothing of it yet.
 
 The manual for users is in `docs/manual`, in English and Russian. The app itself does not lead to it yet.
 

@@ -5,7 +5,7 @@ import { ownProjects } from "@shared/machines";
 import type { Project } from "@shared/types";
 import { hostPath } from "../env/paths";
 import type { Store } from "../store";
-import { gitFolder } from "./git";
+import { gitFolder } from "./call";
 
 const PERIOD_MS = 2000;
 /** A folder may become a repository later, so a refusal is asked about again. */

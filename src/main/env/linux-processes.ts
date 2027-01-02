@@ -70,6 +70,10 @@ export class MarkedProcesses implements TabProcesses {
       left = await find();
     }
     for (const pid of left) end(pid, "SIGKILL");
+    this.release(tab);
+  }
+
+  release(tab: string): void {
     if (this.tabs.delete(tab)) this.keeper?.stdin.write(`${tab} gone\n`);
   }
 

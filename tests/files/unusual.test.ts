@@ -120,7 +120,7 @@ describe("git", () => {
     git("commit", "-q", "-m", "first");
     git("mv", "sub/a.txt", "a.txt");
     const { changes } = await gitStatus("win", join(repo, "sub"));
-    expect(changes).toEqual([{ path: "a.txt", status: "D" }]);
+    expect(changes).toEqual([{ path: "a.txt", status: "D", staged: "all" }]);
     expect(parsePatch((await gitDiff("win", join(repo, "sub"), null, "a.txt")).text)).toMatchObject([
       { path: "a.txt", state: "removed" },
     ]);
@@ -191,8 +191,8 @@ describe("git", () => {
     git("rm", "-q", "--cached", "kept.txt");
     const { changes } = await gitStatus("win", repo);
     expect(changes).toEqual([
-      { path: "kept.txt", status: "?" },
-      { path: "new.txt", status: "R", oldPath: "old.txt" },
+      { path: "kept.txt", status: "?", staged: "part" },
+      { path: "new.txt", status: "R", oldPath: "old.txt", staged: "all" },
     ]);
     const [file, ...others] = parsePatch((await gitDiff("win", repo, null, "new.txt")).text);
     expect(others).toEqual([]);
@@ -278,7 +278,7 @@ describe("FileDesk", () => {
       state.projects.push(project);
       state.tabs.push(terminal);
     });
-    return { store, desk: new FileDesk(store, { look: async () => undefined }) };
+    return { store, desk: new FileDesk(store) };
   }
 
   it("calls a file that git ignores deleted only if it is gone", async () => {

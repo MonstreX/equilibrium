@@ -30,6 +30,7 @@ import { openCommand, runCommand } from "./commands";
 import type { CoreHandlers } from "./dispatch";
 import type { EditDesk } from "./edits";
 import type { FileDesk } from "./files";
+import type { GitDesk } from "./git";
 import { groupHandlers } from "./groups";
 import { InactiveProjects } from "./inactive";
 import { forgetMachines, keepLooks, keepWish } from "./machine-projects";
@@ -82,6 +83,7 @@ export interface Parts {
   agents: AgentWatch;
   folders: TabFolders;
   files: FileDesk;
+  git: GitDesk;
   edits: EditDesk;
   pictures: PictureDesk;
   pages: ShownPageDesk;
@@ -302,6 +304,7 @@ export function createHandlers(parts: Parts): CoreHandlers {
     ...savedHandlers(parts),
     ...userWrites(parts, talk),
     ...files.handlers(),
+    ...parts.git.handlers(),
     ...parts.pages.handlers(),
     ...edits.handlers(),
     ...browser.handlers(),

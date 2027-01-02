@@ -273,6 +273,8 @@ export interface GitFileChange {
   oldPath?: string;
   /** A repository inside of this one, which git lists as a whole. */
   dir?: true;
+  /** How much of the change goes into the next commit; nothing of it without this. */
+  staged?: "part" | "all";
 }
 
 export interface GitDiff {
