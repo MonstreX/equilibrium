@@ -250,6 +250,75 @@ it("shows the lines of the branches, finds a commit, and begins a branch at it",
   expect(git("log", "-1", "--format=%s")).toBe("Better words");
 });
 
+const more = async (name: string) => {
+  await button("More actions").click();
+  await panel.getByRole("button", { name, exact: true }).click();
+};
+
+it("lays changes aside and puts them back", async () => {
+  await panel.getByRole("tab", { name: /Changes/ }).click();
+  put("aside.md", "one\n");
+  await tick("aside.md").waitFor();
+  await more("Stash…");
+  const dialog = page.getByRole("dialog", { name: "Lay the changes aside (Stash)" });
+  await dialog.getByRole("button", { name: "Stash", exact: true }).click();
+  await tick("aside.md").waitFor({ state: "detached" });
+  await button("More actions").click();
+  const pop = panel.getByRole("button", { name: "Stash pop", exact: true });
+  await pop.waitFor();
+  await stage.shot("git-more");
+  await pop.click();
+  await tick("aside.md").waitFor();
+});
+
+it("undoes the last commit and gives its message back", async () => {
+  git("add", ".");
+  git("commit", "-q", "-m", "Made too early");
+  await tick("aside.md").waitFor({ state: "detached" });
+  await message.fill("");
+  await more("Undo last commit");
+  await until("the message", async () => (await message.inputValue()) === "Made too early");
+  await until("its file is ticked", () => tick("aside.md").isChecked());
+  await button("Commit").click();
+  await tick("aside.md").waitFor({ state: "detached" });
+});
+
+it("merges a branch, shows the conflicts, and ends with a commit", async () => {
+  git("switch", "-q", "-c", "left");
+  put("both.md", "left\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "Left");
+  git("switch", "-q", "from-there");
+  put("both.md", "right\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "Right");
+  await onBranch("from-there").waitFor();
+  const begin = async () => {
+    await more("Merge…");
+    const dialog = page.getByRole("dialog", { name: "Merge into from-there" });
+    await dialog.getByRole("searchbox").fill("left");
+    await dialog.getByRole("searchbox").press("Enter");
+    await dialog.getByRole("button", { name: "Merge", exact: true }).click();
+    await panel.getByText("Merge with conflicts. Files to solve: 1").waitFor();
+  };
+  await begin();
+  await panel.getByRole("button", { name: "Abort merge" }).click();
+  await page.getByRole("dialog", { name: "Abort the merge?" }).getByRole("button", { name: "Abort merge" }).click();
+  await panel.getByText(/Merge with conflicts/).waitFor({ state: "detached" });
+  await begin();
+  await stage.shot("git-merge");
+  expect(await button("Commit").isDisabled()).toBe(true);
+  put("both.md", "both\n");
+  await tick("both.md").click();
+  await page
+    .getByRole("dialog", { name: /Is the conflict in/ })
+    .getByRole("button", { name: "It is solved" })
+    .click();
+  await panel.getByText("The merge is ready. It ends with a commit.").waitFor();
+  await button("Commit").click();
+  await until("the merge", async () => git("log", "-1", "--format=%B") === "Merge branch 'left' into from-there");
+});
+
 it("switches the buttons off without a server, and says why", async () => {
   git("remote", "remove", "origin");
   for (const name of ["Fetch", "Pull", "Push"]) {

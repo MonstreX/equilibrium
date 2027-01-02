@@ -5,14 +5,12 @@ import { Icon } from "../icons/Icon";
 import { Changes } from "./Changes";
 import { Commits } from "./Commits";
 import { GitHead } from "./GitHead";
-import { type GitTab, useFiles } from "./store";
+import { type GitTab, openGitTab, useFiles } from "./store";
 
 const TABS = [
   { id: "changes", icon: "edit" },
   { id: "commits", icon: "clock" },
 ] as const satisfies { id: GitTab; icon: string }[];
-
-const openTab = (gitTab: GitTab) => useFiles.setState({ gitTab });
 
 interface TabsProps {
   /** Of the element that shows the open one. */
@@ -27,7 +25,7 @@ function Tabs({ panelId, open, changed }: TabsProps) {
     if (key !== "ArrowLeft" && key !== "ArrowRight") return;
     // There are two: each arrow leads to the other one.
     const index = TABS.findIndex(({ id }) => id !== open);
-    openTab(TABS[index].id);
+    openGitTab(TABS[index].id);
     currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[index].focus();
   };
   return (
@@ -41,7 +39,7 @@ function Tabs({ panelId, open, changed }: TabsProps) {
           aria-selected={id === open}
           aria-controls={panelId}
           tabIndex={id === open ? 0 : -1}
-          onClick={() => openTab(id)}
+          onClick={() => openGitTab(id)}
         >
           <Icon name={icon} />
           <span>{t().gitPanel.tabs[id]}</span>

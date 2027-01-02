@@ -86,18 +86,22 @@ interface ItemProps {
   label?: string;
   /** Muted, at the end of the row. */
   note?: string;
+  /** Why it cannot be chosen now. */
+  reason?: string;
   onSelect(): void;
   children: ReactNode;
 }
 
-export function MenuItem({ icon, chosen, label, note, onSelect, children }: ItemProps) {
+export function MenuItem({ icon, chosen, label, note, reason, onSelect, children }: ItemProps) {
   return (
     <button
       type="button"
       className="menu__item menu__action"
       aria-current={chosen || undefined}
       aria-label={label}
-      aria-description={note}
+      aria-description={reason ?? note}
+      title={reason}
+      disabled={reason !== undefined}
       onClick={(event) => {
         closeMenu(event.currentTarget);
         onSelect();

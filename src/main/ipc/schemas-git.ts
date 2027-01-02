@@ -6,7 +6,7 @@ const id = z.string().min(1).max(100);
 const name = z.string().min(1).max(4096);
 export const hash = z.string().regex(/^[0-9a-f]{7,64}$/);
 const commit = hash.nullable();
-const message = z.string().min(1).max(200_000);
+const message = z.string().max(200_000);
 
 export const gitSchemas = {
   gitStatus: z.tuple([id]),
@@ -19,6 +19,11 @@ export const gitSchemas = {
   gitStage: z.tuple([id, z.array(name).max(200_000), z.boolean()]),
   gitLastCommit: z.tuple([id]),
   gitCommit: z.union([z.tuple([id, message]), z.tuple([id, message, hash])]),
+  gitUndoCommit: z.tuple([id, hash]),
+  gitMerge: z.union([z.tuple([id, name]), z.tuple([id, name, name])]),
+  gitAbortMerge: z.tuple([id]),
+  gitStash: z.tuple([id, message]),
+  gitStashPop: z.tuple([id]),
   gitFetch: z.tuple([id]),
   gitPull: z.tuple([id]),
   gitToPush: z.tuple([id]),

@@ -3,44 +3,26 @@ import { t } from "@shared/texts";
 import type { GitStatus, Project } from "@shared/types";
 import { useEffect, useRef, useState } from "react";
 import { Loader } from "../components/Loader";
-import { Icon, type IconName } from "../icons/Icon";
+import { Icon } from "../icons/Icon";
 import { bridge, showError } from "../state";
 import { BranchMenu } from "./BranchMenu";
-import {
-  askPush,
-  canStop,
-  closePush,
-  fetchAll,
-  type GitWork,
-  pull,
-  stopGit,
-  useGitWork,
-  usePushAsked,
-} from "./git-work";
+import { canStop, closePush, type GitWork, stopGit, useGitWork, usePushAsked } from "./git-work";
+import { MoreMenu } from "./MoreMenu";
 import { NewBranch } from "./NewBranch";
 import { PushDialog } from "./PushDialog";
+import { type GitAction, serverActions } from "./server-actions";
 import { markChanged, useLiveVersion } from "./store";
 
-interface ActionProps {
-  icon: IconName;
-  name: string;
-  hint: string;
-  /** Why it cannot be done now. */
-  reason?: string | false;
-  count?: number;
-  disabled: boolean;
-  onClick(): void;
-}
-
-function Action({ icon, name, hint, reason, count, disabled, onClick }: ActionProps) {
+function Action({ action, disabled }: { action: GitAction; disabled: boolean }) {
+  const { icon, name, hint, reason, count, run } = action;
   return (
     <button
       type="button"
       className={`git-head__action${count ? " git-head__action--waits" : ""}`}
       aria-label={name}
-      title={`${name}\n${reason || hint}`}
-      disabled={disabled || Boolean(reason)}
-      onClick={onClick}
+      title={`${name}\n${reason ?? hint}`}
+      disabled={disabled || reason !== undefined}
+      onClick={run}
     >
       <Icon name={icon} />
       {count ? <span>{count}</span> : null}
@@ -86,50 +68,28 @@ function useBranches(projectId: string): GitBranches | null {
   return known;
 }
 
-/** The branch, and what goes to the server and comes from it. */
+const NONE: GitBranches = { branches: [], remotes: [] };
+
+/** The branch, what goes to the server and comes from it, and everything else git can do. */
 export function GitHead({ project, status }: { project: Project; status: GitStatus }) {
-  const { branch, upstream, ahead = 0, behind = 0 } = status;
-  const words = t().gitPanel;
+  const { branch } = status;
   const known = useBranches(project.id);
   const work = useGitWork((all) => all[project.id]?.work);
   const [newName, setNewName] = useState<string | null>(null);
   const toPush = usePushAsked((all) => all[project.id]);
   const isOff = !known || work !== undefined;
-  const noServer = known?.remotes.length === 0 && t().git.noRemote;
-  const noBranch = branch === null && t().git.notOnBranch;
+  const actions = serverActions(project, status, known);
   return (
     <header className="git-head">
-      <BranchMenu project={project} branch={branch} known={known ?? { branches: [], remotes: [] }} onNew={setNewName} />
+      <BranchMenu project={project} branch={branch} known={known ?? NONE} onNew={setNewName} />
       {work && canStop(work) ? (
         <AtWork projectId={project.id} work={work} />
       ) : (
         <div className="git-head__actions">
-          <Action
-            icon="cloud"
-            name={words.names.fetch}
-            hint={words.fetchHint}
-            reason={noServer}
-            disabled={isOff}
-            onClick={() => void fetchAll(project)}
-          />
-          <Action
-            icon="down"
-            name={words.names.pull}
-            hint={t().status.behind(behind)}
-            reason={noBranch || (!upstream && (noServer || t().git.noUpstream(branch ?? "")))}
-            count={behind}
-            disabled={isOff}
-            onClick={() => void pull(project)}
-          />
-          <Action
-            icon="up"
-            name={words.names.push}
-            hint={upstream ? t().status.ahead(ahead) : words.noUpstreamYet}
-            reason={noServer || noBranch}
-            count={ahead}
-            disabled={isOff}
-            onClick={() => void askPush(project.id)}
-          />
+          {actions.map((action) => (
+            <Action key={action.id} action={action} disabled={isOff} />
+          ))}
+          <MoreMenu {...{ project, status, actions, isOff }} known={known ?? NONE} onNew={() => setNewName("")} />
         </div>
       )}
       {newName !== null && (

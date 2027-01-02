@@ -43,13 +43,33 @@ export async function gitStage(
 
 /** The last commit of the branch; `null` before the first one. */
 export async function gitLastCommit(env: EnvId, path: string): Promise<GitLastCommit | null> {
-  const format = ["--no-show-signature", "--encoding=UTF-8", "--format=%H%x00%B"];
+  const format = ["--no-show-signature", "--encoding=UTF-8", "--format=%H%x00%P%x00%B"];
   const log = await git(env, path, ["log", "-1", ...format, "--"]);
   if (/does not have any commits yet/.test(log.stderr)) return null;
   if (log.code !== 0) throw failure(log);
-  const [hash, message] = log.stdout.split("\0");
+  const [hash, parents, message] = log.stdout.split("\0");
   const own = await output(env, path, ["rev-list", "--max-count=1", hash, "--not", "--remotes", "--"]);
-  return { hash, message: message.trimEnd(), isOnServer: own === "" };
+  return {
+    ...{ hash, message: message.trimEnd() },
+    ...{ isOnServer: own === "", parents: parents.split(" ").filter(Boolean).length },
+  };
+}
+
+/** Refuses unless it is still the last commit and nobody else has it. */
+async function ownCommit(env: EnvId, path: string, hash: string): Promise<GitLastCommit> {
+  const last = await gitLastCommit(env, path);
+  if (last?.hash !== hash) throw new Error(t().git.moved);
+  if (last.isOnServer) throw new Error(t().git.onServer);
+  return last;
+}
+
+/** Takes the last commit back. The files stay as they are, and what was in it is ticked. */
+export async function gitUndoCommit(writer: GitWriter, env: EnvId, path: string, hash: string): Promise<void> {
+  await writer.run(env, path, async (write) => {
+    const { parents } = await ownCommit(env, path, hash);
+    if (parents !== 1) throw new Error(t().git.cannotUndo);
+    await write(["reset", "--soft", `${hash}~1`]);
+  });
 }
 
 /** Everything that is ticked, whoever has ticked it. With `amends` it takes the place of this commit, if nobody else has it. */
@@ -61,13 +81,10 @@ export async function gitCommit(
   amends?: string,
 ): Promise<void> {
   await writer.run(env, path, async (write) => {
-    if (amends) {
-      const last = await gitLastCommit(env, path);
-      if (last?.hash !== amends) throw new Error(t().git.moved);
-      if (last.isOnServer) throw new Error(t().git.onServer);
-    }
-    // Without the cleaning a line with `#` would be left out as a remark.
-    const args = ["commit", "--cleanup=whitespace", ...(amends ? ["--amend"] : []), "-F", "-"];
+    if (amends) await ownCommit(env, path, amends);
+    // A line with `#` is no remark in what the user has typed, but it is one in the words of git for a merge.
+    const words = message.trim() ? ["--cleanup=whitespace", "-F", "-"] : ["--cleanup=strip", "--no-edit"];
+    const args = ["commit", ...(amends ? ["--amend"] : []), ...words];
     await write(args, { input: message, canStop: true });
   });
 }

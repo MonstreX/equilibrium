@@ -53,6 +53,7 @@ const change = z.object({
 const status = z.object({
   isRepo: z.boolean(),
   branch: z.string().nullable(),
+  merging: z.literal(true).optional(),
   upstream: z.string().optional(),
   ahead: z.number().optional(),
   behind: z.number().optional(),
@@ -182,12 +183,20 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
       }),
     ),
     remotes: texts,
+    hasStash: z.literal(true).optional(),
   }),
   gitCheckout: nothing,
   gitNewBranch: nothing,
   gitStage: nothing,
-  gitLastCommit: z.object({ hash: z.string(), message: z.string(), isOnServer: z.boolean() }).nullable(),
+  gitLastCommit: z
+    .object({ hash: z.string(), message: z.string(), isOnServer: z.boolean(), parents: z.number() })
+    .nullable(),
   gitCommit: nothing,
+  gitUndoCommit: nothing,
+  gitMerge: z.enum(["merged", "nothing", "conflicts"]),
+  gitAbortMerge: nothing,
+  gitStash: z.boolean(),
+  gitStashPop: nothing,
   gitFetch: nothing,
   gitPull: z.number(),
   gitToPush: z.object({

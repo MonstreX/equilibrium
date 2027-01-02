@@ -25,6 +25,8 @@ export interface GitDiff {
 export interface GitStatus {
   isRepo: boolean;
   branch: string | null;
+  /** A merge was begun and is not committed yet. */
+  merging?: true;
   /** The branch it follows, as `origin/main`. */
   upstream?: string;
   /** Commits that the branch it follows does not have, and the other way round. */
@@ -90,6 +92,8 @@ export interface GitLastCommit {
   message: string;
   /** Others may have it: it is not changed any more. */
   isOnServer: boolean;
+  /** One usually; none of the first commit, and two of a merge. */
+  parents: number;
 }
 
 export interface GitBranch {
@@ -106,7 +110,12 @@ export interface GitBranches {
   branches: GitBranch[];
   /** All servers the repository knows, also those without branches. */
   remotes: string[];
+  /** Changes that were laid aside wait. */
+  hasStash?: true;
 }
+
+/** With conflicts it waits for the user; `nothing` if all was there already. */
+export type GitMerged = "merged" | "nothing" | "conflicts";
 
 /** What a Push names: exactly the commit the user has seen. */
 export interface GitPushed {
@@ -139,8 +148,15 @@ export interface GitApi {
   /** Takes these files into the next commit or out of it. */
   gitStage(projectId: string, files: string[], isOn: boolean): void;
   gitLastCommit(projectId: string): GitLastCommit | null;
-  /** With `amends` it takes the place of this commit, which has to be the last one. */
+  /** With `amends` it takes the place of this commit, which has to be the last one. A merge needs no message. */
   gitCommit(projectId: string, message: string, amends?: string): void;
+  /** Takes this commit, which has to be the last one, back; its changes stay ticked. */
+  gitUndoCommit(projectId: string, hash: string): void;
+  gitMerge(projectId: string, branch: string, remote?: string): GitMerged;
+  gitAbortMerge(projectId: string): void;
+  /** Tells whether there was anything to lay aside. */
+  gitStash(projectId: string, message: string): boolean;
+  gitStashPop(projectId: string): void;
   gitFetch(projectId: string): void;
   /** Only goes forward. Tells how many commits have come. */
   gitPull(projectId: string): number;

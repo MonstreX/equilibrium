@@ -106,12 +106,14 @@ export function parseStatus(text: string, prefix: string): Omit<GitStatus, "isRe
 export async function gitStatus(env: EnvId, path: string): Promise<GitStatus> {
   const [status, prefix] = await Promise.all([
     git(env, path, ["status", "--porcelain=v2", "-z", "--branch", "--untracked-files=all"]),
-    git(env, path, ["rev-parse", "--show-prefix"]),
+    // One more line if there is a merge; without it this is no error with this option.
+    git(env, path, ["rev-parse", "--show-prefix", "--revs-only", "MERGE_HEAD"]),
   ]);
   // The other message with these words names a repository whose data are missing.
   if (/not a git repository \(or any/i.test(status.stderr)) return { isRepo: false, branch: null, changes: [] };
   for (const result of [status, prefix]) if (result.code !== 0) throw failure(result);
-  return { isRepo: true, ...parseStatus(status.stdout, prefix.stdout.trimEnd()) };
+  const [, folder, merged] = prefix.stdout.match(/^([\s\S]*?)\n([0-9a-f]{40,64}\n)?$/) ?? ["", ""];
+  return { isRepo: true, ...(merged && { merging: true }), ...parseStatus(status.stdout, folder) };
 }
 
 /** Reads ` 3 files changed, 225 insertions(+), 54 deletions(-)`; what is zero is left out there. */

@@ -108,6 +108,7 @@ function showPanel(panel: FilesView["panel"]): void {
 }
 
 export const openGit = () => showPanel("git");
+export const openGitTab = (gitTab: GitTab) => useFiles.setState({ gitTab });
 
 /** Shows files or git; what is on the screen already goes away. */
 export function togglePanel(panel: FilesView["panel"]): void {

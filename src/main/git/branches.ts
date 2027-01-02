@@ -6,6 +6,7 @@ import { gitLog } from "./git";
 
 const LOCAL = "refs/heads/";
 const REMOTE = "refs/remotes/";
+const STASH = "refs/stash";
 /** More of them nobody reads before a Push; their number is told. */
 const MOST_SHOWN = 200;
 
@@ -22,6 +23,7 @@ export function parseBranches(text: string, remotes: string[]): GitBranch[] {
   return linesOf(text).flatMap((line): GitBranch[] => {
     const [mark, ref, pointsTo, hash] = line.split("\0");
     if (ref.startsWith(LOCAL)) return [{ name: ref.slice(LOCAL.length), hash, ...(mark === "*" && { current: true }) }];
+    if (ref === STASH) return [];
     const name = ref.slice(REMOTE.length);
     const remote = servers.find((server) => name.startsWith(`${server}/`));
     return remote && !pointsTo ? [{ name: name.slice(remote.length + 1), hash, remote }] : [];
@@ -31,10 +33,11 @@ export function parseBranches(text: string, remotes: string[]): GitBranch[] {
 /** The branches of this computer and, as of the last Fetch, those of the servers. */
 export async function gitBranches(env: EnvId, path: string): Promise<GitBranches> {
   const [list, remotes] = await Promise.all([
-    output(env, path, ["for-each-ref", fields("HEAD", "refname", "symref", "objectname"), LOCAL, REMOTE]),
+    output(env, path, ["for-each-ref", fields("HEAD", "refname", "symref", "objectname"), LOCAL, REMOTE, STASH]),
     remotesOf(env, path),
   ]);
-  return { branches: parseBranches(list, remotes), remotes };
+  const hasStash = list.includes(`\0${STASH}\0`);
+  return { branches: parseBranches(list, remotes), remotes, ...(hasStash && { hasStash }) };
 }
 
 /** The branch the user is on, with what it follows. */

@@ -6,6 +6,7 @@ import { IconButton } from "../components/IconButton";
 import { ask, bridge, changeSettings, send, showError, useSettings } from "../state";
 import { ChangeTree, type OnTick, TickBox } from "./ChangeTree";
 import { CommitBox } from "./CommitBox";
+import { MergeState } from "./MergeState";
 import { loadStatus } from "./store";
 import { isAlone, tickOf, withWanted } from "./ticks";
 
@@ -36,8 +37,12 @@ export function Changes({ project, status }: { project: Project; status: GitStat
   const isTree = useSettings().changesLook === "tree";
   const { shown, tick } = useTicks(project.id, status.changes);
   const ticked = shown.filter(({ staged }) => staged).length;
+  const inConflict = shown.filter((change) => change.status === "U" && !change.staged);
+  const others = shown.filter((change) => !inConflict.includes(change));
+  const merging = status.merging && { conflicts: inConflict.length };
   return (
     <>
+      {merging && <MergeState project={project} conflicts={merging.conflicts} />}
       <div className="changes__bar">
         <TickBox label={words.tickAll} tick={tickOf(shown)} onTick={(isOn) => tick(shown, isOn)} />
         <h3 className="changes__count">{words.ticked(ticked, shown.length)}</h3>
@@ -54,9 +59,15 @@ export function Changes({ project, status }: { project: Project; status: GitStat
       </div>
       <div className="changes__list">
         {shown.length === 0 && <p className="git-note">{t().changes.none}</p>}
-        <ChangeTree projectId={project.id} commit={null} changes={shown} onTick={tick} />
+        {inConflict.length > 0 && (
+          <section aria-label={words.conflictsTitle}>
+            <h4 className="branches__title">{words.conflictsTitle}</h4>
+            <ChangeTree projectId={project.id} commit={null} changes={inConflict} onTick={tick} />
+          </section>
+        )}
+        <ChangeTree projectId={project.id} commit={null} changes={others} onTick={tick} />
       </div>
-      <CommitBox project={project} ticked={ticked} outside={status.stagedOutside ?? 0} />
+      <CommitBox project={project} ticked={ticked} outside={status.stagedOutside ?? 0} merging={merging} />
     </>
   );
 }

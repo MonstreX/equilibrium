@@ -62,6 +62,20 @@
   font-size: var(--text-small);
 }
 
+.merge-state {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--color-git-conflict);
+  border-radius: var(--radius-small);
+
+  & > p {
+    flex: 1;
+  }
+}
+
 .changes__bar {
   display: flex;
   flex: none;

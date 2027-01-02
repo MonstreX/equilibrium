@@ -52,7 +52,14 @@ The numbers on the buttons tell how many commits wait. What takes long can be st
 
 The app keeps no passwords of git: it uses the login git has already. If there is none, it says so; log in once in a terminal, for example with `git fetch`.
 
-The app does not merge. Do that in a terminal, in your editor, or ask the agent.
+### Merge, Stash and Undo
+
+The button **⋯** beside them has all actions. One that is not possible now is grey, and says why when the mouse rests on it.
+
+- **Merge…** brings the commits of another branch into the current one. If both have changed the same lines, the files stand under **Conflicts** at the top of the changes. Solve them in your editor or ask the agent, tick them, and press **Commit**.
+  **Abort merge** makes the files what they were before.
+- **Stash…** takes all changes out of the files, new files too, and keeps them. **Stash pop** puts the newest ones back. If they do not fit any more, they stay kept, and the app says so.
+- **Undo last commit** takes the commit away and leaves its changes ticked; its message is in the field again. That is only possible as long as no server has it.
 
 In the status line below stand the branch, the number of changed files and how many commits wait to be pushed or pulled. The second number is as old as your last **Fetch**.
 

@@ -1,13 +1,15 @@
-import type { GitBranch, GitPushed, GitToPush } from "@shared/git";
+import type { GitBranch, GitLastCommit, GitPushed, GitToPush } from "@shared/git";
 import { t } from "@shared/texts";
 import type { Project } from "@shared/types";
 import { create } from "zustand";
 import { ask, bridge, showError, showNotice, useView } from "../state";
-import { refreshFiles } from "./store";
+import { draftOf, setDraft } from "./commit-draft";
+import { openGitTab, refreshFiles } from "./store";
 
-/** What git does for the user right now. Going to a branch is not stopped half way. */
-export type GitWork = "switch" | "fetch" | "pull" | "push" | "commit";
-export const canStop = (work: GitWork): boolean => work !== "switch";
+/** What git does for the user right now. What changes the files is not stopped half way. */
+export type GitWork = "switch" | "fetch" | "pull" | "push" | "commit" | "merge" | "stash" | "undo";
+const CAN_STOP: GitWork[] = ["fetch", "pull", "push", "commit"];
+export const canStop = (work: GitWork): boolean => CAN_STOP.includes(work);
 
 interface Running {
   work: GitWork;
@@ -89,6 +91,47 @@ export const commit = (projectId: string, message: string, amends?: string): Pro
   during(projectId, "commit", () =>
     amends ? bridge.invoke("gitCommit", projectId, message, amends) : bridge.invoke("gitCommit", projectId, message),
   );
+
+export async function merge(project: Project, { name, remote }: GitBranch): Promise<void> {
+  const words = t().gitPanel;
+  if (!(await mayChangeFiles(project, words.mergeNow(name), words.merge))) return;
+  await during(project.id, "merge", async () => {
+    const end = await (remote
+      ? bridge.invoke("gitMerge", project.id, name, remote)
+      : bridge.invoke("gitMerge", project.id, name));
+    showNotice(words.mergeEnds[end]);
+    if (end === "conflicts") openGitTab("changes");
+  });
+}
+
+export async function abortMerge(project: Project): Promise<void> {
+  await during(project.id, "merge", () => bridge.invoke("gitAbortMerge", project.id));
+}
+
+export async function stash(project: Project, message: string): Promise<void> {
+  const words = t().gitPanel;
+  if (!(await mayChangeFiles(project, words.stashTitle, words.stash))) return;
+  await during(project.id, "stash", async () => {
+    const isDone = await bridge.invoke("gitStash", project.id, message);
+    showNotice(isDone ? words.stashed : t().changes.none);
+  });
+}
+
+export async function stashPop(project: Project): Promise<void> {
+  const words = t().gitPanel;
+  if (!(await mayChangeFiles(project, words.popNow, words.stashPop))) return;
+  await during(project.id, "stash", async () => {
+    await bridge.invoke("gitStashPop", project.id);
+    showNotice(words.popped);
+  });
+}
+
+/** What was in the commit is ticked afterwards, and its message stands before what the user has typed since. */
+export async function undoCommit(projectId: string, { hash, message }: GitLastCommit): Promise<void> {
+  if (!(await during(projectId, "undo", () => bridge.invoke("gitUndoCommit", projectId, hash)))) return;
+  setDraft(projectId, [message, draftOf(projectId)].filter((text) => text.trim()).join("\n\n"));
+  openGitTab("changes");
+}
 
 /** What a Push would send and the user has still to agree to, by project. */
 export const usePushAsked = create<Record<string, GitToPush | undefined>>(() => ({}));
