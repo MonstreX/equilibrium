@@ -10,6 +10,8 @@ export const git = {
     newName: "Name of the branch",
     newFrom: (branch: string | null) =>
       `It begins at the last commit of ${branch ? `“${branch}”` : "the project"}. Changes without a commit stay in the files.`,
+    newFromCommit: (subject: string) =>
+      `It begins at the commit “${subject}”, and the files change to what they were there.`,
     create: "Create",
     names: { fetch: "Fetch", pull: "Pull", push: "Push" },
     works: {
@@ -35,6 +37,14 @@ export const git = {
     andMore: (count: number) => `Older ones that go as well: ${count}`,
     pushed: (place: string) => `Sent to ${place}`,
     tabs: { changes: "Changes", commits: "Commits" },
+    findCommit: "Text, author or number",
+    allBranches: "Commits of all branches",
+    noSuchCommit: "No such commits.",
+    notPushed: "On no server yet",
+    details: "The commit",
+    commitActions: "Actions with the commit",
+    copyHash: "Copy the number",
+    branchFrom: "New branch from here…",
     ticked: (count: number, all: number) => `In the commit: ${count} of ${all}`,
     tickAll: "All changes",
     ticks: {

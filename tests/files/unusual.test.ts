@@ -170,7 +170,10 @@ describe("git", () => {
     git("add", ".");
     git("commit", "-q", "-m", "first");
     git("tag", "main");
-    expect(await gitBranches("win", repo)).toEqual({ branches: [{ name: "main", current: true }], remotes: [] });
+    expect(await gitBranches("win", repo)).toEqual({
+      branches: [{ name: "main", current: true, hash: git("rev-parse", "HEAD").trim() }],
+      remotes: [],
+    });
   });
 
   it("lists commits also when the user wants to see signatures", async () => {

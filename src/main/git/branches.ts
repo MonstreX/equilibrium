@@ -1,7 +1,7 @@
 import type { GitBranch, GitBranches, GitToPush } from "@shared/git";
 import { t } from "@shared/texts";
 import type { EnvId } from "@shared/types";
-import { git, output } from "./call";
+import { failure, git, output } from "./call";
 import { gitLog } from "./git";
 
 const LOCAL = "refs/heads/";
@@ -15,23 +15,23 @@ const linesOf = (text: string) => text.split("\n").filter(Boolean);
 export const remotesOf = async (env: EnvId, path: string): Promise<string[]> =>
   linesOf(await output(env, path, ["remote"]));
 
-/** Reads lines with the mark of the current branch, the full name, and the name a mere pointer such as `origin/HEAD` stands for. */
+/** Reads lines with the mark of the current branch, the full name, the name a mere pointer such as `origin/HEAD` stands for, and the commit. */
 export function parseBranches(text: string, remotes: string[]): GitBranch[] {
   // The name of a server may have a slash as well, and one may begin with that of another.
   const servers = remotes.toSorted((one, other) => other.length - one.length);
   return linesOf(text).flatMap((line): GitBranch[] => {
-    const [mark, ref, pointsTo] = line.split("\0");
-    if (ref.startsWith(LOCAL)) return [{ name: ref.slice(LOCAL.length), ...(mark === "*" && { current: true }) }];
+    const [mark, ref, pointsTo, hash] = line.split("\0");
+    if (ref.startsWith(LOCAL)) return [{ name: ref.slice(LOCAL.length), hash, ...(mark === "*" && { current: true }) }];
     const name = ref.slice(REMOTE.length);
     const remote = servers.find((server) => name.startsWith(`${server}/`));
-    return remote && !pointsTo ? [{ name: name.slice(remote.length + 1), remote }] : [];
+    return remote && !pointsTo ? [{ name: name.slice(remote.length + 1), hash, remote }] : [];
   });
 }
 
 /** The branches of this computer and, as of the last Fetch, those of the servers. */
 export async function gitBranches(env: EnvId, path: string): Promise<GitBranches> {
   const [list, remotes] = await Promise.all([
-    output(env, path, ["for-each-ref", fields("HEAD", "refname", "symref"), LOCAL, REMOTE]),
+    output(env, path, ["for-each-ref", fields("HEAD", "refname", "symref", "objectname"), LOCAL, REMOTE]),
     remotesOf(env, path),
   ]);
   return { branches: parseBranches(list, remotes), remotes };
@@ -67,9 +67,11 @@ const numberOf = async (env: EnvId, path: string, range: string[]) =>
   Number(await output(env, path, ["rev-list", "--count", ...range, "--"]));
 
 /** The number of a commit; nothing if there is none of this name. */
-async function commitOf(env: EnvId, path: string, ref: string): Promise<string | undefined> {
-  const { code, stdout } = await git(env, path, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-  return code === 0 ? stdout.trimEnd() : undefined;
+export async function commitOf(env: EnvId, path: string, ref: string): Promise<string | undefined> {
+  const result = await git(env, path, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  // 1 is the plain no; anything else is a trouble of the repository.
+  if (result.code > 1) throw failure(result);
+  return result.code === 0 ? result.stdout.trimEnd() : undefined;
 }
 
 /**

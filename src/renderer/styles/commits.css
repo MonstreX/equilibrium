@@ -1,0 +1,203 @@
+/* The list of commits with the lines of the branches, and the chosen one. */
+.commit-search {
+  flex: 1;
+}
+
+.commit-rows {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* All rows are equally high, so the lines of one meet those of the next. */
+.commit-row {
+  display: flex;
+  gap: calc(0.4 * var(--rem));
+  align-items: center;
+  inline-size: 100%;
+  block-size: calc(3.1 * var(--rem));
+  padding: 0 var(--space-1) 0 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  content-visibility: auto;
+
+  &:hover {
+    background: var(--color-hover);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--color-active);
+  }
+}
+
+.graph {
+  flex: none;
+  block-size: 100%;
+
+  & > path {
+    fill: none;
+    stroke: var(--lane);
+    stroke-width: 1.7;
+  }
+
+  & > circle {
+    fill: var(--lane);
+  }
+}
+
+.graph__lane--0 {
+  --lane: var(--color-tool-blue);
+}
+
+.graph__lane--1 {
+  --lane: var(--color-tool-orange);
+}
+
+.graph__lane--2 {
+  --lane: var(--color-tool-green);
+}
+
+.graph__lane--3 {
+  --lane: var(--color-tool-violet);
+}
+
+.graph__lane--4 {
+  --lane: var(--color-tool-yellow);
+}
+
+.graph__lane--5 {
+  --lane: var(--color-tool-teal);
+}
+
+.git-ref {
+  display: inline-block;
+  max-inline-size: calc(7 * var(--rem));
+  margin-inline-end: calc(0.35 * var(--rem));
+  padding-inline: calc(0.35 * var(--rem));
+  overflow: hidden;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-small);
+  color: var(--color-tool-green);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.git-ref--head {
+  color: var(--color-tool-orange);
+}
+
+.git-ref--remote {
+  color: var(--color-muted);
+}
+
+.git-ref--tag {
+  color: var(--color-tool-yellow);
+}
+
+.commit-details {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  block-size: 45%;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.commit-details__edge {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline: 0;
+  z-index: 1;
+  block-size: 8px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.commit-details__head {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  align-items: center;
+  padding-block-start: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.commit-details__hash {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.commit-details__author {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-details__content {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.commit-details__subject,
+.commit-details__body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.commit-details__subject {
+  font-weight: 600;
+}
+
+.commit-details__body {
+  margin-block-start: var(--space-2);
+}
+
+.commit-list {
+  display: grid;
+  gap: var(--space-2);
+  max-block-size: 40vh;
+  margin-block: var(--space-2);
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.commit-text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.commit-text__subject {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.commit-text__author {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.commit-text--local > .commit-text__subject {
+  font-weight: 600;
+}

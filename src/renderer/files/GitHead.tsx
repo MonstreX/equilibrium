@@ -1,7 +1,7 @@
 import type { GitBranches } from "@shared/git";
 import { t } from "@shared/texts";
 import type { GitStatus, Project } from "@shared/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader } from "../components/Loader";
 import { Icon, type IconName } from "../icons/Icon";
 import { bridge, showError } from "../state";
@@ -19,7 +19,7 @@ import {
 } from "./git-work";
 import { NewBranch } from "./NewBranch";
 import { PushDialog } from "./PushDialog";
-import { useVersion } from "./store";
+import { markChanged, useLiveVersion } from "./store";
 
 interface ActionProps {
   icon: IconName;
@@ -62,14 +62,22 @@ function AtWork({ projectId, work }: { projectId: string; work: GitWork }) {
   );
 }
 
-/** Branches of the repository; nothing until they have been read. */
+/**
+ * Branches of the repository; nothing until they have been read. A branch that somebody begins or moves elsewhere changes
+ * nothing in the state of the files, so they are looked at from time to time, and the list of commits hears of it from here.
+ */
 function useBranches(projectId: string): GitBranches | null {
-  const version = useVersion(projectId);
+  const version = useLiveVersion(projectId);
   const [known, setKnown] = useState<GitBranches | null>(null);
+  const seen = useRef("");
   useEffect(() => {
-    let isCurrent = version >= 0;
+    let isCurrent = version !== "";
     bridge.invoke("gitBranches", projectId).then((read) => {
-      if (isCurrent) setKnown(read);
+      const now = JSON.stringify(read);
+      if (!isCurrent || now === seen.current) return;
+      setKnown(read);
+      if (seen.current) markChanged(projectId);
+      seen.current = now;
     }, showError);
     return () => {
       isCurrent = false;

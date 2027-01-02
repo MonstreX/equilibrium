@@ -29,9 +29,16 @@ async function isBranchName(env: EnvId, path: string, name: string): Promise<boo
   return code === 0 && stdout.trimEnd() === name;
 }
 
-export async function gitNewBranch(writer: GitWriter, env: EnvId, path: string, name: string): Promise<void> {
+/** Begins at the commit that is there now, or `from` another one. */
+export async function gitNewBranch(
+  writer: GitWriter,
+  env: EnvId,
+  path: string,
+  name: string,
+  from?: string,
+): Promise<void> {
   if (!(await isBranchName(env, path, name))) throw new Error(t().git.badName(name));
-  await writer.run(env, path, (write) => write(["switch", "--no-guess", "-c", name]));
+  await writer.run(env, path, (write) => write(["switch", "--no-guess", "-c", name, ...(from ? [from] : [])]));
 }
 
 export async function gitFetch(writer: GitWriter, env: EnvId, path: string): Promise<void> {

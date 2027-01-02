@@ -62,8 +62,14 @@ export async function goToBranch(project: Project, { name, remote }: GitBranch):
   await during(project.id, "switch", go);
 }
 
-export const beginBranch = (project: Project, name: string): Promise<boolean> =>
-  during(project.id, "switch", () => bridge.invoke("gitNewBranch", project.id, name));
+/** At the commit that is there now, or `from` another one; then the files change. */
+export async function beginBranch(project: Project, name: string, from?: string): Promise<boolean> {
+  const words = t().changes;
+  if (from && !(await mayChangeFiles(project, words.switchTitle(name), words.switch))) return false;
+  return during(project.id, "switch", () =>
+    from ? bridge.invoke("gitNewBranch", project.id, name, from) : bridge.invoke("gitNewBranch", project.id, name),
+  );
+}
 
 export async function fetchAll(project: Project): Promise<void> {
   const isDone = await during(project.id, "fetch", () => bridge.invoke("gitFetch", project.id));

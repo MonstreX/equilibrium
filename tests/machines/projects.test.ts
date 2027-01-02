@@ -229,7 +229,9 @@ describe("a machine", () => {
     expect(await said("listDir", [null])).toBe(strange);
     const picture = { kind: "image", size: 1, dataUrl: "https://example.com/a.png" };
     expect(await said("readFile", picture)).toBe(strange);
-    expect(await said("gitLog", [{ hash: "a", author: "b", date: 1e20, subject: "c" }])).toBe(strange);
+    expect(
+      await said("gitHistory", { commits: [{ hash: "a", author: "b", date: 1, subject: "c" }], hasMore: false }),
+    ).toBe(strange);
     expect(await said("gitCheckout", { any: "thing" })).toBeUndefined();
   });
 

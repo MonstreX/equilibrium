@@ -1,5 +1,6 @@
 import type { EnvId, GitCommit, GitDiff, GitFileChange, GitStatus } from "@shared/types";
 import { failure, git, output } from "./call";
+import { commitFiles } from "./commit-files";
 import { freshDiff } from "./fresh";
 
 /** A longer diff is of no use to a reader and would only stop the window. */
@@ -183,13 +184,9 @@ export async function gitDiff(env: EnvId, path: string, commit: string | null, f
   if (!commit) return uncommittedDiff(env, path, file);
   // The first commit has no parent; the user's settings may leave its changes out.
   const show = ["-c", "log.showRoot=true", "show", "--format=", "--no-show-signature", "-m", "--first-parent"];
-  const read = await readDiff(env, path, [
-    ...show,
-    "--relative",
-    ...PLAIN,
-    commit,
-    "--",
-    ...(file ? [literal(file)] : []),
-  ]);
+  // Without the old name a renamed file would look like a new one.
+  const renamed = file ? (await commitFiles(env, path, commit)).find((change) => change.path === file) : undefined;
+  const names = [file, renamed?.oldPath].filter((name) => name !== undefined);
+  const read = await readDiff(env, path, [...show, "--relative", ...PLAIN, commit, "--", ...names.map(literal)]);
   return { ...read, hidden: 0 };
 }

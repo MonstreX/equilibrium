@@ -358,30 +358,3 @@
   border-start-start-radius: 0;
   border-start-end-radius: 0;
 }
-
-.commit-list {
-  display: grid;
-  gap: var(--space-2);
-  max-block-size: 40vh;
-  margin-block: var(--space-2);
-  padding: var(--space-2);
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-}
-
-.commit-text {
-  display: grid;
-  min-inline-size: 0;
-}
-
-.commit-text__subject {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.commit-text__author {
-  color: var(--color-muted);
-  font-size: var(--text-small);
-}

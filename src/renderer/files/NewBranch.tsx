@@ -1,5 +1,5 @@
 import { t } from "@shared/texts";
-import type { Project } from "@shared/types";
+import type { GitCommit, Project } from "@shared/types";
 import { type FormEvent, useRef, useState } from "react";
 import { Modal } from "../components/Dialogs";
 import { closeError, useView } from "../state";
@@ -7,14 +7,18 @@ import { beginBranch } from "./git-work";
 
 interface Props {
   project: Project;
-  /** Where it begins. */
-  branch: string | null;
+  /** The branch the project is on. */
+  branch?: string | null;
+  /** Where it begins, if not at the commit that is there now. */
+  from?: GitCommit;
   name: string;
   onClose(): void;
 }
 
+const newestError = () => useView.getState().errors.at(-1);
+
 /** Asks for the name of a new branch. It stays open if git does not take the name. */
-export function NewBranch({ project, branch, name: first, onClose }: Props) {
+export function NewBranch({ project, branch = null, from, name: first, onClose }: Props) {
   const words = t().gitPanel;
   const [name, setName] = useState(first);
   const problem = useRef<string>(undefined);
@@ -22,8 +26,10 @@ export function NewBranch({ project, branch, name: first, onClose }: Props) {
     event.preventDefault();
     // What was wrong with the name before says nothing about this one.
     if (problem.current) closeError(problem.current);
-    if (await beginBranch(project, name.trim())) onClose();
-    else problem.current = useView.getState().errors.at(-1);
+    const before = newestError();
+    if (await beginBranch(project, name.trim(), from?.hash)) onClose();
+    // The user may have changed their mind, too.
+    else problem.current = newestError() === before ? undefined : newestError();
   };
   return (
     <Modal title={words.newTitle} onClose={onClose}>
@@ -37,7 +43,7 @@ export function NewBranch({ project, branch, name: first, onClose }: Props) {
           spellCheck={false}
           onChange={({ target }) => setName(target.value)}
         />
-        <p className="git-note">{words.newFrom(branch)}</p>
+        <p className="git-note">{from ? words.newFromCommit(from.subject) : words.newFrom(branch)}</p>
         <div className="modal__buttons">
           <button type="button" className="button" onClick={onClose}>
             {t().words.cancel}

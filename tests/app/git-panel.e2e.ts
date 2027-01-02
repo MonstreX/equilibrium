@@ -215,6 +215,41 @@ it("goes on to the Push with the new commit, and shows the files as a list", asy
   await tick("src/deep/").waitFor();
 });
 
+it("shows the lines of the branches, finds a commit, and begins a branch at it", async () => {
+  await panel.getByRole("tab", { name: "Commits" }).click();
+  const rows = panel.locator(".commit-row");
+  await rows.filter({ hasText: "Typed before" }).waitFor();
+  const before = await rows.count();
+  await button("Commits of all branches").click();
+  await rows.filter({ hasText: "On the branch of somebody else" }).waitFor();
+  expect(await rows.count()).toBeGreaterThan(before);
+  await until("two lanes", async () => (await panel.locator(".graph__lane--1").count()) > 0);
+  await stage.shot("git-commits");
+  // A branch that is begun elsewhere comes by itself.
+  git("branch", "elsewhere");
+  await rows.getByText("+1").or(rows.getByText("elsewhere")).first().waitFor();
+  const search = panel.getByRole("searchbox", { name: "Text, author or number" });
+  await search.fill("better");
+  await until("one commit", async () => (await rows.count()) === 1);
+  await rows.first().click();
+  const details = panel.getByRole("region", { name: "The commit" });
+  await details.getByText("Better words").waitFor();
+  await details.getByRole("button", { name: /^one\.ts/ }).click();
+  await until("the file in this commit", async () =>
+    (await page.locator(".file-view").innerText()).includes("src/deep/one.ts"),
+  );
+  await stage.shot("git-commit");
+  await rows.first().click({ button: "right" });
+  await panel.getByRole("button", { name: "New branch from here…" }).click();
+  const dialog = page.getByRole("dialog", { name: "New branch" });
+  await dialog.getByText("It begins at the commit “Better words”").waitFor();
+  await dialog.getByRole("textbox", { name: "Name of the branch" }).fill("from-there");
+  await dialog.getByRole("button", { name: "Create" }).click();
+  // The changed file is another one in the commit the project is at: git refuses, if something would be lost.
+  await onBranch("from-there").waitFor();
+  expect(git("log", "-1", "--format=%s")).toBe("Better words");
+});
+
 it("switches the buttons off without a server, and says why", async () => {
   git("remote", "remove", "origin");
   for (const name of ["Fetch", "Pull", "Push"]) {

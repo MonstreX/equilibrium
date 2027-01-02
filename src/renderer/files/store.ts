@@ -21,6 +21,12 @@ interface FilesView {
   /** What the side panel shows. */
   panel: "files" | "git";
   gitTab: GitTab;
+  /** The list of commits has those of all branches. */
+  allBranches: boolean;
+  /** By project: the commit that is shown below the list. */
+  chosenCommit: Record<string, string | null>;
+  /** How high it is there, once the user has changed it. */
+  detailsHeight: number | null;
 }
 
 export const useFiles = create<FilesView>(() => ({
@@ -28,6 +34,7 @@ export const useFiles = create<FilesView>(() => ({
   source: {},
   panel: "files",
   gitTab: "changes",
+  ...{ allBranches: false, chosenCommit: {}, detailsHeight: null },
 }));
 
 /** Changes of files are reported by nobody, so what is on the screen is read again from time to time. */
@@ -48,7 +55,8 @@ export function useLiveVersion(projectId: string): string {
   return `${version} ${period}`;
 }
 
-function markChanged(projectId: string): void {
+/** Has everything read again that depends on the files or the repository of a project. */
+export function markChanged(projectId: string): void {
   useFiles.setState(({ version }) => ({ version: { ...version, [projectId]: (version[projectId] ?? 0) + 1 } }));
 }
 

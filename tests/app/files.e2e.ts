@@ -93,6 +93,7 @@ it("shows uncommitted changes and commits in one and two columns", async () => {
   await button("One column").click();
   await panel.getByRole("tab", { name: "Commits" }).click();
   await panel.getByRole("button", { name: /The first commit/ }).click();
+  await panel.getByRole("region", { name: "The commit" }).getByRole("button", { name: "Show all" }).click();
   await until("the commit", async () => (await text()).includes("src/main.ts"));
 });
 

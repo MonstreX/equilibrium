@@ -176,7 +176,10 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   gitStatus: status,
   gitBranches: z.object({
     branches: z.array(
-      z.object({ name: z.string(), remote: z.string().optional(), current: z.literal(true).optional() }),
+      z.object({
+        ...{ name: z.string(), hash: z.string() },
+        ...{ remote: z.string().optional(), current: z.literal(true).optional() },
+      }),
     ),
     remotes: texts,
   }),
@@ -193,7 +196,25 @@ export const ANSWERS: { [K in Checked]: z.ZodType<Answer<K>> } = {
   }),
   gitPush: nothing,
   gitStop: nothing,
-  gitLog: z.array(commit),
+  gitHistory: z.object({
+    commits: z.array(
+      commit.extend({
+        parents: texts,
+        refs: z.array(
+          z.object({
+            kind: z.enum(["branch", "remote", "tag", "head"]),
+            name: z.string(),
+            isCurrent: z.literal(true).optional(),
+          }),
+        ),
+        isLocal: z.literal(true).optional(),
+      }),
+    ),
+    hasMore: z.boolean(),
+  }),
+  gitCommitDetails: commit.omit({ subject: true }).extend({
+    ...{ mail: z.string(), message: z.string(), files: z.array(change) },
+  }),
   gitDiff: z.object({ text: z.string(), cut: z.boolean(), hidden: z.number(), unread: texts.optional() }),
 };
 

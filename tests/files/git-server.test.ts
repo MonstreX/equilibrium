@@ -59,18 +59,18 @@ const onServer = (branch: string) => git("ls-remote", "origin", `refs/heads/${br
 describe("branches", () => {
   it("tells those of a server by its name, which may have a slash, and leaves mere pointers out", () => {
     const lines = [
-      "*\0refs/heads/fix/one\0",
-      " \0refs/heads/main\0",
-      " \0refs/remotes/origin/HEAD\0refs/remotes/origin/main",
-      " \0refs/remotes/origin/main\0",
-      " \0refs/remotes/origin/mine/fix/one\0",
-      " \0refs/remotes/gone/main\0",
+      "*\0refs/heads/fix/one\0\0aa",
+      " \0refs/heads/main\0\0bb",
+      " \0refs/remotes/origin/HEAD\0refs/remotes/origin/main\0bb",
+      " \0refs/remotes/origin/main\0\0bb",
+      " \0refs/remotes/origin/mine/fix/one\0\0cc",
+      " \0refs/remotes/gone/main\0\0cc",
     ];
     expect(parseBranches(lines.join("\n"), ["origin", "origin/mine"])).toEqual([
-      { name: "fix/one", current: true },
-      { name: "main" },
-      { name: "main", remote: "origin" },
-      { name: "fix/one", remote: "origin/mine" },
+      { name: "fix/one", hash: "aa", current: true },
+      { name: "main", hash: "bb" },
+      { name: "main", hash: "bb", remote: "origin" },
+      { name: "fix/one", hash: "cc", remote: "origin/mine" },
     ]);
   });
 
@@ -80,7 +80,10 @@ describe("branches", () => {
     gitIn(other, "push", "-q", "-u", "origin", "fix/one");
     await expect(gitCheckout(writer, ENV, repo, "fix/one", "origin")).rejects.toThrow("No such branch: fix/one");
     await gitFetch(writer, ENV, repo);
-    expect((await gitBranches(ENV, repo)).branches).toContainEqual({ name: "fix/one", remote: "origin" });
+    expect((await gitBranches(ENV, repo)).branches).toContainEqual({
+      ...{ name: "fix/one", remote: "origin" },
+      hash: gitIn(other, "rev-parse", "HEAD"),
+    });
     await gitCheckout(writer, ENV, repo, "fix/one", "origin");
     expect(await gitStatus(ENV, repo)).toMatchObject({ branch: "fix/one", upstream: "origin/fix/one" });
     commit(repo, "mine");

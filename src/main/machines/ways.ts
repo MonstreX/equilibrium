@@ -164,7 +164,8 @@ export const WAYS: Record<CoreMethod, Way> = {
   gitToPush: "project",
   gitPush: "project",
   gitStop: "project",
-  gitLog: "project",
+  gitHistory: "project",
+  gitCommitDetails: "project",
   gitDiff: "project",
 
   browserAgents: "all",
@@ -278,7 +279,8 @@ const THERE = [
   "gitToPush",
   "gitPush",
   "gitStop",
-  "gitLog",
+  "gitHistory",
+  "gitCommitDetails",
   "gitDiff",
   "browserTake",
 ] as const satisfies readonly CoreMethod[];

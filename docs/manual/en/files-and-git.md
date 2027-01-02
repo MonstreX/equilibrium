@@ -22,7 +22,8 @@ If another program or an agent has changed the file meanwhile, the app says so b
 ## Git
 
 - The tab **Changes** has the files that differ from the last commit, as a tree or as a list. A click on a name shows the difference, **Show all** shows all of them in one tab.
-- The tab **Commits** has the history; a click shows what a commit has changed.
+- The tab **Commits** has the history with the lines of the branches. A commit in bold is on no server yet. A click shows its whole message and its files below the list; a click on a file shows the difference. The button beside the search field
+  adds **Commits of all branches**. The search looks through the whole history for a text, an author or the beginning of a number. A click with the right button offers **New branch from here…** and **Copy the number**.
 - The branch stands at the top. A click shows all branches as a tree: those **On this computer** and those of the server. Type a part of a name to find one. A branch of the server begins here with the same name, and
   **New branch…** begins one at the last commit.
 - If git refuses to switch because of uncommitted changes, you see its message; nothing is forced. If an agent works in the project, the app warns you first: the files would change under its hands.

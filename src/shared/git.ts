@@ -46,6 +46,44 @@ export interface GitCommit {
   subject: string;
 }
 
+/** A name that is at a commit. */
+export interface GitRef {
+  /** `head` is the project itself, when it is on no branch. */
+  kind: "branch" | "remote" | "tag" | "head";
+  name: string;
+  isCurrent?: true;
+}
+
+export interface GitHistoryCommit extends GitCommit {
+  parents: string[];
+  refs: GitRef[];
+  /** On no server yet. */
+  isLocal?: true;
+}
+
+export interface GitHistoryQuery {
+  /** At most so many, the newest first. */
+  count: number;
+  /** Of all branches and not only of the current one. */
+  isAll: boolean;
+  /** In the message, in the name of the author, or the beginning of the number; empty for all commits. */
+  words: string;
+}
+
+export interface GitHistory {
+  commits: GitHistoryCommit[];
+  hasMore: boolean;
+}
+
+export interface GitCommitDetails {
+  hash: string;
+  author: string;
+  mail: string;
+  date: number;
+  message: string;
+  files: GitFileChange[];
+}
+
 export interface GitLastCommit {
   hash: string;
   /** All of it. */
@@ -60,6 +98,8 @@ export interface GitBranch {
   /** The server it is on, as of the last Fetch; without it the branch is on this computer. */
   remote?: string;
   current?: true;
+  /** Its last commit. */
+  hash: string;
 }
 
 export interface GitBranches {
@@ -91,10 +131,10 @@ export interface GitApi {
   gitBranches(projectId: string): GitBranches;
   /** A branch of a `remote` is taken over, if there is none of its name here yet. */
   gitCheckout(projectId: string, branch: string, remote?: string): void;
-  /** Begins at the commit that is there now, and goes to it. */
-  gitNewBranch(projectId: string, name: string): void;
-  /** The last commits, at most `count` of them. */
-  gitLog(projectId: string, count: number): GitCommit[];
+  /** Begins at the commit that is there now or at another one, and goes to it. */
+  gitNewBranch(projectId: string, name: string, from?: string): void;
+  gitHistory(projectId: string, query: GitHistoryQuery): GitHistory;
+  gitCommitDetails(projectId: string, hash: string): GitCommitDetails;
   gitDiff(projectId: string, commit: string | null, file?: string): GitDiff;
   /** Takes these files into the next commit or out of it. */
   gitStage(projectId: string, files: string[], isOn: boolean): void;

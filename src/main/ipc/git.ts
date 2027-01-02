@@ -2,7 +2,8 @@ import type { Project } from "@shared/types";
 import { gitCheckout, gitFetch, gitNewBranch, gitPull, gitPush } from "../git/actions";
 import { gitBranches, gitToPush } from "../git/branches";
 import { gitCommit, gitLastCommit, gitStage } from "../git/commit";
-import { gitDiff, gitLog } from "../git/git";
+import { gitDiff } from "../git/git";
+import { gitCommitDetails, gitHistory } from "../git/history";
 import type { GitWatcher } from "../git/watch";
 import type { GitWriter } from "../git/write";
 import type { Store } from "../store";
@@ -39,7 +40,8 @@ export class GitDesk {
       };
     return {
       gitBranches: within(gitBranches),
-      gitLog: within((env, path, count: number) => gitLog(env, path, count)),
+      gitHistory: within(gitHistory),
+      gitCommitDetails: within(gitCommitDetails),
       gitDiff: within(gitDiff),
       gitToPush: within(gitToPush),
       gitLastCommit: within(gitLastCommit),

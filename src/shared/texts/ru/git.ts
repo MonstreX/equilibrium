@@ -11,6 +11,7 @@ export const git: Pick<Texts, "gitPanel"> = {
     newName: "Имя ветки",
     newFrom: (branch) =>
       `Начнётся с последнего коммита ${branch ? `ветки «${branch}»` : "проекта"}. Незакоммиченные изменения останутся в файлах.`,
+    newFromCommit: (subject) => `Начнётся с коммита «${subject}», и файлы станут такими, какими были в нём.`,
     create: "Создать",
     names: { fetch: "Проверить (Fetch)", pull: "Забрать (Pull)", push: "Отправить (Push)" },
     works: {
@@ -36,6 +37,14 @@ export const git: Pick<Texts, "gitPanel"> = {
     andMore: (count) => `И более старых: ${count}`,
     pushed: (place) => `Отправлено в ${place}`,
     tabs: { changes: "Изменения", commits: "Коммиты" },
+    findCommit: "Текст, автор или номер",
+    allBranches: "Коммиты всех веток",
+    noSuchCommit: "Таких коммитов нет.",
+    notPushed: "Ещё не отправлен на сервер",
+    details: "Коммит",
+    commitActions: "Действия с коммитом",
+    copyHash: "Копировать номер",
+    branchFrom: "Новая ветка отсюда…",
     ticked: (count, all) => `В коммит: ${count} из ${all}`,
     tickAll: "Все изменения",
     ticks: {
