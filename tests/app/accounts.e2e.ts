@@ -265,6 +265,18 @@ it("creates a profile, logs in and shows its limits", async () => {
     before,
   );
   await page.getByRole("region", { name: "Work 3" }).getByText(".claude-work-3@test · pro").waitFor();
+  // The signs of the accounts stand below the name of their agent, and their own names further to the right.
+  const lefts = await page.locator(".agents").evaluate((all) => {
+    const left = (selector: string) => Math.round(all.querySelector(selector)?.getBoundingClientRect().left ?? 0);
+    return {
+      agent: left(".agents__list > li > .agents__entry > .agents__name"),
+      sign: left(".agents__account > .account-sign"),
+      account: left(".agents__account > .agents__name"),
+      add: left(".agents__list + .agents__entry > .agents__name"),
+    };
+  });
+  expect([lefts.sign, lefts.add]).toEqual([lefts.agent, lefts.agent]);
+  expect(lefts.account).toBeGreaterThan(lefts.agent + 20);
   await stage.shot("accounts-added");
   assert.equal(readFileSync(join(profile, "CLAUDE.md"), "utf8"), "@~/.claude/CLAUDE.md\n");
   assert.equal(readFileSync(join(profile, "skills", "one", "SKILL.md"), "utf8"), "skill");

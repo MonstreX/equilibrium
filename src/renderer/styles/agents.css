@@ -1,5 +1,8 @@
 /* The page of the settings with all agents and accounts: the list at the left, the chosen one beside it. */
 .agents {
+  --agents-sign: calc(1.4 * var(--rem));
+  --agents-gap: calc(0.6 * var(--rem));
+
   display: grid;
   grid-template-columns: calc(15 * var(--rem)) minmax(0, 1fr);
   gap: var(--space-4);
@@ -15,11 +18,12 @@
 
 .agents__entry {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 var(--space-2);
+  /* All signs have the same room, so that the names stand below each other. */
+  grid-template-columns: var(--agents-sign) minmax(0, 1fr);
+  gap: 0 var(--agents-gap);
   align-items: center;
   inline-size: 100%;
-  padding: var(--space-1) var(--space-2);
+  padding: calc(0.3 * var(--rem)) var(--agents-gap);
   border: 0;
   border-radius: var(--radius-small);
   background: none;
@@ -41,23 +45,39 @@
   }
 }
 
+/* The sign of an account stands below the name of its agent. */
 .agents__account {
-  padding-inline-start: calc(1.6 * var(--rem));
+  padding-inline-start: calc(2 * var(--agents-gap) + var(--agents-sign));
+}
+
+.agents__name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.agents__list > li {
+  & > .agents__entry > .agents__name {
+    font-weight: 600;
+  }
+
+  & + li {
+    margin-block-start: var(--agents-gap);
+  }
+}
+
+.agents__list + .agents__entry {
+  margin-block-start: var(--agents-gap);
 }
 
 /* About as large as each other: that of an account is a full circle and looks larger. */
 .agents .provider-icon {
+  inline-size: calc(1.32 * var(--rem));
   block-size: calc(1.32 * var(--rem));
 }
 
 .agents .account-sign {
   inline-size: calc(1.19 * var(--rem));
   block-size: calc(1.19 * var(--rem));
-}
-
-.agents__name {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }
 
 .agents__env {
@@ -84,7 +104,7 @@
 
 .agents__title {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--agents-gap);
   align-items: center;
   margin: 0;
   font-size: var(--text-title);
